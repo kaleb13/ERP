@@ -38,6 +38,7 @@ import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vu
 import { formatDisplayDate, formatDisplayDateRange, todayIso } from '../../utils/dateFormat';
 import { pmsEntitiesCatalog, performancePeriodsStore, getEntityById } from './performancePeriodData';
 import {
+  employeeOption,
   scorecardsStore,
   pmsOrgUnitsCatalog,
   pmsTeamsCatalog,
@@ -328,7 +329,7 @@ const modalEmployeeOptions = computed(() => {
   const list = entId
     ? pmsEmployeesCatalog.filter((e) => e.entity_id === entId)
     : pmsEmployeesCatalog;
-  return list.map((e) => ({ value: String(e.id), label: `${e.name} (${e.title})` }));
+  return list.map(employeeOption);
 });
 
 const modalUnitOptions = computed(() => {
@@ -1101,47 +1102,49 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
             <span class="table-count-note tabular-nums">{{ drawerContributingReviews.length }} rated</span>
           </div>
 
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Review</th>
-                <th>Window</th>
-                <th>Tasks</th>
-                <th>Score</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="item in drawerContributingReviews"
-                :key="item.entry.id"
-                class="clickable-row"
-                @click="router.push(`/pms/reviews/${item.review.id}`)"
-              >
-                <td class="td-lead">
-                  <div class="lead-text-stack">
-                    <span class="cell-primary tabular-nums">{{ item.review.code }}</span>
-                    <span class="cell-subtext">{{ item.entry.supervisor_comment || 'Rated weekly sitting' }}</span>
-                  </div>
-                </td>
-                <td class="tabular-nums">
-                  {{ formatDisplayDateRange(item.review.covers_from, item.review.covers_to) }}
-                </td>
-                <td class="tabular-nums">
-                  {{
-                    item.entry.planned_task_count !== null
-                      ? `${item.entry.completed_task_count ?? 0} / ${item.entry.planned_task_count}`
-                      : '—'
-                  }}
-                </td>
-                <td class="tabular-nums">{{ item.entry.period_score?.toFixed(1) }}%</td>
-              </tr>
-              <tr v-if="drawerContributingReviews.length === 0">
-                <td colspan="4" class="empty-table-cell">
-                  No rated weekly team reviews recorded inside this month.
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Review</th>
+                  <th>Window</th>
+                  <th>Tasks</th>
+                  <th>Score</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="item in drawerContributingReviews"
+                  :key="item.entry.id"
+                  class="clickable-row"
+                  @click="router.push(`/pms/reviews/${item.review.id}`)"
+                >
+                  <td class="td-lead">
+                    <div class="lead-text-stack">
+                      <span class="cell-primary tabular-nums">{{ item.review.code }}</span>
+                      <span class="cell-subtext">{{ item.entry.supervisor_comment || 'Rated weekly sitting' }}</span>
+                    </div>
+                  </td>
+                  <td class="tabular-nums">
+                    {{ formatDisplayDateRange(item.review.covers_from, item.review.covers_to) }}
+                  </td>
+                  <td class="tabular-nums">
+                    {{
+                      item.entry.planned_task_count !== null
+                        ? `${item.entry.completed_task_count ?? 0} / ${item.entry.planned_task_count}`
+                        : '—'
+                    }}
+                  </td>
+                  <td class="tabular-nums">{{ item.entry.period_score?.toFixed(1) }}%</td>
+                </tr>
+                <tr v-if="drawerContributingReviews.length === 0">
+                  <td colspan="4" class="empty-table-cell">
+                    No rated weekly team reviews recorded inside this month.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <!-- Primary Table 2: Employee Period Monthly Trend -->
@@ -1151,35 +1154,37 @@ function getRowActionItems(row: PerformanceMonthlyResultRecord): DropdownMenuIte
             <span class="table-count-note tabular-nums">{{ drawerPeriod?.code || 'Period' }}</span>
           </div>
 
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Month</th>
-                <th>Score</th>
-                <th>Confirmation</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="m in drawerPeriodTrend.rows"
-                :key="m.id"
-                class="clickable-row"
-                @click="openDrawer(m)"
-              >
-                <td class="td-lead">
-                  <span class="cell-primary tabular-nums">{{ formatDisplayDate(m.month_start) }}</span>
-                </td>
-                <td class="tabular-nums">{{ m.score !== null ? `${m.score.toFixed(1)}%` : '—' }}</td>
-                <td>{{ getMonthlyConfirmationMeta(m).confirmedByText }}</td>
-                <td>
-                  <BaseBadge :color="getMonthlyConfirmationMeta(m).color" size="sm">
-                    {{ getMonthlyConfirmationMeta(m).label }}
-                  </BaseBadge>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Month</th>
+                  <th>Score</th>
+                  <th>Confirmation</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="m in drawerPeriodTrend.rows"
+                  :key="m.id"
+                  class="clickable-row"
+                  @click="openDrawer(m)"
+                >
+                  <td class="td-lead">
+                    <span class="cell-primary tabular-nums">{{ formatDisplayDate(m.month_start) }}</span>
+                  </td>
+                  <td class="tabular-nums">{{ m.score !== null ? `${m.score.toFixed(1)}%` : '—' }}</td>
+                  <td>{{ getMonthlyConfirmationMeta(m).confirmedByText }}</td>
+                  <td>
+                    <BaseBadge :color="getMonthlyConfirmationMeta(m).color" size="sm">
+                      {{ getMonthlyConfirmationMeta(m).label }}
+                    </BaseBadge>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <!-- Collapsed Metadata Card (Zero #header-right text) -->

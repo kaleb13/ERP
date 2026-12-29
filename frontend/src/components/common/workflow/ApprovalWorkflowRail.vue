@@ -23,7 +23,7 @@
   4. Never render inline `.toast-bar` banners inside the rail — use `useToast()`.
 -->
 <script setup lang="ts">
-import { ref, watch, nextTick, onMounted, onUnmounted } from 'vue';
+import { computed, ref, watch, nextTick, onMounted, onUnmounted } from 'vue';
 import { PanelLeft, Check, Clock, X, ShieldCheck, AlertCircle } from 'lucide-vue-next';
 import AppButton from '../ui/AppButton.vue';
 import BaseTooltip from '../ui/BaseTooltip.vue';
@@ -46,6 +46,8 @@ export interface ApprovalResolutionOption {
   label: string;
   requiresRemark?: boolean;
   disabled?: boolean;
+  /** Not a verdict, such as In Review: hides Remark, and the button reads Save. */
+  isProgress?: boolean;
 }
 
 export interface ApprovalStatusSummary {
@@ -140,6 +142,10 @@ const emit = defineEmits<{
   (e: 'update:remark', value: string): void;
   (e: 'submit'): void;
 }>();
+
+const isProgressChosen = computed(() =>
+  Boolean(props.resolutionOptions.find((o) => o.value === props.resolution)?.isProgress)
+);
 
 const toggleFocusMode = () => {
   emit('update:collapsed', !props.collapsed);
@@ -293,6 +299,7 @@ onUnmounted(() => {
             <slot name="resolution-extra" />
 
             <FormTextarea
+              v-if="!isProgressChosen"
               :modelValue="remark"
               label="Remark"
               :placeholder="remarkPlaceholder"
@@ -319,7 +326,7 @@ onUnmounted(() => {
                 :disabled="submitting || submitDisabled"
                 @click="emit('submit')"
               >
-                Submit
+                {{ isProgressChosen ? 'Save' : 'Submit' }}
               </AppButton>
             </BaseTooltip>
           </div>

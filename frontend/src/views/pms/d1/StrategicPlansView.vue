@@ -439,16 +439,12 @@ function getRowActions(row: StrategicPlanRecord): DropdownMenuItem[] {
         <table class="d1-table">
           <thead>
             <tr>
+              <th class="th-checkbox">
+                <FormCheckbox :modelValue="isAllSelected" :indeterminate="isPartialSelected" size="sm" @update:modelValue="(v) => toggleSelectAll(Boolean(v))" />
+              </th>
+              <th class="th-row-num">#</th>
               <th class="d1-th-lead d1-th-sortable" @click="handleSort('name')">
                 <div class="d1-lead-wrap">
-                  <div @click.stop>
-                    <FormCheckbox
-                      :modelValue="isAllSelected"
-                      :indeterminate="isPartialSelected"
-                      size="sm"
-                      @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
-                    />
-                  </div>
                   <span class="d1-th-inner">
                     Plan Name
                     <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="d1-sort-icon" />
@@ -498,19 +494,22 @@ function getRowActions(row: StrategicPlanRecord): DropdownMenuItem[] {
           </thead>
           <tbody>
             <tr v-if="!pagedRows.length">
-              <td :colspan="visibleColCount" class="d1-empty-row">
+              <td :colspan="visibleColCount + 2" class="d1-empty-row">
                 No strategic plans match the current filters.
               </td>
             </tr>
             <tr
-              v-for="row in pagedRows"
+              v-for="(row, rowIndex) in pagedRows"
               :key="row.id"
               class="d1-row-clickable"
               @click="router.push(`/pms/strategic-plans/${row.id}`)"
             >
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox :modelValue="selectedRowIds.includes(row.id)" size="sm" @update:modelValue="(v) => toggleRow(row.id, Boolean(v))" />
+              </td>
+              <td class="td-row-num tabular-nums">{{ (currentPage - 1) * perPage + rowIndex + 1 }}</td>
               <td class="d1-td-lead" @click.stop>
                 <div class="d1-lead-wrap">
-                  <FormCheckbox :modelValue="selectedRowIds.includes(row.id)" size="sm" @update:modelValue="(v) => toggleRow(row.id, Boolean(v))" />
                   <div class="d1-cell-stack">
                     <span class="d1-cell-primary d1-cell-primary--link" @click="router.push(`/pms/strategic-plans/${row.id}`)">
                       {{ row.name }}

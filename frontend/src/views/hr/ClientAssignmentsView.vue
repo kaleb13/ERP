@@ -574,45 +574,47 @@ const paginatedAssignments = computed(() => {
               <span class="sub-table-count">{{ (selectedAssignment.cost_allocations || []).length }} Lines</span>
             </div>
 
-            <table class="sub-table">
-              <thead>
-                <tr>
-                  <th>Payslip #</th>
-                  <th>Target Type</th>
-                  <th>Target Destination</th>
-                  <th>Split Share</th>
-                  <th>Order</th>
-                  <th>State</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="alloc in (selectedAssignment.cost_allocations || [])" :key="alloc.id">
-                  <td class="tabular-nums text-xs">{{ alloc.payslip_number }}</td>
-                  <td>
-                    <span class="tertiary-text">
-                      {{ alloc.target_entity_id ? 'Branch Entity' : alloc.organization_unit_id ? 'Organization Unit' : 'Client Assignment' }}
-                    </span>
-                  </td>
-                  <td class="font-medium">
-                    {{ alloc.target_entity_name || alloc.organization_unit_name || 'This Client Assignment (Direct)' }}
-                  </td>
-                  <td class="font-medium">
-                    {{ alloc.percent ? `${alloc.percent}% of Gross` : `${alloc.amount?.toLocaleString()} ETB Fixed` }}
-                  </td>
-                  <td>{{ alloc.order }}</td>
-                  <td>
-                    <span class="pill-badge pill-settled">
-                      {{ alloc.state }}
-                    </span>
-                  </td>
-                </tr>
-                <tr v-if="!selectedAssignment.cost_allocations || selectedAssignment.cost_allocations.length === 0">
-                  <td colspan="6" class="td-sub-empty">
-                    No explicit payslip cost allocation splits recorded (100% defaulted to client assignment).
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-scroll-x">
+              <table class="sub-table">
+                <thead>
+                  <tr>
+                    <th>Payslip #</th>
+                    <th>Target Type</th>
+                    <th>Target Destination</th>
+                    <th>Split Share</th>
+                    <th>Order</th>
+                    <th>State</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="alloc in (selectedAssignment.cost_allocations || [])" :key="alloc.id">
+                    <td class="tabular-nums text-xs">{{ alloc.payslip_number }}</td>
+                    <td>
+                      <span class="tertiary-text">
+                        {{ alloc.target_entity_id ? 'Branch Entity' : alloc.organization_unit_id ? 'Organization Unit' : 'Client Assignment' }}
+                      </span>
+                    </td>
+                    <td class="font-medium">
+                      {{ alloc.target_entity_name || alloc.organization_unit_name || 'This Client Assignment (Direct)' }}
+                    </td>
+                    <td class="font-medium">
+                      {{ alloc.percent ? `${alloc.percent}% of Gross` : `${alloc.amount?.toLocaleString()} ETB Fixed` }}
+                    </td>
+                    <td>{{ alloc.order }}</td>
+                    <td>
+                      <span class="pill-badge pill-settled">
+                        {{ alloc.state }}
+                      </span>
+                    </td>
+                  </tr>
+                  <tr v-if="!selectedAssignment.cost_allocations || selectedAssignment.cost_allocations.length === 0">
+                    <td colspan="6" class="td-sub-empty">
+                      No explicit payslip cost allocation splits recorded (100% defaulted to client assignment).
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 

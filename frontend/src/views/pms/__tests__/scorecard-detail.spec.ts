@@ -4,7 +4,10 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import { nextTick } from 'vue';
 import { getScorecardMeasures, getScorecardObjectives, scorecardsStore } from '../scorecardData';
 import { buildObjectiveRows, orderMeasures } from '../scorecardObjectiveTree';
+import { scorecardMeasureActualsStore } from '../measureActualData';
+import ReadingModal from '../ReadingModal.vue';
 import ScorecardDetail from '../ScorecardDetail.vue';
+import ScorecardProgress from '../ScorecardProgress.vue';
 
 async function openCard(id: number) {
   const router = createRouter({
@@ -16,10 +19,58 @@ async function openCard(id: number) {
   });
   await router.push(`/pms/scorecards/${id}`);
   const wrapper = mount(ScorecardDetail, { global: { plugins: [router] } });
-  return { wrapper, page: (wrapper.vm.$ as any).setupState };
+  const page = (wrapper.vm.$ as any).setupState;
+  const firstTab = page.pageTab;
+  page.pageTab = 'details';
+  await nextTick();
+  return { wrapper, page, firstTab };
 }
 
 describe('scorecard detail page', () => {
+  it('opens on Progress once approved, and shows only the plan before that', async () => {
+    for (const card of scorecardsStore.value) {
+      const { wrapper, page, firstTab } = await openCard(card.id);
+      const approved = ['approved', 'agreed', 'locked', 'in_progress', 'evaluated', 'closed'].includes(card.scorecard_state);
+      expect(firstTab).toBe(approved ? 'progress' : 'details');
+      page.pageTab = 'progress';
+      await nextTick();
+      expect(wrapper.find('.progress-stack').exists()).toBe(approved);
+      page.pageTab = 'plan';
+      await nextTick();
+      expect(wrapper.find('.plan-stack').exists()).toBe(true);
+      wrapper.unmount();
+    }
+  }, 30000);
+
+  it('enters a reading from Progress and sends it for sign-off', async () => {
+    const wrapper = mount(ScorecardProgress, {
+      props: { scorecard: scorecardsStore.value.find((s) => s.id === 3)! },
+      global: {
+        plugins: [createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { template: '<div />' } }] })],
+        stubs: { teleport: true }
+      }
+    });
+    const before = scorecardMeasureActualsStore.value.length;
+    const page = (wrapper.vm.$ as any).setupState;
+    const line = page.groups.flatMap((g: any) => g.lines).find((l: any) => l.openDates > 0);
+    const { late } = page.summary;
+    page.enter(line);
+    await nextTick();
+    const popup = (wrapper.findComponent(ReadingModal).vm.$ as any).setupState;
+    popup.save();
+    expect(popup.errors.actual).toBeTruthy();
+    expect(scorecardMeasureActualsStore.value).toHaveLength(before);
+    popup.form.actual = '40';
+    popup.evidence = [{ id: 1, file_name: 'Proof.pdf', file_size: 1, mime_type: 'application/pdf', uploaded_by: 'A', uploaded_at: '2026-12-28' }];
+    popup.save();
+    await nextTick();
+    expect(scorecardMeasureActualsStore.value).toHaveLength(before + 1);
+    expect(scorecardMeasureActualsStore.value[0]).toMatchObject({ scorecard_id: 3, scorecard_measure_id: line.measure.id, actual_value: 40 });
+    expect(page.summary.late).toBe(late - 1);
+    expect(wrapper.findAll('.reading-row').length).toBeGreaterThan(0);
+    wrapper.unmount();
+  });
+
   it('lists every objective and measure exactly once', () => {
     for (const { id } of scorecardsStore.value) {
       const rows = buildObjectiveRows(getScorecardObjectives(id), new Set());

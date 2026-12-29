@@ -3,6 +3,7 @@ import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 import {
   ratingScalesStore,
   ratingScalePointsStore,
+  isPickableReferenceRecord,
   lookupValueStatusOptions,
   getShareStatusLabel,
   getShareStatusBadgeColor,
@@ -246,14 +247,15 @@ export function getAllowedScaleUsesForCriteriaUse(
 
 export function getCompatibleScaleOptionsForCriteriaUse(
   criteriaUse: EvaluationCriteriaUse | '' | null | undefined,
-  preserveScaleId?: number | string | null
+  preserveScaleId?: number | string | null,
+  entityId?: number | string | null
 ): Array<{ value: string; label: string }> {
   const allowed = new Set<RatingScaleUse>(getAllowedScaleUsesForCriteriaUse(criteriaUse));
   const keepNum = Number(preserveScaleId);
   return ratingScalesStore.value
     .filter(
       (s) =>
-        (s.state === 'active' && allowed.has(s.use_lookup_value_id)) ||
+        (isPickableReferenceRecord(s, entityId) && allowed.has(s.use_lookup_value_id)) ||
         (Number.isFinite(keepNum) && keepNum > 0 && s.id === keepNum)
     )
     .map((s) => ({ value: String(s.id), label: `${s.name} (${s.code})` }));
@@ -408,6 +410,21 @@ export const evaluationCriteriaSetsStore = ref<EvaluationCriteriaSetRecord[]>([
     performance_framework_id: 6, // DIMENSIONAL_BSC (v2 editable)
     entity_id: null,
     pass_score: 50,
+    status_lookup_value_id: 'ACCEPT_FOR_ALL',
+    user_id: 1,
+    state: 'active'
+  },
+  {
+    id: 8,
+    uuid: 'ecs-service-satisfaction',
+    code: 'SERVICE_SATISFACTION',
+    name: 'Service Satisfaction Survey',
+    description: 'Short customer, guest and partner questionnaire usable under any framework.',
+    use_lookup_value_id: 'customer_satisfaction',
+    rating_scale_id: 1, // FIVE_POINT
+    performance_framework_id: null, // All frameworks
+    entity_id: null,
+    pass_score: 60,
     status_lookup_value_id: 'ACCEPT_FOR_ALL',
     user_id: 1,
     state: 'active'
@@ -566,16 +583,16 @@ export const evaluationCriteriaStore = ref<EvaluationCriterionRecord[]>([
     state: 'active'
   },
 
-  // Set 3: ET404_F18_CITIZEN_WING (100% leaf total)
+  // Set 3: ET404_F18_CITIZEN_WING (100% leaf total; first five match the PerformanceSurveyAnswer examples)
   {
     id: 14,
     uuid: 'ec-14',
     evaluation_criteria_set_id: 3,
     parent_id: null,
-    name: 'Accessibility and responsiveness to public consultations',
-    description: 'Holds regular stakeholder forums and acts on community feedback.',
+    name: 'Citizen wing involvement',
+    description: 'Invites the wing to planning and quarterly reviews.',
     competency_lookup_value_id: 'customer_focus',
-    weight_percent: 50,
+    weight_percent: 10,
     order: 1,
     state: 'active'
   },
@@ -584,11 +601,83 @@ export const evaluationCriteriaStore = ref<EvaluationCriterionRecord[]>([
     uuid: 'ec-15',
     evaluation_criteria_set_id: 3,
     parent_id: null,
-    name: 'Transparency of licensing and service decisions',
-    description: 'Publishes clear criteria and grievance channels for citizens.',
-    competency_lookup_value_id: 'integrity',
-    weight_percent: 50,
+    name: 'Public interest first',
+    description: 'Decides in favour of the public in daily service.',
+    competency_lookup_value_id: 'service_excellence',
+    weight_percent: 15,
     order: 2,
+    state: 'active'
+  },
+  {
+    id: 28,
+    uuid: 'ec-28',
+    evaluation_criteria_set_id: 3,
+    parent_id: null,
+    name: "Citizens' charter",
+    description: 'Displays the charter and meets its standards.',
+    competency_lookup_value_id: 'accountability',
+    weight_percent: 15,
+    order: 3,
+    state: 'active'
+  },
+  {
+    id: 29,
+    uuid: 'ec-29',
+    evaluation_criteria_set_id: 3,
+    parent_id: null,
+    name: 'Citizen feedback',
+    description: 'Answers suggestions and shows what changed.',
+    competency_lookup_value_id: 'customer_focus',
+    weight_percent: 10,
+    order: 4,
+    state: 'active'
+  },
+  {
+    id: 30,
+    uuid: 'ec-30',
+    evaluation_criteria_set_id: 3,
+    parent_id: null,
+    name: 'Governance problem resolution',
+    description: 'Closes agreed governance issues on schedule.',
+    competency_lookup_value_id: 'problem_solving',
+    weight_percent: 15,
+    order: 5,
+    state: 'active'
+  },
+  {
+    id: 31,
+    uuid: 'ec-31',
+    evaluation_criteria_set_id: 3,
+    parent_id: null,
+    name: 'Service information',
+    description: 'Explains requirements, fees and turnaround.',
+    competency_lookup_value_id: 'communication',
+    weight_percent: 12,
+    order: 6,
+    state: 'active'
+  },
+  {
+    id: 32,
+    uuid: 'ec-32',
+    evaluation_criteria_set_id: 3,
+    parent_id: null,
+    name: 'Complaint handling',
+    description: 'Investigates and answers every complaint.',
+    competency_lookup_value_id: 'integrity',
+    weight_percent: 13,
+    order: 7,
+    state: 'active'
+  },
+  {
+    id: 33,
+    uuid: 'ec-33',
+    evaluation_criteria_set_id: 3,
+    parent_id: null,
+    name: 'Public reporting',
+    description: 'Shares performance results openly.',
+    competency_lookup_value_id: 'accountability',
+    weight_percent: 10,
+    order: 8,
     state: 'active'
   },
 
@@ -598,7 +687,7 @@ export const evaluationCriteriaStore = ref<EvaluationCriterionRecord[]>([
     uuid: 'ec-16',
     evaluation_criteria_set_id: 4,
     parent_id: null,
-    name: 'Scorecard measures clearly reflect my role priorities',
+    name: 'Measure clarity',
     description: 'Survey item on strategic line-of-sight clarity.',
     competency_lookup_value_id: 'communication',
     weight_percent: 50,
@@ -610,7 +699,7 @@ export const evaluationCriteriaStore = ref<EvaluationCriterionRecord[]>([
     uuid: 'ec-17',
     evaluation_criteria_set_id: 4,
     parent_id: null,
-    name: 'Periodic review meetings lead to concrete improvement actions',
+    name: 'Review follow-through',
     description: 'Survey item on review cadence usefulness.',
     competency_lookup_value_id: 'adaptability',
     weight_percent: 50,
@@ -694,6 +783,55 @@ export const evaluationCriteriaStore = ref<EvaluationCriterionRecord[]>([
     weight_percent: 40,
     order: 2,
     state: 'active'
+  },
+  // Set 8: SERVICE_SATISFACTION (100% leaf total)
+  {
+    id: 24,
+    uuid: 'ec-24',
+    evaluation_criteria_set_id: 8,
+    parent_id: null,
+    name: 'Service quality',
+    description: 'The service met the need.',
+    competency_lookup_value_id: 'service_excellence',
+    weight_percent: 25,
+    order: 1,
+    state: 'active'
+  },
+  {
+    id: 25,
+    uuid: 'ec-25',
+    evaluation_criteria_set_id: 8,
+    parent_id: null,
+    name: 'Speed of service',
+    description: 'The service was delivered on time.',
+    competency_lookup_value_id: 'service_excellence',
+    weight_percent: 25,
+    order: 2,
+    state: 'active'
+  },
+  {
+    id: 26,
+    uuid: 'ec-26',
+    evaluation_criteria_set_id: 8,
+    parent_id: null,
+    name: 'Staff conduct',
+    description: 'Staff were helpful and respectful.',
+    competency_lookup_value_id: 'customer_focus',
+    weight_percent: 25,
+    order: 3,
+    state: 'active'
+  },
+  {
+    id: 27,
+    uuid: 'ec-27',
+    evaluation_criteria_set_id: 8,
+    parent_id: null,
+    name: 'Clarity of information',
+    description: 'Steps and costs were clear.',
+    competency_lookup_value_id: 'communication',
+    weight_percent: 25,
+    order: 4,
+    state: 'active'
   }
 ]);
 
@@ -743,7 +881,9 @@ export function mintCriteriaSetCode(rawName: string, excludeSetId?: number | nul
       .toUpperCase()
       .replace(/[^A-Z0-9]+/g, '_')
       .replace(/^_+|_+$/g, '')
-      .slice(0, 24) || 'CRITERIA_SET';
+      // Code is unique per framework and unbounded text in hr_pms-v9.sql: 64 keeps whole names readable.
+      .slice(0, 64)
+      .replace(/_+$/g, '') || 'CRITERIA_SET';
   if (!taken.has(base)) return base;
   let seq = 2;
   while (taken.has(`${base}_${seq}`)) seq += 1;

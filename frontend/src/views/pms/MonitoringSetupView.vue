@@ -19,10 +19,8 @@ import {
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/common/tables/AppDataTable.vue';
-import BaseAlert from '../../components/common/ui/BaseAlert.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
-import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
-import BaseDrawer from '../../components/common/overlays/BaseDrawer.vue';
+import FormSheet from './FormSheet.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
@@ -53,10 +51,10 @@ import {
   getTemplateGovernanceLabel,
   getTemplateGovernanceBadgeColor,
   getPositionCategoryLabel,
-  getPositionCategoryBadgeColor,
   isFrameworkLocked,
   getTemplateColumns,
-  isFormTemplateUsed,
+  getFormSheetProps,
+  isFormTemplateLocked,
   getScorecardLevelLabel,
   getEvaluationSchemeById,
   getJobPositionById,
@@ -70,7 +68,11 @@ import {
   type GovernanceStatusType,
   type PositionCategoryType
 } from './monitoringSetupData';
-import { getOrgUnitRefById } from './scorecardData';
+
+import { getOrgUnitRefById, pmsEmployeesCatalog } from './scorecardData';
+import { performancePeriodsStore } from './performancePeriodData';
+import { evaluationSchemesStore } from './evaluationSchemeData';
+import { todayIso } from './actionPlanData';
 
 const route = useRoute();
 const router = useRouter();
@@ -106,7 +108,6 @@ onActivated(() => {
 
 onDeactivated(() => {
   isViewActive.value = false;
-  inspectedTemplateId.value = null;
   scopeModal.open = false;
 });
 
@@ -175,13 +176,12 @@ const tplSortOrder = ref<'asc' | 'desc'>('asc');
 const tplPage = ref(1);
 const tplPerPage = ref(10);
 const selectedTplIds = ref<number[]>([]);
-const inspectedTemplateId = ref<number | null>(null);
 
 const tplColumns = ref<ColumnDef[]>([
-  { key: 'template', label: 'Template Name', visible: true, sortable: true, hideable: false },
+  { key: 'template', label: 'Form Name', visible: true, sortable: true, hideable: false },
   { key: 'purpose', label: 'Purpose', visible: true, sortable: true },
   { key: 'framework', label: 'Framework', visible: true, sortable: true },
-  { key: 'tier', label: 'Tier', visible: true, sortable: false },
+  { key: 'tier', label: 'Level', visible: true, sortable: false },
   { key: 'cols', label: 'Columns', visible: true, sortable: false },
   { key: 'effective', label: 'Effective', visible: true, sortable: true },
   { key: 'status', label: 'Status', visible: true, sortable: true },
@@ -190,7 +190,7 @@ const tplColumns = ref<ColumnDef[]>([
 ]);
 
 const tplSortOptions: SortOption[] = [
-  { key: 'name', label: 'Template Name' },
+  { key: 'name', label: 'Form Name' },
   { key: 'purpose', label: 'Purpose' },
   { key: 'framework', label: 'Framework' },
   { key: 'effective', label: 'Effective' },
@@ -255,32 +255,26 @@ const paginatedTemplates = computed(() => {
   return filteredTemplates.value.slice(start, start + tplPerPage.value);
 });
 
-const inspectedTemplate = computed(() =>
-  inspectedTemplateId.value === null
-    ? null
-    : performanceFormTemplatesStore.value.find((t) => t.id === inspectedTemplateId.value) ?? null
-);
+const tplView = ref<'table' | 'cards'>('cards');
 
-const inspectedTemplateCols = computed(() =>
-  inspectedTemplate.value ? getTemplateColumns(inspectedTemplate.value.id) : []
-);
+const openTemplate = (id: number) => router.push(`/pms/monitoring-setup/form-templates/${id}`);
 
 function getTemplateActionItems(row: PerformanceFormTemplateRecord): DropdownMenuItem[] {
-  const inUse = isFormTemplateUsed(row.id);
+  const locked = isFormTemplateLocked(row);
   return [
     {
       key: 'view',
       label: 'View',
       icon: Eye,
       onClick: () => {
-        inspectedTemplateId.value = row.id;
+        openTemplate(row.id);
       }
     },
     {
       key: 'edit',
       label: 'Edit',
       icon: Edit2,
-      disabled: inUse,
+      disabled: locked,
       onClick: () => router.push(`/pms/monitoring-setup/form-templates/${row.id}/edit`)
     },
     {
@@ -314,10 +308,10 @@ function getTemplateActionItems(row: PerformanceFormTemplateRecord): DropdownMen
       label: 'Delete',
       icon: Trash2,
       destructive: true,
-      disabled: row.is_system || inUse,
+      disabled: locked,
       onClick: async () => {
-        if (row.is_system || inUse) {
-          toast.error('System or referenced form templates cannot be deleted.');
+        if (locked) {
+          toast.error('Prescribed forms and forms in use cannot be deleted.');
           return;
         }
         const ok = await confirmDelete({
@@ -348,19 +342,19 @@ const scopeEntityFilter = ref('');
 const scopeSchemeFilter = ref('');
 const scopeCatFilter = ref<PositionCategoryType | ''>('');
 const scopeStateFilter = ref<'active' | 'inactive' | ''>('');
-const scopeSort = ref('priority');
+const scopeSort = ref('scheme');
 const scopeSortOrder = ref<'asc' | 'desc'>('asc');
 const scopePage = ref(1);
 const scopePerPage = ref(10);
 const selectedScopeIds = ref<number[]>([]);
 
 const scopeColumns = ref<ColumnDef[]>([
-  { key: 'scheme', label: 'Scheme', visible: true, sortable: true, hideable: false },
+  { key: 'scheme', label: 'Evaluation Scheme', visible: true, sortable: true, hideable: false },
   { key: 'entity', label: 'Entity', visible: true, sortable: true },
   { key: 'unit', label: 'Unit', visible: true, sortable: false },
   { key: 'position', label: 'Position', visible: true, sortable: false },
   { key: 'category', label: 'Category', visible: true, sortable: false },
-  { key: 'priority', label: 'Priority', visible: true, sortable: true },
+  { key: 'priority', label: 'Priority', visible: false, sortable: true },
   { key: 'effective', label: 'Effective', visible: true, sortable: true },
   { key: 'state', label: 'State', visible: true, sortable: true },
   { key: 'actions', label: 'Actions', visible: true, sortable: false, hideable: false }
@@ -368,10 +362,15 @@ const scopeColumns = ref<ColumnDef[]>([
 
 const scopeSortOptions: SortOption[] = [
   { key: 'priority', label: 'Priority' },
-  { key: 'scheme', label: 'Scheme' },
+  { key: 'scheme', label: 'Evaluation Scheme' },
   { key: 'entity', label: 'Entity' },
   { key: 'effective', label: 'Effective' }
 ];
+
+const toggleScopeSort = (key: string) => {
+  scopeSortOrder.value = scopeSort.value === key && scopeSortOrder.value === 'asc' ? 'desc' : 'asc';
+  scopeSort.value = key;
+};
 
 const schemeOptions = computed(() =>
   monitoringEvaluationSchemesCatalog.map((s) => ({
@@ -456,7 +455,7 @@ const scopeModal = reactive({
   priority: '',
   effective_from: '',
   effective_to: '',
-  error: ''
+  errors: {} as Record<string, string>
 });
 
 const modalUnitOptions = computed(() => {
@@ -468,7 +467,7 @@ const modalUnitOptions = computed(() => {
 });
 
 function openScopeModal(row: EvaluationSchemeScopeRecord | null) {
-  scopeModal.error = '';
+  scopeModal.errors = {};
   if (row) {
     scopeModal.editId = row.id;
     scopeModal.entity_id = String(row.entity_id);
@@ -489,59 +488,169 @@ function openScopeModal(row: EvaluationSchemeScopeRecord | null) {
     scopeModal.job_position_id = '';
     scopeModal.position_category = '';
     scopeModal.priority = '';
-    scopeModal.effective_from = '';
+    scopeModal.effective_from = todayIso();
     scopeModal.effective_to = '';
   }
   scopeModal.open = true;
 }
 
+/** The frameworks an entity runs, taken from its own periods or the nearest entity above it that has any. */
+function frameworksRunBy(entityId: number): Set<number> {
+  for (let id: number | null = entityId; id; id = getEntityById(id)?.parent_id ?? null) {
+    const own = performancePeriodsStore.value.filter((p) => p.entity_id === id);
+    if (own.length) return new Set(own.map((p) => p.performance_framework_id));
+  }
+  return new Set();
+}
+
+const modalSchemeOptions = computed(() => {
+  const run = frameworksRunBy(Number(scopeModal.entity_id));
+  const allowed = new Set(
+    monitoringEvaluationSchemesCatalog
+      .filter((s) => run.has(s.performance_framework_id) || String(s.id) === scopeModal.evaluation_scheme_id)
+      .map((s) => String(s.id))
+  );
+  return schemeOptions.value.filter((o) => allowed.has(o.value));
+});
+
+/** Positions held in the chosen entity and unit; all of them where nobody is recorded yet. */
+const modalPositionOptions = computed(() => {
+  const held = new Set(
+    pmsEmployeesCatalog
+      .filter(
+        (e) =>
+          e.entity_id === Number(scopeModal.entity_id) &&
+          (!scopeModal.organization_unit_id || e.organization_unit_id === Number(scopeModal.organization_unit_id))
+      )
+      .map((e) => String(e.job_position_id))
+  );
+  return held.size
+    ? positionOptions.value.filter((o) => held.has(o.value) || o.value === scopeModal.job_position_id)
+    : positionOptions.value;
+});
+
 function onScopeEntityChanged() {
-  const validUnit = modalUnitOptions.value.some((u) => u.value === scopeModal.organization_unit_id);
-  if (!validUnit) scopeModal.organization_unit_id = '';
+  scopeModal.evaluation_scheme_id = '';
+  scopeModal.organization_unit_id = '';
+  scopeModal.job_position_id = '';
+}
+
+const schemeSubject = (id: number) =>
+  evaluationSchemesStore.value.find((s) => s.code === getEvaluationSchemeById(id)?.code)?.subject_lookup_value_id;
+
+type ScopeValues = Omit<EvaluationSchemeScopeRecord, 'id' | 'priority' | 'state'>;
+
+/** Active scopes for exactly the same people whose dates overlap. A scope for fewer people is nearer, so it never ties. */
+function scopesForSamePeople(scope: ScopeValues, ownId: number | null): EvaluationSchemeScopeRecord[] {
+  return evaluationSchemeScopesStore.value.filter(
+    (s) =>
+      s.id !== ownId &&
+      s.state === 'active' &&
+      s.entity_id === scope.entity_id &&
+      s.organization_unit_id === scope.organization_unit_id &&
+      s.job_position_id === scope.job_position_id &&
+      s.position_category === scope.position_category &&
+      (!s.effective_to || s.effective_to >= scope.effective_from) &&
+      (!scope.effective_to || s.effective_from <= scope.effective_to)
+  );
+}
+
+/** Other schemes competing for the same people. Schemes for different subjects (a unit, an employee) never compete. */
+function competingScopes(scope: ScopeValues, ownId: number | null): EvaluationSchemeScopeRecord[] {
+  const subject = schemeSubject(scope.evaluation_scheme_id);
+  return scopesForSamePeople(scope, ownId).filter((s) => {
+    if (s.evaluation_scheme_id === scope.evaluation_scheme_id) return false;
+    const other = schemeSubject(s.evaluation_scheme_id);
+    return !subject || !other || subject === other;
+  });
+}
+
+const scopeValues = computed<ScopeValues>(() => ({
+  entity_id: Number(scopeModal.entity_id),
+  evaluation_scheme_id: Number(scopeModal.evaluation_scheme_id),
+  organization_unit_id: scopeModal.organization_unit_id ? Number(scopeModal.organization_unit_id) : null,
+  job_position_id: scopeModal.job_position_id ? Number(scopeModal.job_position_id) : null,
+  position_category: scopeModal.position_category || null,
+  effective_from: scopeModal.effective_from,
+  effective_to: scopeModal.effective_to || null
+}));
+
+const scopeRivals = computed(() => {
+  const v = scopeValues.value;
+  const complete =
+    v.entity_id &&
+    v.evaluation_scheme_id &&
+    v.effective_from &&
+    (v.organization_unit_id || v.job_position_id || v.position_category);
+  return complete ? competingScopes(v, scopeModal.editId) : [];
+});
+
+const priorityHint = computed(
+  () =>
+    `${scopeRivals.value
+      .map((s) => `${getEvaluationSchemeById(s.evaluation_scheme_id)?.name} (priority ${s.priority})`)
+      .join(' and ')} already covers these people. The lower number wins.`
+);
+
+/** Stored when nothing competes; leaves room for a later scope to go above or below it. */
+const DEFAULT_SCOPE_PRIORITY = 10;
+
+/** Why an inactive scope cannot simply be switched on, or an empty string. */
+function activationBlocker(row: EvaluationSchemeScopeRecord): string {
+  if (scopesForSamePeople(row, row.id).some((s) => s.evaluation_scheme_id === row.evaluation_scheme_id)) {
+    return 'This evaluation scheme already covers these people on these dates.';
+  }
+  const tie = competingScopes(row, row.id).find((s) => s.priority === row.priority);
+  return tie
+    ? `${getEvaluationSchemeById(tie.evaluation_scheme_id)?.name} has the same priority for these people. Edit this scope and change its priority first.`
+    : '';
+}
+
+function setScopeState(row: EvaluationSchemeScopeRecord, next: 'active' | 'inactive') {
+  const blocker = next === 'active' && row.state !== 'active' ? activationBlocker(row) : '';
+  if (blocker) {
+    toast.warning(blocker);
+    return;
+  }
+  row.state = next;
+  toast.info(`Scheme scope marked ${next}.`);
 }
 
 function submitScopeModal() {
-  scopeModal.error = '';
-  if (
-    !scopeModal.entity_id ||
-    !scopeModal.evaluation_scheme_id ||
-    !scopeModal.priority ||
-    !scopeModal.effective_from
-  ) {
-    scopeModal.error = 'Entity, evaluation scheme, priority, and effective date are required.';
-    return;
+  const errors: Record<string, string> = {};
+  if (!scopeModal.entity_id) errors.entity = 'Entity is required.';
+  if (!scopeModal.evaluation_scheme_id) errors.scheme = 'Evaluation Scheme is required.';
+  if (!scopeModal.organization_unit_id && !scopeModal.job_position_id && !scopeModal.position_category) {
+    errors.people = 'Pick a unit, a position or a category.';
   }
-  // Authoritative SQL CHECK: organization_unit_id, job_position_id, or position_category NOT NULL
-  if (
-    !scopeModal.organization_unit_id &&
-    !scopeModal.job_position_id &&
-    !scopeModal.position_category
-  ) {
-    scopeModal.error = 'Select at least one target selector: Unit, Position, or Category.';
-    return;
-  }
-  if (scopeModal.effective_to && scopeModal.effective_to < scopeModal.effective_from) {
-    scopeModal.error = 'Effective To must not precede Effective From.';
-    return;
-  }
-
   const priorityNum = Number(scopeModal.priority);
-  if (!Number.isFinite(priorityNum) || priorityNum < 1) {
-    scopeModal.error = 'Priority must be a positive integer (lower wins).';
-    return;
+  const clash = scopeRivals.value.length > 0;
+  if (clash && !scopeModal.priority) errors.priority = 'Priority is required.';
+  else if (clash && (!Number.isInteger(priorityNum) || priorityNum < 1)) errors.priority = 'Use a whole number from 1.';
+  if (!scopeModal.effective_from) errors.effective_from = 'Effective From is required.';
+  else if (scopeModal.effective_to && scopeModal.effective_to < scopeModal.effective_from) {
+    errors.effective_to = 'Effective To must be after Effective From.';
   }
 
+  if (Object.keys(errors).length === 0) {
+    const tie = scopeRivals.value.find((s) => s.priority === priorityNum);
+    if (
+      scopesForSamePeople(scopeValues.value, scopeModal.editId).some(
+        (s) => s.evaluation_scheme_id === scopeValues.value.evaluation_scheme_id
+      )
+    ) {
+      errors.scheme = 'This scheme already covers these people on these dates.';
+    } else if (tie) {
+      errors.priority = `${getEvaluationSchemeById(tie.evaluation_scheme_id)?.name} already has priority ${priorityNum}.`;
+    }
+  }
+  scopeModal.errors = errors;
+  if (Object.keys(errors).length) return;
+
+  const saved = evaluationSchemeScopesStore.value.find((s) => s.id === scopeModal.editId);
   const payload = {
-    entity_id: Number(scopeModal.entity_id),
-    evaluation_scheme_id: Number(scopeModal.evaluation_scheme_id),
-    organization_unit_id: scopeModal.organization_unit_id
-      ? Number(scopeModal.organization_unit_id)
-      : null,
-    job_position_id: scopeModal.job_position_id ? Number(scopeModal.job_position_id) : null,
-    position_category: (scopeModal.position_category || null) as PositionCategoryType | null,
-    priority: priorityNum,
-    effective_from: scopeModal.effective_from,
-    effective_to: scopeModal.effective_to || null
+    ...scopeValues.value,
+    priority: clash ? priorityNum : saved?.priority ?? DEFAULT_SCOPE_PRIORITY
   };
 
   if (scopeModal.editId !== null) {
@@ -579,8 +688,7 @@ function getScopeActionItems(row: EvaluationSchemeScopeRecord): DropdownMenuItem
           entityName: scheme?.name ?? `Scope #${row.id}`
         });
         if (!ok) return;
-        row.state = row.state === 'active' ? 'inactive' : 'active';
-        toast.info(`Scheme scope marked ${row.state}.`);
+        setScopeState(row, row.state === 'active' ? 'inactive' : 'active');
       }
     },
     {
@@ -682,10 +790,10 @@ async function handleActiveBulkDelete() {
   if (activeTab.value === 'templates') {
     const blocked = selectedTplIds.value.some((id) => {
       const t = performanceFormTemplatesStore.value.find((x) => x.id === id);
-      return !t || t.is_system || isFormTemplateUsed(t.id);
+      return !t || isFormTemplateLocked(t);
     });
     if (blocked) {
-      toast.error('System or referenced form templates cannot be deleted.');
+      toast.error('Prescribed forms and forms in use cannot be deleted.');
       return;
     }
     const ok = await confirmDelete({ entityType: 'Form Templates', count });
@@ -721,14 +829,14 @@ async function handleActiveBulkDelete() {
         <MetricCard
           label="Form Templates"
           :value="performanceFormTemplatesStore.filter((t) => t.state === 'active').length"
-          subtext="Controlled directive & unit sheets"
+          subtext="Directive forms and your own"
           :icon="FileText"
           :show-menu="false"
         />
         <MetricCard
           label="Template Columns"
           :value="performanceFormColumnsStore.filter((c) => c.state === 'active').length"
-          subtext="Active columns & sub-columns"
+          subtext="On all active forms"
           :icon="Columns"
           :show-menu="false"
         />
@@ -755,7 +863,9 @@ async function handleActiveBulkDelete() {
     <AppDataTable
       v-if="activeTab === 'templates'"
       title="Form Templates"
-      subtitle="Versioned directive and custom forms binding columns directly to scorecard, report, and evaluation elements."
+      subtitle="How each plan, report and evaluation form looks when it prints."
+      v-model:view="tplView"
+      viewStorageKey="pms-form-templates-view"
       v-model:searchQuery="tplSearch"
       searchPlaceholder="Search template..."
       :columns="tplColumns"
@@ -779,8 +889,63 @@ async function handleActiveBulkDelete() {
           @click="router.push('/pms/monitoring-setup/form-templates/create')"
         >
           <template #icon-left><Plus :size="15" /></template>
-          Create Template
+          Create Form Template
         </AppButton>
+      </template>
+
+      <template #cards>
+        <p v-if="paginatedTemplates.length === 0" class="template-cards-empty">No form templates match your search or filters.</p>
+        <div v-else class="template-cards">
+          <article
+            v-for="row in paginatedTemplates"
+            :key="row.id"
+            class="template-card list-card"
+            :class="{ 'is-selected': selectedTplIds.includes(row.id) }"
+            @click="openTemplate(row.id)"
+          >
+            <div class="template-thumb" aria-hidden="true">
+              <FormSheet v-bind="getFormSheetProps(row)" />
+            </div>
+            <div class="template-card-info">
+              <span @click.stop>
+                <FormCheckbox
+                  size="sm"
+                  :model-value="selectedTplIds.includes(row.id)"
+                  :aria-label="`Select ${row.name}`"
+                  @update:model-value="(v) => setRowSelected('templates', row.id, Boolean(v))"
+                />
+              </span>
+              <div class="template-card-text">
+                <button type="button" class="template-card-name" @click.stop="openTemplate(row.id)">{{ row.name }}</button>
+                <span class="cell-subtext">Version {{ row.version }} · {{ getFormPurposeLabel(row.purpose) }}</span>
+              </div>
+              <BaseBadge
+                  clickable
+                  :color="getTemplateGovernanceBadgeColor(row.governance_status)"
+                  size="sm"
+                  rounded="pill"
+                  @click.stop="openStatusModal({
+                    entityType: 'Form Template',
+                    entityName: `${row.name} (${row.code})`,
+                    current: row.governance_status,
+                    options: templateGovernanceTransitionOptions,
+                    onApply: (next) => { row.governance_status = next as GovernanceStatusType; }
+                  })"
+                >
+                  {{ getTemplateGovernanceLabel(row.governance_status) }}
+                </BaseBadge>
+              <span @click.stop>
+                <BaseDropdownMenu :items="getTemplateActionItems(row)" align="right" minWidth="180px">
+                  <template #trigger="{ toggle }">
+                    <button type="button" class="btn-action-dots" aria-label="Template actions" @click.stop="toggle">
+                      <MoreVertical :size="16" />
+                    </button>
+                  </template>
+                </BaseDropdownMenu>
+              </span>
+            </div>
+          </article>
+        </div>
       </template>
 
       <template #filter-panel>
@@ -841,7 +1006,7 @@ async function handleActiveBulkDelete() {
               <th v-if="isColVisible(tplColumns, 'template')" class="th-lead">
                 <div class="lead-cell-wrap">
 
-                  <span>Template Name</span>
+                  <span>Form Name</span>
                 </div>
               </th>
               <th v-if="isColVisible(tplColumns, 'purpose')">Purpose</th>
@@ -865,7 +1030,7 @@ async function handleActiveBulkDelete() {
               :key="row.id"
               class="clickable-row"
               :class="{ 'row-selected': selectedTplIds.includes(row.id) }"
-              @click="inspectedTemplateId = row.id"
+              @click="openTemplate(row.id)"
             >
               <td class="td-checkbox" @click.stop>
                 <FormCheckbox size="sm"
@@ -878,7 +1043,7 @@ async function handleActiveBulkDelete() {
               <td v-if="isColVisible(tplColumns, 'template')" class="td-lead" @click.stop>
                 <div class="lead-cell-wrap">
 
-                  <div class="lead-text-stack" @click="inspectedTemplateId = row.id">
+                  <div class="lead-text-stack" @click="openTemplate(row.id)">
                     <span class="cell-primary">{{ row.name }}</span>
                     <span class="cell-subtext tabular-nums">{{ row.code }} · v{{ row.version }}</span>
                   </div>
@@ -961,7 +1126,7 @@ async function handleActiveBulkDelete() {
     <AppDataTable
       v-else
       title="Evaluation Scheme Scopes"
-      subtitle="Priority-ordered scope rules mapping units, job positions, and categories to evaluation schemes."
+      subtitle="Which people are evaluated with which evaluation scheme. Anyone not covered here gets the framework's default scheme."
       v-model:searchQuery="scopeSearch"
       searchPlaceholder="Search scope..."
       :columns="scopeColumns"
@@ -998,7 +1163,7 @@ async function handleActiveBulkDelete() {
           />
           <FormSelect
             v-model="scopeSchemeFilter"
-            label="Scheme"
+            label="Evaluation Scheme"
             placeholder="Select Scheme"
             :options="[{ value: '', label: 'All Schemes' }, ...schemeOptions]"
             :clearable="true"
@@ -1044,15 +1209,37 @@ async function handleActiveBulkDelete() {
               <th v-if="isColVisible(scopeColumns, 'scheme')" class="th-lead">
                 <div class="lead-cell-wrap">
 
-                  <span>Scheme</span>
+                  <button type="button" class="th-sort-btn" @click="toggleScopeSort('scheme')">
+                  <span>Evaluation Scheme</span>
+                  <ArrowUp v-if="scopeSort === 'scheme' && scopeSortOrder === 'asc'" :size="16" class="th-sort-icon" />
+                  <ArrowDown v-else-if="scopeSort === 'scheme'" :size="16" class="th-sort-icon" />
+                </button>
                 </div>
               </th>
-              <th v-if="isColVisible(scopeColumns, 'entity')">Entity</th>
+              <th v-if="isColVisible(scopeColumns, 'entity')">
+                <button type="button" class="th-sort-btn" @click="toggleScopeSort('entity')">
+                  <span>Entity</span>
+                  <ArrowUp v-if="scopeSort === 'entity' && scopeSortOrder === 'asc'" :size="16" class="th-sort-icon" />
+                  <ArrowDown v-else-if="scopeSort === 'entity'" :size="16" class="th-sort-icon" />
+                </button>
+              </th>
               <th v-if="isColVisible(scopeColumns, 'unit')">Unit</th>
               <th v-if="isColVisible(scopeColumns, 'position')">Position</th>
               <th v-if="isColVisible(scopeColumns, 'category')">Category</th>
-              <th v-if="isColVisible(scopeColumns, 'priority')">Priority</th>
-              <th v-if="isColVisible(scopeColumns, 'effective')">Effective</th>
+              <th v-if="isColVisible(scopeColumns, 'priority')">
+                <button type="button" class="th-sort-btn" @click="toggleScopeSort('priority')">
+                  <span>Priority</span>
+                  <ArrowUp v-if="scopeSort === 'priority' && scopeSortOrder === 'asc'" :size="16" class="th-sort-icon" />
+                  <ArrowDown v-else-if="scopeSort === 'priority'" :size="16" class="th-sort-icon" />
+                </button>
+              </th>
+              <th v-if="isColVisible(scopeColumns, 'effective')">
+                <button type="button" class="th-sort-btn" @click="toggleScopeSort('effective')">
+                  <span>Effective</span>
+                  <ArrowUp v-if="scopeSort === 'effective' && scopeSortOrder === 'asc'" :size="16" class="th-sort-icon" />
+                  <ArrowDown v-else-if="scopeSort === 'effective'" :size="16" class="th-sort-icon" />
+                </button>
+              </th>
               <th v-if="isColVisible(scopeColumns, 'state')">State</th>
               <th v-if="isColVisible(scopeColumns, 'actions')" class="th-actions">Actions</th>
             </tr>
@@ -1095,18 +1282,10 @@ async function handleActiveBulkDelete() {
                 {{ row.job_position_id ? (getJobPositionById(row.job_position_id)?.name ?? '—') : 'Any Position' }}
               </td>
               <td v-if="isColVisible(scopeColumns, 'category')">
-                <BaseBadge
-                  v-if="row.position_category"
-                  :color="getPositionCategoryBadgeColor(row.position_category)"
-                  size="sm"
-                  rounded="pill"
-                >
-                  {{ getPositionCategoryLabel(row.position_category) }}
-                </BaseBadge>
-                <span v-else>Any Category</span>
+                {{ row.position_category ? getPositionCategoryLabel(row.position_category) : 'Any Category' }}
               </td>
               <td v-if="isColVisible(scopeColumns, 'priority')" class="tabular-nums">
-                P{{ row.priority }}
+                {{ row.priority }}
               </td>
               <td v-if="isColVisible(scopeColumns, 'effective')" class="cell-nowrap">
                 {{
@@ -1122,10 +1301,10 @@ async function handleActiveBulkDelete() {
                   size="sm"
                   rounded="pill"
                   @click="openStateModal({
-                    entityType: 'Evaluation Scheme Scope',
-                    entityName: `Scope #${row.id}`,
+                    entityType: 'Scheme Scope',
+                    entityName: getEvaluationSchemeById(row.evaluation_scheme_id)?.name ?? `Scope #${row.id}`,
                     current: row.state,
-                    onApply: (next) => { row.state = next; }
+                    onApply: (next) => setScopeState(row, next)
                   })"
                 >
                   {{ row.state === 'active' ? 'Active' : 'Inactive' }}
@@ -1159,131 +1338,6 @@ async function handleActiveBulkDelete() {
       @close="clearActiveSelection"
     />
 
-    <!-- Right Drawer: Form Template & Columns Inspector -->
-    <BaseDrawer
-      :show="Boolean(inspectedTemplate)"
-      position="right"
-      width="720px"
-      :title="inspectedTemplate ? `${inspectedTemplate.name} (v${inspectedTemplate.version})` : ''"
-      @close="inspectedTemplateId = null"
-    >
-      <template v-if="inspectedTemplate" #badge>
-        <BaseBadge :color="getFormPurposeBadgeColor(inspectedTemplate.purpose)" size="sm" rounded="pill">
-          {{ getFormPurposeLabel(inspectedTemplate.purpose) }}
-        </BaseBadge>
-      </template>
-
-      <div v-if="inspectedTemplate" class="drawer-stack">
-        <BaseAlert
-          v-if="isFormTemplateUsed(inspectedTemplate.id)"
-          type="subtle"
-          status="warning"
-          title="Template Locked In Use"
-          description="Already referenced by historical documents. Create a new version to adjust its layout."
-        >
-          <template #button>
-            <AppButton
-              variant="secondary-gray"
-              size="md"
-              @click="
-                router.push({
-                  path: '/pms/monitoring-setup/form-templates/create',
-                  query: { cloneFrom: String(inspectedTemplate.id) }
-                })
-              "
-            >
-              Create Version
-            </AppButton>
-          </template>
-        </BaseAlert>
-
-        <section class="drawer-card drawer-flush">
-          <div class="table-card-header">
-            <h3 class="section-heading">Columns</h3>
-          </div>
-          <div class="table-scroll">
-            <table class="erp-table">
-              <thead>
-                <tr>
-                  <th class="th-lead">Column</th>
-                  <th>Data Element</th>
-                  <th>Width</th>
-                  <th>Required</th>
-                  <th>Editable</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-if="inspectedTemplateCols.length === 0">
-                  <td colspan="5" class="empty-cell">No columns configured for this template version.</td>
-                </tr>
-                <tr v-for="col in inspectedTemplateCols" :key="col.id">
-                  <td class="td-lead">
-                    <div class="lead-text-stack">
-                      <span class="cell-primary">{{ col.label }}</span>
-                      <span class="cell-subtext tabular-nums">
-                        {{ col.code }}{{ col.parent_code ? ` · Under ${col.parent_code}` : '' }}
-                      </span>
-                    </div>
-                  </td>
-                  <td>
-                    {{ col.data_element ?? (col.value_expression ? `Formula: ${col.value_expression}` : 'Spanning Header') }}
-                  </td>
-                  <td class="tabular-nums">{{ col.width_percent !== null ? `${col.width_percent}%` : '—' }}</td>
-                  <td>
-                    <div class="inline-bool-cell">
-                      <FormCheckbox :modelValue="col.is_required" size="sm" disabled />
-                      <span>{{ col.is_required ? 'Yes' : 'No' }}</span>
-                    </div>
-                  </td>
-                  <td>
-                    <div class="inline-bool-cell">
-                      <FormCheckbox :modelValue="col.is_editable" size="sm" disabled />
-                      <span>{{ col.is_editable ? 'Yes' : 'No' }}</span>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <BaseCollapsible title="Details" :default-open="false" radius="md">
-          <div class="kv-grid-3">
-            <div class="kv-item">
-              <span class="kv-label">Code</span>
-              <span class="kv-value kv-strong tabular-nums">{{ inspectedTemplate.code }}</span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Form Number</span>
-              <span class="kv-value">{{ inspectedTemplate.directive_form_number ?? 'Custom' }}</span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Orientation</span>
-              <span class="kv-value">{{ inspectedTemplate.orientation ?? 'Auto' }}</span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Framework</span>
-              <span class="kv-value">
-                {{
-                  inspectedTemplate.performance_framework_id
-                    ? getFrameworkById(inspectedTemplate.performance_framework_id)?.name ?? '—'
-                    : 'All Frameworks'
-                }}
-              </span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Plan Tier</span>
-              <span class="kv-value">{{ getScorecardLevelLabel(inspectedTemplate.scorecard_level_id) }}</span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Effective From</span>
-              <span class="kv-value">{{ formatDisplayDate(inspectedTemplate.effective_from) }}</span>
-            </div>
-          </div>
-        </BaseCollapsible>
-      </div>
-    </BaseDrawer>
-
     <!-- Evaluation Scheme Scope QuickCreateModal -->
     <QuickCreateModal
       v-model:show="scopeModal.open"
@@ -1295,13 +1349,6 @@ async function handleActiveBulkDelete() {
       @cancel="scopeModal.open = false"
     >
       <div class="modal-form-stack">
-        <BaseAlert
-          v-if="scopeModal.error"
-          type="subtle"
-          status="error"
-          title="Cannot Save Scope"
-          :description="scopeModal.error"
-        />
         <div class="modal-grid-2">
           <FormEntitySelect
             v-model="scopeModal.entity_id"
@@ -1309,15 +1356,18 @@ async function handleActiveBulkDelete() {
             placeholder="Select Entity"
             :options="entityOptions"
             required
+            :error="scopeModal.errors.entity"
             :teleport="true"
             @update:model-value="onScopeEntityChanged"
           />
           <FormSelect
             v-model="scopeModal.evaluation_scheme_id"
-            label="Scheme"
+            label="Evaluation Scheme"
             placeholder="Select Scheme"
-            :options="schemeOptions"
+            :options="modalSchemeOptions"
+            :disabled="!scopeModal.entity_id"
             required
+            :error="scopeModal.errors.scheme"
             :teleport="true"
           />
           <FormSelect
@@ -1325,6 +1375,9 @@ async function handleActiveBulkDelete() {
             label="Unit"
             placeholder="Select Unit"
             :options="modalUnitOptions"
+            :disabled="!scopeModal.entity_id"
+            hint="Also covers the units under it."
+            :error="scopeModal.errors.people"
             :clearable="true"
             :teleport="true"
           />
@@ -1332,12 +1385,14 @@ async function handleActiveBulkDelete() {
             v-model="scopeModal.job_position_id"
             label="Position"
             placeholder="Select Position"
-            :options="positionOptions"
+            :options="modalPositionOptions"
+            :disabled="!scopeModal.entity_id"
             :clearable="true"
             :teleport="true"
           />
           <FormSelect
             v-model="scopeModal.position_category"
+            class="modal-grid-full"
             label="Category"
             placeholder="Select Category"
             :options="positionCategoryOptions"
@@ -1345,23 +1400,31 @@ async function handleActiveBulkDelete() {
             :teleport="true"
           />
           <FormInput
+            v-if="scopeRivals.length > 0"
             v-model="scopeModal.priority"
+            class="modal-grid-full"
             type="number"
             label="Priority"
             placeholder=""
             :min="1"
             required
+            :hint="priorityHint"
+            hint-tone="info"
+            :error="scopeModal.errors.priority"
           />
           <FormInput
             v-model="scopeModal.effective_from"
             type="date"
             label="Effective From"
             required
+            :error="scopeModal.errors.effective_from"
           />
           <FormInput
             v-model="scopeModal.effective_to"
             type="date"
             label="Effective To"
+            hint="Leave empty if it has no end."
+            :error="scopeModal.errors.effective_to"
           />
         </div>
       </div>
@@ -1569,24 +1632,6 @@ async function handleActiveBulkDelete() {
   color: var(--alias-color-icon-secondary, #404040);
 }
 
-.drawer-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.drawer-card {
-  background: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
-  padding: 20px;
-}
-
-.drawer-flush {
-  padding: 0;
-  overflow: hidden;
-}
-
 .table-card-header {
   padding: 16px 24px 12px;
 }
@@ -1599,39 +1644,10 @@ async function handleActiveBulkDelete() {
   color: var(--alias-color-text-secondary, #404040);
 }
 
-.drawer-bool-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
 .kv-grid-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px 20px;
-}
-
-.kv-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.kv-label {
-  font-size: var(--qmt-font-size-xs, 11px);
-  font-weight: 500;
-  line-height: 18px;
-  color: var(--alias-color-text-tertiary, #737373);
-}
-
-.kv-value {
-  font-size: var(--qmt-font-size-sm, 13px);
-  line-height: 20px;
-  color: var(--alias-color-text-secondary, #404040);
-}
-
-.kv-strong {
-  font-weight: 600;
 }
 
 .modal-form-stack {
@@ -1646,10 +1662,79 @@ async function handleActiveBulkDelete() {
   gap: 16px;
 }
 
+.modal-grid-full {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 720px) {
   .kv-grid-3,
   .modal-grid-2 {
     grid-template-columns: 1fr;
   }
 }
+
+.template-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.template-cards-empty {
+  margin: 0;
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.template-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.template-thumb {
+  height: 200px;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  padding: 16px 16px 0;
+  background: var(--alias-color-background-primary, #fafafa);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  pointer-events: none;
+}
+
+/* The real sheet, drawn small. */
+.template-thumb :deep(.form-sheet) {
+  zoom: 0.42;
+  flex: none;
+  width: 620px;
+}
+
+.template-card-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.template-card-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.template-card-name {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: var(--qmt-font-size-md, 14px);
+  font-weight: 600;
+  text-align: left;
+  color: var(--alias-color-text-secondary, #404040);
+  cursor: pointer;
+}
+
 </style>

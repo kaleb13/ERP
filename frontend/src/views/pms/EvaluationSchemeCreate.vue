@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Layers, Lock, Plus, Sliders, Trash2 } from 'lucide-vue-next';
+import { Layers, Lock, Sliders } from 'lucide-vue-next';
 import AppBreadcrumb, {
   type BreadcrumbItem
 } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseAlert from '../../components/common/ui/BaseAlert.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
-import BaseButton from '../../components/common/ui/BaseButton.vue';
 import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
 import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
@@ -23,7 +22,11 @@ import {
   normalizeParentKey,
   computeTwoLevelEffectiveShare
 } from '../../components/common/tables/hierarchyRows';
+import DynamicSubTable, {
+  type DynamicTableColumn
+} from '../../components/common/tables/DynamicSubTable.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
@@ -49,11 +52,12 @@ import {
   getCompatibleCriteriaSetOptions,
   getSchemeComponentsOrdered,
   formatComponentDisplayLabel,
+  getComponentTypeLabel,
+  getEvaluatorSourceLabel,
   createDefaultSchemeComponentDraftRow,
   isSchemeComponentDraftBlank,
   mintEvaluationSchemeCode,
   nextEvaluationSchemeId,
-  nextEvaluationSchemeComponentId,
   type EvaluationSubject,
   type EvaluationComponentType,
   type ComponentMissingRule,
@@ -62,12 +66,17 @@ import {
   type SchemeComponentDraftRow
 } from './evaluationSchemeData';
 import { isFrameworkVersionLocked } from './performanceFrameworkData';
+import { recordPmsActivityChange } from './pmsActivityLogData';
+import { getSchemeComponentReferenceSummary } from './pmsReferenceGuards';
+import { syncChildRows, findRemovedChildRows } from './pmsLineSync';
+import { evaluationCriteriaSetsStore } from './evaluationCriteriaSetData';
 import { fieldProblems, focusProblemTarget, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
 import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
 const { toast } = useToast();
+const { confirmAction } = useConfirmDelete();
 
 const editId = computed(() => (route.params.id ? Number(route.params.id) : null));
 const isEditMode = computed(() => editId.value !== null && Number.isFinite(editId.value));
@@ -114,6 +123,60 @@ function cloneComponentRows(rows: SchemeComponentDraftRow[]): SchemeComponentDra
   return rows.map((r) => ({ ...r }));
 }
 
+// ─── Block / sub-row split ───────────────────────────────────────────────────
+// A block (a top-level row with sub-rows) owns Component Type and Criteria Set; its sub-rows
+// inherit both and own Evaluator Source, Share and the rater fields. Stored records that do
+// not fit (saved before this rule, or imported) are flagged and left as stored, never rewritten.
+
+/** Rows nested below a sub-row (3+ levels). Not editable here; saved back exactly as stored. */
+const deepRowIds = ref<Set<string>>(new Set());
+
+/**
+ * Stored sub-rows whose Component Type or Criteria Set differs from their block's. They are
+ * flagged and stay exactly as stored (and editable) until the user aligns them; nothing is
+ * aligned on open, so opening and saving a scheme can never wipe a criteria set.
+ */
+const mismatchedSubRowIds = ref<Set<string>>(new Set());
+
+/** Marks rows nested 3+ levels deep and stored sub-rows that do not match their block. */
+function captureStructureGuards() {
+  const byId = new Map(componentRows.value.map((r) => [String(r.id), r]));
+  const deep = new Set<string>();
+  const mismatched = new Set<string>();
+  // A block stored without a criteria set takes the one all its sub-rows already share: nothing
+  // is lost (the block had none) and those sub-rows then match it instead of being flagged.
+  for (const block of componentRows.value) {
+    if (normalizeParentKey(block.parent_id) || String(block.evaluation_criteria_set_id ?? '')) continue;
+    if (!componentTypeRequiresCriteriaSet(block.component_type_lookup_value_id)) continue;
+    const kids = componentRows.value.filter((r) => normalizeParentKey(r.parent_id) === String(block.id));
+    const sets = new Set(kids.map((kid) => String(kid.evaluation_criteria_set_id ?? '')));
+    const [shared] = [...sets];
+    if (
+      sets.size === 1 &&
+      shared &&
+      kids.every((kid) => kid.component_type_lookup_value_id === block.component_type_lookup_value_id)
+    ) {
+      block.evaluation_criteria_set_id = shared;
+    }
+  }
+  for (const row of componentRows.value) {
+    const parent = byId.get(normalizeParentKey(row.parent_id));
+    if (!parent) continue;
+    if (normalizeParentKey(parent.parent_id) && byId.has(normalizeParentKey(parent.parent_id))) {
+      deep.add(String(row.id));
+      continue;
+    }
+    if (
+      row.component_type_lookup_value_id !== parent.component_type_lookup_value_id ||
+      String(row.evaluation_criteria_set_id ?? '') !== String(parent.evaluation_criteria_set_id ?? '')
+    ) {
+      mismatched.add(String(row.id));
+    }
+  }
+  deepRowIds.value = deep;
+  mismatchedSubRowIds.value = mismatched;
+}
+
 const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   isEditMode,
   isSaved,
@@ -125,6 +188,7 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   restoreState: (snap) => {
     Object.assign(form, snap.form);
     componentRows.value = cloneComponentRows(snap.componentRows);
+    captureStructureGuards();
   },
   onAfterUndo: () => {
     hasAttemptedSave.value = false;
@@ -174,6 +238,7 @@ function hydrateForEdit() {
         ? []
         : [];
 
+  captureStructureGuards();
   Object.keys(fieldErrors).forEach((k) => delete fieldErrors[k]);
   isSaved.value = true;
   captureBaseline();
@@ -212,12 +277,12 @@ onMounted(() => {
 });
 
 watch(
-  () => form.performance_framework_id,
-  (nextFw) => {
+  () => [form.performance_framework_id, form.entity_id] as const,
+  ([nextFw]) => {
     if (isHydrating.value || isLockedScheme.value) return;
-    // 1. Reset rating_level_set_id when switching frameworks
+    // 1. Reset rating_level_set_id when switching frameworks or owning entity
     if (form.rating_level_set_id) {
-      const allowedSets = getFrameworkScopedRatingLevelSetOptions(nextFw);
+      const allowedSets = levelSetOptionsFor(nextFw);
       if (!allowedSets.some((o) => o.value === form.rating_level_set_id)) {
         form.rating_level_set_id = '';
       }
@@ -225,10 +290,7 @@ watch(
     // 2. Clear any component evaluation_criteria_set_id pinned to a different framework
     for (const row of componentRows.value) {
       if (!row.evaluation_criteria_set_id) continue;
-      const allowedCritSets = getCompatibleCriteriaSetOptions(
-        nextFw,
-        row.component_type_lookup_value_id
-      );
+      const allowedCritSets = criteriaSetOptionsFor(nextFw, row.component_type_lookup_value_id);
       if (!allowedCritSets.some((o) => o.value === row.evaluation_criteria_set_id)) {
         row.evaluation_criteria_set_id = '';
       }
@@ -290,15 +352,54 @@ const frameworkOptions = computed(() =>
     .map((f) => ({ value: String(f.id), label: `${f.name} (v${f.version})` }))
 );
 
+/** Entity that owns the scheme: '' on the form = platform seed (NULL). */
+const pickerEntityId = computed<number | null>(() =>
+  form.entity_id ? Number(form.entity_id) : null
+);
+
+/** Sets already saved on this scheme stay pickable on Edit even if later rejected or re-scoped. */
+const savedCriteriaSetIds = computed<number[]>(() =>
+  existingScheme.value
+    ? getSchemeComponentsOrdered(existingScheme.value.id)
+        .map((c) => c.evaluation_criteria_set_id)
+        .filter((id): id is number => id !== null)
+    : []
+);
+
+function levelSetOptionsFor(frameworkId: number | string | null | undefined) {
+  return getFrameworkScopedRatingLevelSetOptions(
+    frameworkId,
+    pickerEntityId.value,
+    existingScheme.value?.rating_level_set_id
+  );
+}
+
+function criteriaSetOptionsFor(
+  frameworkId: number | string | null | undefined,
+  compType: SchemeComponentDraftRow['component_type_lookup_value_id']
+) {
+  return getCompatibleCriteriaSetOptions(
+    frameworkId,
+    compType,
+    pickerEntityId.value,
+    savedCriteriaSetIds.value
+  );
+}
+
 const scopedRatingLevelSetOptions = computed(() =>
-  getFrameworkScopedRatingLevelSetOptions(form.performance_framework_id)
+  levelSetOptionsFor(form.performance_framework_id)
 );
 
 function getCriteriaSetOptionsForCard(row: SchemeComponentDraftRow) {
-  return getCompatibleCriteriaSetOptions(
-    form.performance_framework_id,
-    row.component_type_lookup_value_id
-  );
+  const options = criteriaSetOptionsFor(form.performance_framework_id, row.component_type_lookup_value_id);
+  // A flagged stored sub-row keeps its own set even when the picker would no longer offer it,
+  // so it is shown by name instead of as a bare id.
+  const current = String(row.evaluation_criteria_set_id ?? '');
+  if (current && isMismatchedSubRow(row) && !options.some((o) => o.value === current)) {
+    const stored = evaluationCriteriaSetsStore.value.find((s) => String(s.id) === current);
+    if (stored) return [...options, { value: current, label: `${stored.name} (${stored.code})` }];
+  }
+  return options;
 }
 
 const supportsPersonalSignature = computed(() =>
@@ -309,15 +410,16 @@ const existingDefaultForSubject = computed(() =>
   getExistingDefaultSchemeForSubject(
     form.performance_framework_id,
     form.subject_lookup_value_id,
-    existingScheme.value?.id
+    existingScheme.value?.id,
+    pickerEntityId.value
   )
 );
 
 const defaultSchemeDescription = computed(() => {
   if (form.is_default && existingDefaultForSubject.value) {
-    return `Will replace "${existingDefaultForSubject.value.code}" as default scheme for this subject. Use EvaluationSchemeScope to route non-default schemes by unit, position, or category.`;
+    return `Will replace "${existingDefaultForSubject.value.code}" as the default scheme for this subject and entity. Route other schemes by unit, position, or category in Monitoring Setup.`;
   }
-  return 'Selected automatically for this subject unless an EvaluationSchemeScope rule overrides it.';
+  return 'Used for this subject unless a scheme scope rule in Monitoring Setup picks another scheme.';
 });
 
 const signatureCheckboxDescription = computed(() => {
@@ -335,7 +437,10 @@ const periodFieldHint = computed(() => {
 const ratingLevelSetFieldHint = computed(() => {
   if (!form.performance_framework_id) return 'Select Framework first';
   if (form.rating_level_set_id) return '';
-  return getSchemeRatingLevelSetDisplay(null, form.performance_framework_id);
+  return getSchemeRatingLevelSetDisplay(null, form.performance_framework_id).replace(
+    'Framework default band set',
+    'Framework default'
+  );
 });
 
 const targetScoreMax = computed(() =>
@@ -362,6 +467,26 @@ const topLevelWeightTotal = computed(() => {
   return Math.round(sum * 100) / 100;
 });
 
+/** Drives the Top-Level Sum pill: neutral while empty, green only when it equals the framework's maximum. */
+const topSumGap = computed(() => Math.round((topLevelWeightTotal.value - targetScoreMax.value) * 100) / 100);
+const topSumState = computed<'empty' | 'ok' | 'over' | 'under'>(() => {
+  if (filledComponents.value.length === 0) return 'empty';
+  if (topSumGap.value === 0) return 'ok';
+  return topSumGap.value > 0 ? 'over' : 'under';
+});
+const topSumNote = computed(() => {
+  if (topSumState.value === 'over') return `${topSumGap.value.toFixed(2)}% over`;
+  if (topSumState.value === 'under') return `${Math.abs(topSumGap.value).toFixed(2)}% short`;
+  return '';
+});
+
+/** `5 (1 blk)`: every component, with the number of blocks among them (same as the list page). */
+const componentCountLabel = computed<number | string>(() => {
+  const total = filledComponents.value.length;
+  const blocks = filledComponents.value.filter((r) => isGroupingBlockCard(r)).length;
+  return blocks > 0 ? `${total} (${blocks} blk)` : total;
+});
+
 const topLevelComponentCards = computed(() => {
   const validIds = new Set(componentRows.value.map((r) => String(r.id)));
   return componentRows.value.filter((r) => {
@@ -372,11 +497,46 @@ const topLevelComponentCards = computed(() => {
 
 function getBlockChildrenForParent(parentId: number | string): SchemeComponentDraftRow[] {
   const key = String(parentId);
-  return componentRows.value.filter((r) => normalizeParentKey(r.parent_id) === key);
+  // Rows below a sub-row (3+ levels) are outside this form, so they do not turn a sub-row into a block.
+  return componentRows.value.filter(
+    (r) => normalizeParentKey(r.parent_id) === key && !deepRowIds.value.has(String(r.id))
+  );
 }
 
 function isGroupingBlockCard(row: SchemeComponentDraftRow): boolean {
   return getBlockChildrenForParent(row.id).length > 0;
+}
+
+function getBlockOf(row: SchemeComponentDraftRow): SchemeComponentDraftRow | null {
+  const key = normalizeParentKey(row.parent_id);
+  if (!key) return null;
+  return componentRows.value.find((r) => String(r.id) === key) ?? null;
+}
+
+/** A sub-row takes Component Type and Criteria Set from its block (read-only on the sub-row). */
+function inheritsFromBlock(row: SchemeComponentDraftRow): boolean {
+  return getBlockOf(row) !== null && !isMismatchedSubRow(row);
+}
+
+/** A stored sub-row that differs from its block: flagged, kept as stored, editable until aligned. */
+function isMismatchedSubRow(row: SchemeComponentDraftRow): boolean {
+  return mismatchedSubRowIds.value.has(String(row.id));
+}
+
+/** A block splits its weight across raters, so one sub-row is not a split. */
+function getBlockSizeIssue(row: SchemeComponentDraftRow): string | undefined {
+  if (isLockedScheme.value) return undefined;
+  return getBlockChildrenForParent(row.id).length === 1 ? 'Add a 2nd sub-row or remove this one' : undefined;
+}
+
+/** A stored block that still carries its own rater settings: they are unused and cleared on Save. */
+function getBlockLeftoverWarning(row: SchemeComponentDraftRow): string | undefined {
+  if (isLockedScheme.value || !isGroupingBlockCard(row)) return undefined;
+  const source = row.evaluator_source_lookup_value_id;
+  if (source && source !== 'system') {
+    return `Own source (${getEvaluatorSourceLabel(source)}) is unused; Save clears it`;
+  }
+  return undefined;
 }
 
 function getChildEffectiveShareBadge(row: SchemeComponentDraftRow): string {
@@ -398,16 +558,38 @@ function rowAllowsAnonymity(row: SchemeComponentDraftRow): boolean {
 watch(
   componentRows,
   () => {
+    // 0. Sub-rows follow their block's Component Type and Criteria Set. A stored sub-row that
+    //    differs is left alone until the user aligns it; it then locks like the others.
     for (const row of componentRows.value) {
+      const block = getBlockOf(row);
+      if (!block || deepRowIds.value.has(String(row.id))) continue;
+      const sameType = row.component_type_lookup_value_id === block.component_type_lookup_value_id;
+      const sameSet =
+        String(row.evaluation_criteria_set_id ?? '') === String(block.evaluation_criteria_set_id ?? '');
+      if (mismatchedSubRowIds.value.has(String(row.id))) {
+        if (sameType && sameSet) {
+          const next = new Set(mismatchedSubRowIds.value);
+          next.delete(String(row.id));
+          mismatchedSubRowIds.value = next;
+        }
+        continue;
+      }
+      if (!sameType) row.component_type_lookup_value_id = block.component_type_lookup_value_id;
+      if (!sameSet) row.evaluation_criteria_set_id = block.evaluation_criteria_set_id;
+    }
+
+    for (const row of componentRows.value) {
+      if (deepRowIds.value.has(String(row.id))) continue;
       // 1. Hide & clear evaluation_criteria_set_id when component_type does not use a criteria set,
       //    or when switching component_type invalidates the selected criteria set's use category.
-      if (row.component_type_lookup_value_id) {
+      //    A flagged (mismatched) stored sub-row is skipped: its criteria set is never cleared for it.
+      if (row.component_type_lookup_value_id && !mismatchedSubRowIds.value.has(String(row.id))) {
         if (!componentTypeRequiresCriteriaSet(row.component_type_lookup_value_id)) {
           if (row.evaluation_criteria_set_id !== '') {
             row.evaluation_criteria_set_id = '';
           }
         } else if (row.evaluation_criteria_set_id !== '') {
-          const allowedSets = getCompatibleCriteriaSetOptions(
+          const allowedSets = criteriaSetOptionsFor(
             form.performance_framework_id,
             row.component_type_lookup_value_id
           );
@@ -420,11 +602,11 @@ watch(
       // 2. Grouping blocks & system-computed components carry no human rater pool -> clear hidden fields
       const isBlock = getBlockChildrenForParent(row.id).length > 0;
       if (isBlock) {
+        // A block has no raters of its own. Leftover settings on a stored block are flagged on
+        // the row and cleared on Save, not here.
         if (!row.evaluator_source_lookup_value_id) {
           row.evaluator_source_lookup_value_id = 'system';
         }
-        if (row.min_evaluators !== '') row.min_evaluators = '';
-        if (row.is_anonymous) row.is_anonymous = false;
       } else if (row.evaluator_source_lookup_value_id === 'system') {
         if (row.min_evaluators !== '') row.min_evaluators = '';
         if (row.is_anonymous) row.is_anonymous = false;
@@ -463,81 +645,328 @@ watch(
 );
 
 const formTabs = computed<TabItem<FormTabId>[]>(() => [
-  { id: 'details', label: 'Details', icon: Sliders },
+  { id: 'details', label: 'Evaluation Scheme Detail', icon: Sliders },
   {
     id: 'components',
     label: 'Components',
     icon: Layers,
-    count: filledComponents.value.length
+    count: componentCountLabel.value
   }
 ]);
 
 const topWeightMismatchAlert = computed<{ title: string; description: string } | null>(() => {
   if (filledComponents.value.length === 0) return null;
 
-  for (const block of topLevelActiveComponents.value) {
-    if (!hasChildHierarchyRows(block.id, activeFilledComponents.value)) continue;
-    const activeKids = activeFilledComponents.value.filter(
-      (k) => normalizeParentKey(k.parent_id) === String(block.id)
-    );
-    if (activeKids.length < 2) {
-      return {
-        title: 'Grouping Block Needs 2+ Child Components',
-        description: 'A grouping block distributes its share across multiple rater components; add at least 2 child components or keep it as a standalone top-level component.'
-      };
-    }
+  if (deepRowIds.value.size > 0) {
+    return {
+      title: 'Components Nested Deeper Than 2 Levels',
+      description: `${deepRowIds.value.size} stored component(s) sit below a sub-row. This form edits blocks and their sub-rows only, so they are not listed here and are saved back unchanged.`
+    };
   }
 
-  if (hasAttemptedSave.value && Math.abs(topLevelWeightTotal.value - targetScoreMax.value) >= 0.01) {
+  if (hasAttemptedSave.value && topSumGap.value !== 0) {
     return {
-      title: `Top-Level Weights Must Sum to ${targetScoreMax.value.toFixed(2)}%`,
-      description: `Top-level components currently sum to ${topLevelWeightTotal.value.toFixed(2)}%.`
+      title: `Top-Level Sum Must Equal ${targetScoreMax.value.toFixed(2)}%`,
+      description: `Top-level components sum to ${topLevelWeightTotal.value.toFixed(2)}%, ${topSumNote.value}. Sub-rows do not count: they share their block's weight.`
     };
   }
   return null;
 });
 
-function getParentBlockOptionsForCard(row: SchemeComponentDraftRow) {
+const PARENT_LOCK_HINT = 'Move or remove sub-rows first';
+
+/** The evaluator source a row had before a move turned it into a block, to give back if it stops being one. */
+const sourceBeforeBlock = new Map<string, SchemeComponentDraftRow['evaluator_source_lookup_value_id']>();
+
+/** `1 — Plan Achievement`: a block by its type, a plain row by type and evaluator source. */
+function parentOptionLabel(row: SchemeComponentDraftRow, number: number): string {
+  if (!row.component_type_lookup_value_id) return `${number} — No type yet`;
+  const type = getComponentTypeLabel(row.component_type_lookup_value_id);
+  const source = row.evaluator_source_lookup_value_id;
+  return isGroupingBlockCard(row) || !source || source === 'system'
+    ? `${number} — ${type}`
+    : `${number} — ${type} (${getEvaluatorSourceLabel(source)})`;
+}
+
+/** `None (Top-level)` plus every other top-level row. Two levels only. */
+function getParentOptions(row: SchemeComponentDraftRow) {
+  const tops = topLevelComponentCards.value;
   return [
-    { value: '', label: 'Top-Level Component' },
-    ...getCycleSafeParentOptions(
-      row.id,
-      componentRows.value.filter((r) => !normalizeParentKey(r.parent_id)),
-      (r, idx) =>
-        r.component_type_lookup_value_id
-          ? `Block: ${formatComponentDisplayLabel(r)}`
-          : `Component ${idx + 1}`
+    { value: '', label: 'None (Top-level)' },
+    ...getCycleSafeParentOptions(row.id, tops, (r) =>
+      parentOptionLabel(r, tops.findIndex((top) => top.id === r.id) + 1)
     )
   ];
 }
 
-function addTopLevelComponent() {
-  if (isLockedScheme.value) return;
-  componentRows.value = [...componentRows.value, createDefaultSchemeComponentDraftRow()];
+/** A row that has sub-rows cannot become a sub-row itself (that would create a third level). */
+function isParentLocked(row: SchemeComponentDraftRow): boolean {
+  return getBlockChildrenForParent(row.id).length > 0;
 }
 
-function handleAddBlockChild(parentRow: SchemeComponentDraftRow) {
-  if (isLockedScheme.value) return;
+/** A new sub-row for the table's add-sub-row button. */
+function createBlockChild(parentRow: SchemeComponentDraftRow): SchemeComponentDraftRow {
+  const isFirst = getBlockChildrenForParent(parentRow.id).length === 0;
   const child = createDefaultSchemeComponentDraftRow(String(parentRow.id));
-  if (parentRow.component_type_lookup_value_id) {
-    child.component_type_lookup_value_id = parentRow.component_type_lookup_value_id;
+  child.component_type_lookup_value_id = parentRow.component_type_lookup_value_id;
+  child.evaluation_criteria_set_id = parentRow.evaluation_criteria_set_id;
+  if (isFirst) {
+    // The block stops being rated itself: its source and rater settings go to the first sub-row,
+    // which starts with the whole block (share 100). The block keeps its weight.
+    const source = parentRow.evaluator_source_lookup_value_id;
+    const handedDown = Boolean(source) && source !== 'system';
+    if (handedDown) {
+      child.evaluator_source_lookup_value_id = source;
+      child.min_evaluators = parentRow.min_evaluators;
+      child.is_anonymous = parentRow.is_anonymous;
+      child.missing_rule_lookup_value_id = parentRow.missing_rule_lookup_value_id;
+    }
+    child.weight_percent = 100;
+    parentRow.evaluator_source_lookup_value_id = 'system';
+    parentRow.min_evaluators = '';
+    parentRow.is_anonymous = false;
+    parentRow.missing_rule_lookup_value_id = 'block';
+    toast.info(
+      handedDown
+        ? 'Evaluator source and rater settings moved to the first sub-row.'
+        : 'This row is now a block: set the evaluator source on each sub-row.'
+    );
   }
-  if (parentRow.evaluation_criteria_set_id) {
-    child.evaluation_criteria_set_id = parentRow.evaluation_criteria_set_id;
-  }
-  componentRows.value = orderParentChildRows([...componentRows.value, child]);
+  return child;
 }
 
-function removeComponentCard(target: SchemeComponentDraftRow) {
-  if (isLockedScheme.value) return;
-  const key = String(target.id);
-  const remaining = componentRows.value.filter(
-    (r) => String(r.id) !== key && normalizeParentKey(r.parent_id) !== key
-  );
-  componentRows.value =
-    remaining.length > 0
-      ? orderParentChildRows(remaining)
-      : [];
+/** When a block loses its last sub-row, that sub-row's source and rater settings return to it. */
+function handBackToBlock(block: SchemeComponentDraftRow, lastChild: SchemeComponentDraftRow) {
+  block.evaluator_source_lookup_value_id = lastChild.evaluator_source_lookup_value_id;
+  block.min_evaluators = lastChild.min_evaluators;
+  block.is_anonymous = lastChild.is_anonymous;
+  block.missing_rule_lookup_value_id = lastChild.missing_rule_lookup_value_id || 'block';
+}
+
+/** The table has already removed the rows; a block left without sub-rows is rated itself again. */
+function handleRowsRemoved(removed: SchemeComponentDraftRow[]) {
+  let handedBack = false;
+  for (const block of componentRows.value) {
+    const lost = removed.filter((row) => normalizeParentKey(row.parent_id) === String(block.id));
+    if (lost.length === 0 || getBlockChildrenForParent(block.id).length > 0) continue;
+    handBackToBlock(block, lost[lost.length - 1]);
+    handedBack = true;
+  }
+  if (handedBack) toast.info('Evaluator source and rater settings moved back to the block.');
+}
+
+// ─── Components tree table ──────────────────────────────────────────────────
+
+const rowsTable = ref<{ openRow: (index: number) => void } | null>(null);
+
+const isSubRow = (row: SchemeComponentDraftRow) => Boolean(normalizeParentKey(row.parent_id));
+
+/** The table edits blocks and their sub-rows. Rows stored deeper stay out of it and are kept as they are. */
+const tableRows = computed<SchemeComponentDraftRow[]>({
+  get: () => componentRows.value.filter((row) => !deepRowIds.value.has(String(row.id))),
+  set: (rows) => {
+    const kept = new Set(rows.map((row) => String(row.id)));
+    const deep = componentRows.value.filter(
+      (row) => deepRowIds.value.has(String(row.id)) && kept.has(normalizeParentKey(row.parent_id))
+    );
+    componentRows.value = orderParentChildRows([...rows, ...deep]);
+  }
+});
+
+/**
+ * A sub-row takes its block's type, so its name is that type plus what sets it apart: its evaluator source
+ * (`Criteria Rating · Supervisor`). Until a source is picked it shows the type alone.
+ */
+function getSubRowTypeLabel(row: SchemeComponentDraftRow): string {
+  const type = row.component_type_lookup_value_id ? getComponentTypeLabel(row.component_type_lookup_value_id) : '';
+  const source = row.evaluator_source_lookup_value_id ? getEvaluatorSourceLabel(row.evaluator_source_lookup_value_id) : '';
+  return [type, source].filter(Boolean).join(' · ');
+}
+
+const columns = computed<DynamicTableColumn[]>(() => [
+  {
+    key: 'component_type_lookup_value_id',
+    label: 'Component Type',
+    type: 'select',
+    minWidth: '200px',
+    placeholder: 'Select Type',
+    options: evaluationComponentTypeOptions,
+    rowOptions: (row) =>
+      inheritsFromBlock(row as SchemeComponentDraftRow)
+        ? [{ value: row.component_type_lookup_value_id, label: getSubRowTypeLabel(row as SchemeComponentDraftRow) }]
+        : evaluationComponentTypeOptions,
+    disabled: (row) => isLockedScheme.value || inheritsFromBlock(row as SchemeComponentDraftRow),
+    disabledTitle: (row) =>
+      inheritsFromBlock(row as SchemeComponentDraftRow) ? 'Set on the block' : undefined,
+    error: (row) => getCompTypeError(row as SchemeComponentDraftRow)
+  },
+  ...(tableRows.value.some((row) => componentTypeRequiresCriteriaSet(row.component_type_lookup_value_id))
+    ? [
+        {
+          key: 'evaluation_criteria_set_id',
+          label: 'Criteria Set',
+          type: 'select' as const,
+          minWidth: '190px',
+          placeholder: 'Select Set',
+          rowOptions: (row: Record<string, any>) => getCriteriaSetOptionsForCard(row as SchemeComponentDraftRow),
+          disabled: (row: Record<string, any>) =>
+            isLockedScheme.value ||
+            !componentTypeRequiresCriteriaSet(row.component_type_lookup_value_id) ||
+            inheritsFromBlock(row as SchemeComponentDraftRow),
+          disabledTitle: (row: Record<string, any>) =>
+            inheritsFromBlock(row as SchemeComponentDraftRow) ? 'Set on the block' : undefined,
+          error: (row: Record<string, any>) => getCompCriteriaSetError(row as SchemeComponentDraftRow)
+        }
+      ]
+    : []),
+  {
+    key: 'parent_id',
+    label: 'Parent',
+    type: 'custom',
+    minWidth: '164px',
+    tooltipTitle: 'Parent',
+    tooltipDesc: 'None keeps the component at top level. Pick a top-level component to place this one under it as a sub-row of that block.',
+    disabled: (row) => isLockedScheme.value || isParentLocked(row as SchemeComponentDraftRow),
+    disabledTitle: (row) => (isParentLocked(row as SchemeComponentDraftRow) ? PARENT_LOCK_HINT : undefined)
+  },
+  {
+    key: 'evaluator_source_lookup_value_id',
+    label: 'Evaluator Source',
+    type: 'select',
+    minWidth: '150px',
+    placeholder: 'Select Source',
+    rowOptions: (row) =>
+      isGroupingBlockCard(row as SchemeComponentDraftRow)
+        ? [{ value: row.evaluator_source_lookup_value_id, label: 'Set per sub-row' }]
+        : evaluatorSourceOptions,
+    disabled: (row) => isLockedScheme.value || isGroupingBlockCard(row as SchemeComponentDraftRow),
+    error: (row) =>
+      isGroupingBlockCard(row as SchemeComponentDraftRow)
+        ? hasAttemptedSave.value ? getBlockSizeIssue(row as SchemeComponentDraftRow) : undefined
+        : getCompSourceError(row as SchemeComponentDraftRow),
+    warning: (row) =>
+      isGroupingBlockCard(row as SchemeComponentDraftRow)
+        ? getBlockSizeIssue(row as SchemeComponentDraftRow) ??
+          getBlockLeftoverWarning(row as SchemeComponentDraftRow)
+        : getAnonymityWarning(row as SchemeComponentDraftRow) ??
+          getSourceComboWarning(row as SchemeComponentDraftRow)
+  },
+  ...(tableRows.value.some((row) => rowUsesHumanRaters(row))
+    ? [
+        {
+          key: 'missing_rule_lookup_value_id',
+          label: 'Missing Rule',
+          type: 'select' as const,
+          minWidth: '170px',
+          placeholder: 'Select Rule',
+          rowOptions: (row: Record<string, any>) =>
+            rowUsesHumanRaters(row as SchemeComponentDraftRow) ? componentMissingRuleOptions : [],
+          disabled: (row: Record<string, any>) =>
+            isLockedScheme.value || !rowUsesHumanRaters(row as SchemeComponentDraftRow),
+          error: (row: Record<string, any>) => getCompMissingRuleError(row as SchemeComponentDraftRow)
+        }
+      ]
+    : []),
+  {
+    key: 'weight_percent',
+    label: 'Weight or Share',
+    type: 'number',
+    minWidth: '152px',
+    min: 0.01,
+    unit: '%',
+    tooltipTitle: 'Weight or Share',
+    tooltipDesc: 'Top-level row: its weight toward the total. On a block this is the block weight, split across its sub-rows. Sub-row: its share inside the block; the line below shows its effective share of the result.',
+    disabled: () => isLockedScheme.value,
+    subtitle: (row) =>
+      isSubRow(row as SchemeComponentDraftRow) ? getChildEffectiveShareBadge(row as SchemeComponentDraftRow) : '',
+    error: (row) => getCompWeightError(row as SchemeComponentDraftRow)
+  }
+]);
+
+/**
+ * Moves a row between top level and a block by changing `parent_id` only: the row keeps its id,
+ * evaluator source, weight (read as a share inside a block) and rater settings. A block keeps its
+ * own weight as the block weight; nothing is auto-summed.
+ */
+async function moveRow(row: SchemeComponentDraftRow, nextParentId: string) {
+  if (isLockedScheme.value || isParentLocked(row)) return;
+  const fromKey = normalizeParentKey(row.parent_id);
+  const toKey = String(nextParentId ?? '');
+  if (fromKey === toKey) return;
+
+  const block = toKey ? componentRows.value.find((r) => String(r.id) === toKey) : null;
+  // Guards: the target must exist, be another row, and be top-level itself.
+  if (toKey && (!block || String(block.id) === String(row.id) || normalizeParentKey(block.parent_id))) return;
+
+  if (block) {
+    // Say what the move would overwrite before anything changes.
+    const losses: string[] = [];
+    const rowType = row.component_type_lookup_value_id;
+    const rowSet = String(row.evaluation_criteria_set_id ?? '');
+    if (rowType && block.component_type_lookup_value_id && rowType !== block.component_type_lookup_value_id) {
+      losses.push(
+        `Component Type changes from ${getComponentTypeLabel(rowType)} to ${getComponentTypeLabel(block.component_type_lookup_value_id)}.`
+      );
+    }
+    if (rowSet && rowSet !== String(block.evaluation_criteria_set_id ?? '')) {
+      losses.push("Its Criteria Set is replaced by the block's.");
+    }
+    const blockSource = block.evaluator_source_lookup_value_id;
+    const becomesBlock = getBlockChildrenForParent(block.id).length === 0;
+    if (becomesBlock && blockSource && blockSource !== 'system' && row.evaluator_source_lookup_value_id) {
+      losses.push(
+        `${parentOptionLabel(block, 0).replace('0 — ', '')} becomes a block: its own Evaluator Source and rater settings are cleared.`
+      );
+    }
+    if (losses.length > 0) {
+      const confirmed = await confirmAction({
+        title: 'Move Under This Block?',
+        entityType: 'Component',
+        entityName: formatComponentDisplayLabel(row),
+        message: `A sub-row takes its block's Component Type and Criteria Set. ${losses.join(' ')}`,
+        tone: 'warning',
+        confirmLabel: 'Move'
+      });
+      if (!confirmed) return;
+    }
+    if (becomesBlock) {
+      // First sub-row by move: the block gives up its own source and rater settings. Its weight stays.
+      if (!row.evaluator_source_lookup_value_id && blockSource !== 'system') {
+        row.evaluator_source_lookup_value_id = blockSource;
+        row.min_evaluators = block.min_evaluators;
+        row.is_anonymous = block.is_anonymous;
+        row.missing_rule_lookup_value_id = block.missing_rule_lookup_value_id;
+      } else if (blockSource) {
+        sourceBeforeBlock.set(String(block.id), blockSource);
+      }
+      block.evaluator_source_lookup_value_id = 'system';
+      block.min_evaluators = '';
+      block.is_anonymous = false;
+      block.missing_rule_lookup_value_id = 'block';
+    }
+    // A moved row follows its new block; it is no longer a "stored mismatch" kept as it was.
+    if (mismatchedSubRowIds.value.has(String(row.id))) {
+      const next = new Set(mismatchedSubRowIds.value);
+      next.delete(String(row.id));
+      mismatchedSubRowIds.value = next;
+    }
+  }
+
+  row.parent_id = toKey;
+
+  // A block whose last sub-row left is a plain top-level row again, with its own evaluator source.
+  const oldBlock = fromKey ? componentRows.value.find((r) => String(r.id) === fromKey) : null;
+  if (oldBlock && getBlockChildrenForParent(oldBlock.id).length === 0) {
+    const before = sourceBeforeBlock.get(String(oldBlock.id)) ?? '';
+    sourceBeforeBlock.delete(String(oldBlock.id));
+    oldBlock.evaluator_source_lookup_value_id = before;
+    toast.info(
+      'Block Is a Single Row Again',
+      before
+        ? `${getComponentTypeLabel(oldBlock.component_type_lookup_value_id)} has no sub-rows left. Its evaluator source is ${getEvaluatorSourceLabel(before)} again.`
+        : `${getComponentTypeLabel(oldBlock.component_type_lookup_value_id)} has no sub-rows left. Select its evaluator source.`
+    );
+  }
 }
 
 function shouldShowCompSaveErr(row: SchemeComponentDraftRow): boolean {
@@ -551,7 +980,9 @@ function hasFilledCompAfter(
   col: 'type' | 'source' | 'criteria'
 ): boolean {
   const hasSource = Boolean(String(row.evaluator_source_lookup_value_id ?? '').trim());
-  const hasCrit = Boolean(String(row.evaluation_criteria_set_id ?? '').trim());
+  // An inherited criteria set was not typed on this row, so it does not count as "filled after".
+  const hasCrit =
+    !inheritsFromBlock(row) && Boolean(String(row.evaluation_criteria_set_id ?? '').trim());
   const hasWeight = String(row.weight_percent ?? '').trim() !== '';
   const hasMin = String(row.min_evaluators ?? '').trim() !== '';
   if (col === 'type') return hasSource || hasCrit || hasWeight || hasMin;
@@ -561,6 +992,12 @@ function hasFilledCompAfter(
 
 function getCompTypeError(row: SchemeComponentDraftRow): string | undefined {
   if (isLockedScheme.value) return undefined;
+  if (isMismatchedSubRow(row)) {
+    const block = getBlockOf(row);
+    if (block && row.component_type_lookup_value_id !== block.component_type_lookup_value_id) {
+      return `Must match its block (${getComponentTypeLabel(block.component_type_lookup_value_id)})`;
+    }
+  }
   if (row.component_type_lookup_value_id) return undefined;
   if (hasFilledCompAfter(row, 'type') || shouldShowCompSaveErr(row)) {
     return 'Component type is required';
@@ -595,10 +1032,24 @@ function getCompSourceError(row: SchemeComponentDraftRow): string | undefined {
 
 function getCompCriteriaSetError(row: SchemeComponentDraftRow): string | undefined {
   if (isLockedScheme.value) return undefined;
+  if (isMismatchedSubRow(row)) {
+    const block = getBlockOf(row);
+    if (
+      block &&
+      String(row.evaluation_criteria_set_id ?? '') !== String(block.evaluation_criteria_set_id ?? '')
+    ) {
+      return "Criteria set must match its block's";
+    }
+  }
   if (!componentTypeRequiresCriteriaSet(row.component_type_lookup_value_id)) return undefined;
-  if (hasChildHierarchyRows(row.id, activeFilledComponents.value)) return undefined;
+  // A sub-row takes the set from its block, so the block's row carries the error.
+  if (inheritsFromBlock(row)) return undefined;
   if (String(row.evaluation_criteria_set_id ?? '').trim()) return undefined;
-  if (hasFilledCompAfter(row, 'criteria') || shouldShowCompSaveErr(row)) {
+  if (
+    hasFilledCompAfter(row, 'criteria') ||
+    shouldShowCompSaveErr(row) ||
+    (isGroupingBlockCard(row) && getBlockChildrenForParent(row.id).some((kid) => kid.evaluator_source_lookup_value_id))
+  ) {
     return 'Criteria set is required';
   }
   return undefined;
@@ -614,7 +1065,19 @@ function getCompWeightError(row: SchemeComponentDraftRow): string | undefined {
     return undefined;
   }
   const n = Number(raw);
-  if (!Number.isFinite(n) || n <= 0 || n > 999.99) return 'Enter > 0';
+  // Top level: a share of the framework's maximum score. Sub-row: a share inside its block,
+  // normalised against its siblings, so any positive value the column (numeric 5,2) can hold.
+  const cap = normalizeParentKey(row.parent_id) ? 999.99 : targetScoreMax.value;
+  if (!Number.isFinite(n) || n <= 0 || n > cap) return `Enter 0.01 to ${cap.toFixed(2)}`;
+  return undefined;
+}
+
+/** Fewer than 3 raters lets the subject work out who rated them, so anonymity is not real. */
+function getAnonymityWarning(row: SchemeComponentDraftRow): string | undefined {
+  if (isLockedScheme.value || !row.is_anonymous || !rowAllowsAnonymity(row)) return undefined;
+  const raw = String(row.min_evaluators ?? '').trim();
+  if (raw === '') return 'Anonymous: set Min Evaluators to 3 or more';
+  if (Number(raw) < 3) return 'Anonymous needs 3 or more evaluators';
   return undefined;
 }
 
@@ -627,12 +1090,19 @@ function getCompMinEvaluatorsError(row: SchemeComponentDraftRow): string | undef
   return undefined;
 }
 
+/** `missing_rule_lookup_value_id` is not nullable in the schema, so a rated row must carry one. */
 function getCompMissingRuleError(row: SchemeComponentDraftRow): string | undefined {
   if (isLockedScheme.value || !rowUsesHumanRaters(row)) return undefined;
-  if (String(row.min_evaluators ?? '').trim() === '' || row.missing_rule_lookup_value_id) {
-    return undefined;
-  }
-  return 'Missing rule is required';
+  return String(row.missing_rule_lookup_value_id ?? '').trim() ? undefined : 'Missing rule is required';
+}
+
+/** Criteria are rated by people, so a criteria or stakeholder rating computed by System is unusual. */
+function getSourceComboWarning(row: SchemeComponentDraftRow): string | undefined {
+  if (isLockedScheme.value || isGroupingBlockCard(row)) return undefined;
+  const type = row.component_type_lookup_value_id;
+  if (row.evaluator_source_lookup_value_id !== 'system') return undefined;
+  if (type !== 'criteria_rating' && type !== 'stakeholder_rating') return undefined;
+  return `${getComponentTypeLabel(type)} is rated by people: check System`;
 }
 
 function clearForm() {
@@ -683,14 +1153,15 @@ function collectErrors(): Record<string, string> {
   return errors;
 }
 
-/** The name shown on the row's card, e.g. "Block 1", "Component 2" or "Component 1.2". */
-function componentCardLabel(row: SchemeComponentDraftRow): string {
-  const topIdx = topLevelComponentCards.value.findIndex((r) => r.id === row.id);
-  if (topIdx >= 0) return `${isGroupingBlockCard(row) ? 'Block' : 'Component'} ${topIdx + 1}`;
+/** The number the table shows for the row, e.g. "Component 2" or "Sub-Row 2.1". */
+function componentRowLabel(row: SchemeComponentDraftRow): string {
+  const tops = topLevelComponentCards.value;
+  const topIndex = tops.findIndex((r) => r.id === row.id);
+  if (topIndex >= 0) return `${isGroupingBlockCard(row) ? 'Block' : 'Component'} ${topIndex + 1}`;
   const parentKey = normalizeParentKey(row.parent_id);
-  const parentIdx = topLevelComponentCards.value.findIndex((r) => String(r.id) === parentKey);
-  const childIdx = getBlockChildrenForParent(parentKey).findIndex((r) => r.id === row.id);
-  return `Component ${parentIdx + 1}.${childIdx + 1}`;
+  const parentIndex = tops.findIndex((r) => String(r.id) === parentKey);
+  const subIndex = getBlockChildrenForParent(parentKey).findIndex((r) => r.id === row.id);
+  return `Sub-Row ${parentIndex + 1}.${subIndex + 1}`;
 }
 
 /** Reads the form only, so the checklist can run it on every edit. */
@@ -698,13 +1169,14 @@ function collectProblems(): ChecklistProblem[] {
   const problems = fieldProblems(collectErrors(), () => {
     activeTab.value = 'details';
   });
-  const add = (id: string, text: string, ...targets: string[]) =>
+  const add = (id: string, text: string, rowIndex = -1, inPopup = false) =>
     problems.push({
       id,
       text,
       go: () => {
         activeTab.value = 'components';
-        focusProblemTarget(...targets, '[data-problem="components"]');
+        if (inPopup) nextTick(() => rowsTable.value?.openRow(rowIndex));
+        else focusProblemTarget(`[data-problem="components"] [data-row-index="${rowIndex}"]`, '[data-problem="components"]');
       }
     });
 
@@ -714,50 +1186,45 @@ function collectProblems(): ChecklistProblem[] {
   }
 
   for (const row of filledComponents.value) {
-    const bad = (
-      [
-        ['type', getCompTypeError(row)],
-        ['source', getCompSourceError(row)],
-        ['criteria', getCompCriteriaSetError(row)],
-        ['weight', getCompWeightError(row)],
-        ['min', getCompMinEvaluatorsError(row)],
-        ['missing-rule', getCompMissingRuleError(row)]
-      ] as Array<[string, string | undefined]>
-    ).filter((entry): entry is [string, string] => Boolean(entry[1]));
-    if (bad.length === 0) continue;
-    const details = bad
-      .map(([key, text]) => {
-        if (key === 'weight' && text.startsWith('Enter')) return 'enter a weight above 0';
-        if (key === 'min') return 'min evaluators must be a whole number of 1 or more';
-        return text.charAt(0).toLowerCase() + text.slice(1);
-      })
+    if (deepRowIds.value.has(String(row.id))) continue;
+    const minError = getCompMinEvaluatorsError(row);
+    const cellErrors = [
+      getBlockSizeIssue(row),
+      getCompTypeError(row),
+      getCompCriteriaSetError(row),
+      getCompSourceError(row),
+      getCompMissingRuleError(row),
+      getCompWeightError(row)
+    ].filter((text): text is string => Boolean(text));
+    if (cellErrors.length === 0 && !minError) continue;
+    const details = [...cellErrors, ...(minError ? ['Min evaluators must be a whole number of 1 or more'] : [])]
+      .map((text) => text.charAt(0).toLowerCase() + text.slice(1))
       .join('; ');
+    // Min Evaluators is optional, so it sits in the row popup rather than in a column.
     add(
       `component-${row.id}`,
-      `${componentCardLabel(row)}: ${details}.`,
-      ...bad.map(([key]) => `[data-problem="component-${row.id}-${key}"]`)
+      `${componentRowLabel(row)}: ${details}.`,
+      tableRows.value.findIndex((r) => r.id === row.id),
+      cellErrors.length === 0
     );
   }
 
-  for (const block of topLevelActiveComponents.value) {
-    if (!hasChildHierarchyRows(block.id, activeFilledComponents.value)) continue;
-    const activeKids = activeFilledComponents.value.filter(
-      (k) => normalizeParentKey(k.parent_id) === String(block.id)
-    );
-    if (activeKids.length < 2) {
-      add(
-        `block-${block.id}`,
-        `${componentCardLabel(block)}: add at least 2 child components.`,
-        `[data-problem="component-${block.id}-type"]`
-      );
-    }
-  }
-
-  if (Math.abs(topLevelWeightTotal.value - targetScoreMax.value) >= 0.01) {
+  if (topSumGap.value !== 0) {
     add(
       'components-total',
       `Top-level weights must total ${targetScoreMax.value.toFixed(2)}%, now ${topLevelWeightTotal.value.toFixed(2)}%.`
     );
+  }
+
+  // A component that evaluations or appraisals already scored cannot be removed.
+  if (existingScheme.value) {
+    const stored = getSchemeComponentsOrdered(existingScheme.value.id);
+    for (const removed of findRemovedChildRows(stored, filledComponents.value)) {
+      const refs = getSchemeComponentReferenceSummary(removed.id);
+      if (refs) {
+        add(`removed-${removed.id}`, `"${formatComponentDisplayLabel(removed)}" cannot be removed. ${refs} Use Undo Change to restore it.`);
+      }
+    }
   }
   return problems;
 }
@@ -795,14 +1262,17 @@ function handleSave() {
     ? (form.evaluation_period_type_lookup_value_id as PerformancePeriodType)
     : null;
   const rlsId = form.rating_level_set_id ? Number(form.rating_level_set_id) : null;
+  const hadChangesOnEdit = isEditMode.value && !isSaved.value;
   let savedSchemeId: number;
 
   if (form.is_default) {
     for (const other of evaluationSchemesStore.value) {
+      // One default per framework + subject + owner: an entity default leaves the platform default alone.
       if (
         other.id !== existingScheme.value?.id &&
         other.performance_framework_id === fwId &&
-        other.subject_lookup_value_id === subj
+        other.subject_lookup_value_id === subj &&
+        other.entity_id === entityId
       ) {
         other.is_default = false;
       }
@@ -840,53 +1310,58 @@ function handleSave() {
     });
   }
 
-  evaluationSchemeComponentsStore.value = evaluationSchemeComponentsStore.value.filter(
-    (c) => c.evaluation_scheme_id !== savedSchemeId
-  );
+  // Save components in place: existing rows keep their ids so scorecard-evaluation and
+  // appraisal components stay linked; only genuinely new rows get a new id.
   const ordered = orderParentChildRows(filledComponents.value);
-  const idMap = new Map<string, number>();
-  let nextId = nextEvaluationSchemeComponentId();
-
-  for (const row of ordered) {
-    idMap.set(String(row.id), nextId);
-    nextId += 1;
-  }
-
-  ordered.forEach((row, idx) => {
-    const persistedId = idMap.get(String(row.id))!;
-    const pk = normalizeParentKey(row.parent_id);
-    const persistedParentId = pk && idMap.has(pk) ? idMap.get(pk)! : null;
-    const isBlock = filledComponents.value.some(
-      (other) => normalizeParentKey(other.parent_id) === String(row.id)
-    );
-    const usesHuman = !isBlock && evaluatorSourceUsesHumanRaters(row.evaluator_source_lookup_value_id);
-    const allowsAnon = !isBlock && evaluatorSourceAllowsAnonymity(row.evaluator_source_lookup_value_id);
-    const rawMin = String(row.min_evaluators ?? '').trim();
-    const needsCriteriaSet = componentTypeRequiresCriteriaSet(row.component_type_lookup_value_id);
-
-    evaluationSchemeComponentsStore.value.push({
-      id: persistedId,
-      uuid: row.uuid || `esc-${savedSchemeId}-${persistedId}`,
-      evaluation_scheme_id: savedSchemeId,
-      parent_id: persistedParentId,
-      component_type_lookup_value_id:
-        row.component_type_lookup_value_id as EvaluationComponentType,
-      evaluator_source_lookup_value_id:
-        (row.evaluator_source_lookup_value_id as EvaluatorSource) || 'system',
-      evaluation_criteria_set_id:
-        needsCriteriaSet && row.evaluation_criteria_set_id
-          ? Number(row.evaluation_criteria_set_id)
-          : null,
-      weight_percent: Math.round(Number(row.weight_percent) * 100) / 100,
-      min_evaluators: usesHuman && rawMin !== '' ? Number(rawMin) : null,
-      is_anonymous: allowsAnon ? Boolean(row.is_anonymous) : false,
-      missing_rule_lookup_value_id: usesHuman
-        ? ((row.missing_rule_lookup_value_id as ComponentMissingRule) || 'block')
-        : 'block',
-      order: idx + 1,
-      state: row.state || 'active'
-    });
+  syncChildRows({
+    store: evaluationSchemeComponentsStore,
+    belongs: (c) => c.evaluation_scheme_id === savedSchemeId,
+    drafts: ordered,
+    build: (row, id, idx, idMap, existing) => {
+      // Rows below a sub-row are outside this form: written back exactly as stored.
+      if (existing && deepRowIds.value.has(String(row.id))) return { ...existing };
+      const pk = normalizeParentKey(row.parent_id);
+      const isBlock = isGroupingBlockCard(row);
+      const usesHuman = !isBlock && evaluatorSourceUsesHumanRaters(row.evaluator_source_lookup_value_id);
+      const allowsAnon = !isBlock && evaluatorSourceAllowsAnonymity(row.evaluator_source_lookup_value_id);
+      const rawMin = String(row.min_evaluators ?? '').trim();
+      const needsCriteriaSet = componentTypeRequiresCriteriaSet(row.component_type_lookup_value_id);
+      return {
+        ...(existing ?? {}),
+        id,
+        uuid: existing?.uuid ?? row.uuid ?? `esc-${savedSchemeId}-${id}`,
+        evaluation_scheme_id: savedSchemeId,
+        parent_id: pk && idMap.has(pk) ? idMap.get(pk)! : null,
+        component_type_lookup_value_id:
+          row.component_type_lookup_value_id as EvaluationComponentType,
+        // A block is never rated itself: source `system`, rater fields cleared (below).
+        evaluator_source_lookup_value_id: isBlock
+          ? 'system'
+          : (row.evaluator_source_lookup_value_id as EvaluatorSource) || 'system',
+        evaluation_criteria_set_id:
+          needsCriteriaSet && row.evaluation_criteria_set_id
+            ? Number(row.evaluation_criteria_set_id)
+            : null,
+        weight_percent: Math.round(Number(row.weight_percent) * 100) / 100,
+        min_evaluators: usesHuman && rawMin !== '' ? Number(rawMin) : null,
+        is_anonymous: allowsAnon ? Boolean(row.is_anonymous) : false,
+        missing_rule_lookup_value_id: usesHuman
+          ? ((row.missing_rule_lookup_value_id as ComponentMissingRule) || 'block')
+          : 'block',
+        order: idx + 1,
+        state: row.state || 'active'
+      };
+    }
   });
+
+  if (hadChangesOnEdit) {
+    recordPmsActivityChange({
+      entityKind: 'evaluation_scheme',
+      recordId: savedSchemeId,
+      category: 'edit',
+      action: `updated scheme rules and ${ordered.length} evaluator components`
+    });
+  }
 
   isSaved.value = true;
   toast.success(
@@ -913,7 +1388,7 @@ function handleSave() {
         <FormClearUndoButton
           v-if="!isLockedScheme"
           :is-undo="canUndo"
-          size="md"
+          size="sm"
           @clear="clearForm"
           @undo="undoChanges"
         />
@@ -924,12 +1399,12 @@ function handleSave() {
           theme="dark"
         >
           <span>
-            <AppButton variant="primary" size="md" disabled>
+            <AppButton variant="primary" size="sm" disabled>
               Save
             </AppButton>
           </span>
         </BaseTooltip>
-        <AppButton v-else variant="primary" size="md" @click="handleSave">
+        <AppButton v-else variant="primary" size="sm" @click="handleSave">
           Save
         </AppButton>
       </div>
@@ -973,6 +1448,7 @@ function handleSave() {
             placeholder=""
             required
             :disabled="isLockedScheme"
+            :hint="isEditMode ? '' : 'Code is generated from the name on Save'"
             :error="fieldErrors.name"
             data-problem="name"
             @update:model-value="clearFieldError('name')"
@@ -1044,24 +1520,24 @@ function handleSave() {
       </section>
     </div>
 
-    <!-- Tab 2: Components — Clean HR EmployeeCreate Stacked Card Repeater -->
+    <!-- Tab 2: Components -->
     <section v-else class="repeater-section-card" data-problem="components">
       <div class="repeater-section-header">
         <div class="repeater-heading-group">
           <h3 class="repeater-section-title">Components</h3>
           <p class="repeater-section-subtitle">
-            Top-level components sum to framework score_max ({{ targetScoreMax.toFixed(2) }}%); child rows inside a grouping block split block weight proportionally.
+            Top-level weights total {{ targetScoreMax.toFixed(2) }}%; sub-rows share their block's weight.
           </p>
         </div>
         <div class="repeater-stats-group">
           <div class="repeater-stat-box">
             <span class="repeater-stat-label">Components</span>
-            <span class="repeater-stat-value tabular-nums">{{ filledComponents.length }}</span>
+            <span class="repeater-stat-value tabular-nums">{{ componentCountLabel }}</span>
           </div>
-          <div class="repeater-stat-box">
+          <div class="repeater-stat-box" :class="`repeater-stat-box--${topSumState}`">
             <span class="repeater-stat-label">Top-Level Sum</span>
             <span class="repeater-stat-value tabular-nums">
-              {{ topLevelWeightTotal.toFixed(2) }}% / {{ targetScoreMax.toFixed(2) }}%
+              {{ topLevelWeightTotal.toFixed(2) }}% / {{ targetScoreMax.toFixed(2) }}%<template v-if="topSumNote"> — {{ topSumNote }}</template>
             </span>
           </div>
         </div>
@@ -1078,323 +1554,103 @@ function handleSave() {
       <BaseAlert
         v-if="topWeightMismatchAlert"
         type="subtle"
-        status="warning"
+        :status="deepRowIds.size > 0 ? 'warning' : 'error'"
         :title="topWeightMismatchAlert.title"
         :description="topWeightMismatchAlert.description"
       />
 
-      <div class="repeater-cards-stack">
-        <div
-          v-for="(topCard, topIdx) in topLevelComponentCards"
-          :key="topCard.id"
-          class="repeater-item-card"
-        >
-          <div class="repeater-card-header">
-            <div class="repeater-card-badges">
-              <span class="repeater-index-pill tabular-nums">
-                {{ isGroupingBlockCard(topCard) ? `Block ${topIdx + 1}` : `Component ${topIdx + 1}` }}
-              </span>
-              <BaseBadge
-                v-if="isGroupingBlockCard(topCard)"
-                color="indigo"
-                size="sm"
-                rounded="pill"
-              >
-                Grouping Block
-              </BaseBadge>
-            </div>
-
-            <div v-if="!isLockedScheme" class="repeater-card-actions">
-              <BaseButton
-                type="button"
-                variant="secondary-gray"
-                size="md"
-                @click="handleAddBlockChild(topCard)"
-              >
-                <template #icon-left><Plus :size="14" /></template>
-                Add Block Child
-              </BaseButton>
-              <BaseButton
-                v-if="componentRows.length > 1"
-                type="button"
-                variant="tertiary-gray"
-                size="md"
-                :iconOnly="true"
-                title="Remove component"
-                @click="removeComponentCard(topCard)"
-              >
-                <Trash2 :size="15" />
-              </BaseButton>
-            </div>
-          </div>
-
-          <div class="repeater-grid-3">
-            <FormSelect
-              v-model="topCard.parent_id"
-              label="Parent Block"
-              placeholder="Select Block"
-              :options="getParentBlockOptionsForCard(topCard)"
-              :disabled="isLockedScheme || isGroupingBlockCard(topCard)"
-              :teleport="true"
-            />
-
-            <FormSelect
-              v-model="topCard.component_type_lookup_value_id"
-              label="Component Type"
-              placeholder="Select Type"
-              :options="evaluationComponentTypeOptions"
-              required
-              :disabled="isLockedScheme"
-              :error="getCompTypeError(topCard)"
-              :data-problem="`component-${topCard.id}-type`"
-              :teleport="true"
-            />
-
-            <FormSelect
-              v-if="!isGroupingBlockCard(topCard)"
-              v-model="topCard.evaluator_source_lookup_value_id"
-              label="Evaluator Source"
-              placeholder="Select Source"
-              :options="evaluatorSourceOptions"
-              required
-              :disabled="isLockedScheme"
-              :error="getCompSourceError(topCard)"
-              :data-problem="`component-${topCard.id}-source`"
-              :teleport="true"
-            />
-
-            <FormSelect
-              v-if="componentTypeRequiresCriteriaSet(topCard.component_type_lookup_value_id)"
-              v-model="topCard.evaluation_criteria_set_id"
-              label="Criteria Set"
-              placeholder="Select Set"
-              :options="getCriteriaSetOptionsForCard(topCard)"
-              :required="!isGroupingBlockCard(topCard)"
-              :disabled="isLockedScheme"
-              :error="getCompCriteriaSetError(topCard)"
-              :data-problem="`component-${topCard.id}-criteria`"
-              :teleport="true"
-            />
-
+      <DynamicSubTable
+        ref="rowsTable"
+        v-model="tableRows"
+        :columns="columns"
+        entity-name="Component"
+        entity-name-plural="Components"
+        :new-row-factory="createDefaultSchemeComponentDraftRow"
+        :is-child-row="isSubRow"
+        :child-row-factory="isLockedScheme ? undefined : createBlockChild"
+        :can-duplicate="false"
+        :fixed-rows="isLockedScheme"
+        @delete-row="(_index, row) => handleRowsRemoved([row])"
+        @batch-delete="(_indices, rows) => handleRowsRemoved(rows)"
+      >
+        <template #cell-parent_id="{ row }">
+          <div class="parent-cell" :title="isParentLocked(row as SchemeComponentDraftRow) ? PARENT_LOCK_HINT : undefined">
             <FormInput
-              v-model="topCard.weight_percent"
+              v-model="row.weight_percent"
               type="number"
               :min="0.01"
-              :max="targetScoreMax"
               :step="1"
-              :label="isGroupingBlockCard(topCard) ? 'Block Share (%)' : 'Weight (%)'"
-              placeholder=""
+              :label="row.parent_id ? 'Share (%)' : isGroupingBlockCard(row as SchemeComponentDraftRow) ? 'Block Weight (%)' : 'Weight (%)'"
               required
               :disabled="isLockedScheme"
-              :error="getCompWeightError(topCard)"
-              :data-problem="`component-${topCard.id}-weight`"
-            />
-
-            <FormInput
-              v-if="rowUsesHumanRaters(topCard)"
-              v-model="topCard.min_evaluators"
-              type="number"
-              :min="1"
-              :max="topCard.evaluator_source_lookup_value_id === 'self' ? 1 : 999"
-              :step="1"
-              label="Min Evaluators"
-              placeholder=""
-              :disabled="isLockedScheme"
-              :error="getCompMinEvaluatorsError(topCard)"
-              :data-problem="`component-${topCard.id}-min`"
-            />
-
-            <FormSelect
-              v-if="rowUsesHumanRaters(topCard)"
-              v-model="topCard.missing_rule_lookup_value_id"
-              label="Missing Rule"
-              placeholder="Select Rule"
-              :options="componentMissingRuleOptions"
-              :required="String(topCard.min_evaluators ?? '').trim() !== ''"
-              :error="getCompMissingRuleError(topCard)"
-              :data-problem="`component-${topCard.id}-missing-rule`"
               :hint="
-                String(topCard.min_evaluators ?? '').trim() !== ''
-                  ? `Fallback if fewer than ${topCard.min_evaluators} rater(s) submit`
-                  : ''
+                row.parent_id
+                  ? getChildEffectiveShareBadge(row as SchemeComponentDraftRow)
+                  : isGroupingBlockCard(row as SchemeComponentDraftRow) ? 'Split across its sub-rows by share' : ''
               "
-              :disabled="isLockedScheme"
-              :teleport="true"
+              :error="getCompWeightError(row as SchemeComponentDraftRow)"
             />
-          </div>
 
-          <FormCheckbox
-            v-if="rowUsesHumanRaters(topCard)"
-            v-model="topCard.is_anonymous"
-            label="Anonymous Raters"
-            :description="
-              rowAllowsAnonymity(topCard)
-                ? 'Conceals individual evaluator identities from the subject while aggregating ratings.'
-                : 'Anonymity applies only to multi-rater or external pools (peer, subordinate, committee, team, stakeholder).'
-            "
-            :disabled="isLockedScheme || !rowAllowsAnonymity(topCard)"
-          />
-
-          <!-- Indented Block Child Cards Stack -->
-          <div
-            v-if="getBlockChildrenForParent(topCard.id).length > 0"
-            class="repeater-children-stack"
-          >
-            <div
-              v-for="(childCard, childIdx) in getBlockChildrenForParent(topCard.id)"
-              :key="childCard.id"
-              class="repeater-child-card"
-            >
-              <div class="repeater-card-header">
-                <div class="repeater-card-badges">
-                  <span class="repeater-index-pill tabular-nums">
-                    Component {{ topIdx + 1 }}.{{ childIdx + 1 }}
-                  </span>
-                  <BaseBadge
-                    v-if="getChildEffectiveShareBadge(childCard)"
-                    color="blue"
-                    size="sm"
-                    rounded="pill"
-                  >
-                    {{ getChildEffectiveShareBadge(childCard) }}
-                  </BaseBadge>
-                </div>
-
-                <div v-if="!isLockedScheme" class="repeater-card-actions">
-                  <BaseButton
-                    type="button"
-                    variant="tertiary-gray"
-                    size="md"
-                    :iconOnly="true"
-                    title="Remove block child"
-                    @click="removeComponentCard(childCard)"
-                  >
-                    <Trash2 :size="15" />
-                  </BaseButton>
-                </div>
-              </div>
-
-              <div class="repeater-grid-3">
-                <FormSelect
-                  v-model="childCard.parent_id"
-                  label="Parent Block"
-                  placeholder="Select Block"
-                  :options="getParentBlockOptionsForCard(childCard)"
-                  :disabled="isLockedScheme"
-                  :teleport="true"
-                />
-
-                <FormSelect
-                  v-model="childCard.component_type_lookup_value_id"
-                  label="Component Type"
-                  placeholder="Select Type"
-                  :options="evaluationComponentTypeOptions"
-                  required
-                  :disabled="isLockedScheme"
-                  :error="getCompTypeError(childCard)"
-                  :data-problem="`component-${childCard.id}-type`"
-                  :teleport="true"
-                />
-
-                <FormSelect
-                  v-model="childCard.evaluator_source_lookup_value_id"
-                  label="Evaluator Source"
-                  placeholder="Select Source"
-                  :options="evaluatorSourceOptions"
-                  required
-                  :disabled="isLockedScheme"
-                  :error="getCompSourceError(childCard)"
-                  :data-problem="`component-${childCard.id}-source`"
-                  :teleport="true"
-                />
-
-                <FormSelect
-                  v-if="componentTypeRequiresCriteriaSet(childCard.component_type_lookup_value_id)"
-                  v-model="childCard.evaluation_criteria_set_id"
-                  label="Criteria Set"
-                  placeholder="Select Set"
-                  :options="getCriteriaSetOptionsForCard(childCard)"
-                  required
-                  :disabled="isLockedScheme"
-                  :error="getCompCriteriaSetError(childCard)"
-                  :data-problem="`component-${childCard.id}-criteria`"
-                  :teleport="true"
-                />
-
-                <FormInput
-                  v-model="childCard.weight_percent"
-                  type="number"
-                  :min="0.01"
-                  :max="999.99"
-                  :step="1"
-                  label="Share in Block"
-                  placeholder=""
-                  required
-                  :disabled="isLockedScheme"
-                  :error="getCompWeightError(childCard)"
-                  :data-problem="`component-${childCard.id}-weight`"
-                />
-
-                <FormInput
-                  v-if="rowUsesHumanRaters(childCard)"
-                  v-model="childCard.min_evaluators"
-                  type="number"
-                  :min="1"
-                  :max="childCard.evaluator_source_lookup_value_id === 'self' ? 1 : 999"
-                  :step="1"
-                  label="Min Evaluators"
-                  placeholder=""
-                  :disabled="isLockedScheme"
-                  :error="getCompMinEvaluatorsError(childCard)"
-                  :data-problem="`component-${childCard.id}-min`"
-                />
-
-                <FormSelect
-                  v-if="rowUsesHumanRaters(childCard)"
-                  v-model="childCard.missing_rule_lookup_value_id"
-                  label="Missing Rule"
-                  placeholder="Select Rule"
-                  :options="componentMissingRuleOptions"
-                  :required="String(childCard.min_evaluators ?? '').trim() !== ''"
-                  :error="getCompMissingRuleError(childCard)"
-                  :data-problem="`component-${childCard.id}-missing-rule`"
-                  :hint="
-                    String(childCard.min_evaluators ?? '').trim() !== ''
-                      ? `Fallback if fewer than ${childCard.min_evaluators} rater(s) submit`
-                      : ''
-                  "
-                  :disabled="isLockedScheme"
-                  :teleport="true"
-                />
-              </div>
-
+            <!-- Who rates and how: owned by a sub-row, or by a row that has no sub-rows -->
+            <template v-if="!isGroupingBlockCard(row as SchemeComponentDraftRow)">
+              <FormSelect
+                v-model="row.evaluator_source_lookup_value_id"
+                label="Evaluator Source"
+                placeholder="Select Source"
+                :options="evaluatorSourceOptions"
+                required
+                :disabled="isLockedScheme"
+                :error="getCompSourceError(row as SchemeComponentDraftRow)"
+                :teleport="true"
+              />
+              <FormInput
+                v-if="rowUsesHumanRaters(row as SchemeComponentDraftRow)"
+                v-model="row.min_evaluators"
+                type="number"
+                :min="1"
+                :max="row.evaluator_source_lookup_value_id === 'self' ? 1 : 999"
+                :step="1"
+                label="Min Evaluators"
+                placeholder=""
+                :disabled="isLockedScheme"
+                :error="getCompMinEvaluatorsError(row as SchemeComponentDraftRow)"
+                :hint="getAnonymityWarning(row as SchemeComponentDraftRow) ?? ''"
+              />
+              <FormSelect
+                v-if="rowUsesHumanRaters(row as SchemeComponentDraftRow)"
+                v-model="row.missing_rule_lookup_value_id"
+                label="Missing Rule"
+                placeholder="Select Rule"
+                :options="componentMissingRuleOptions"
+                required
+                :error="getCompMissingRuleError(row as SchemeComponentDraftRow)"
+                :hint="
+                  String(row.min_evaluators ?? '').trim() !== ''
+                    ? `Fallback if fewer than ${row.min_evaluators} rater(s) submit`
+                    : ''
+                "
+                :disabled="isLockedScheme"
+                :teleport="true"
+              />
               <FormCheckbox
-                v-if="rowUsesHumanRaters(childCard)"
-                v-model="childCard.is_anonymous"
+                v-if="rowUsesHumanRaters(row as SchemeComponentDraftRow)"
+                v-model="row.is_anonymous"
+                class="modal-grid-full"
                 label="Anonymous Raters"
                 :description="
-                  rowAllowsAnonymity(childCard)
+                  rowAllowsAnonymity(row as SchemeComponentDraftRow)
                     ? 'Conceals individual evaluator identities from the subject while aggregating ratings.'
                     : 'Anonymity applies only to multi-rater or external pools (peer, subordinate, committee, team, stakeholder).'
                 "
-                :disabled="isLockedScheme || !rowAllowsAnonymity(childCard)"
+                :disabled="isLockedScheme || !rowAllowsAnonymity(row as SchemeComponentDraftRow)"
               />
-            </div>
+            </template>
+            <p v-else class="modal-grid-full block-note">
+              Evaluator source, minimum evaluators, missing rule and anonymity are set on each sub-row.
+            </p>
           </div>
-        </div>
-      </div>
-
-      <div v-if="!isLockedScheme" class="repeater-footer-actions">
-        <BaseButton
-          type="button"
-          variant="secondary-gray"
-          size="md"
-          @click="addTopLevelComponent"
-        >
-          <template #icon-left><Plus :size="15" /></template>
-          Add Component
-        </BaseButton>
-      </div>
+        </template>
+      </DynamicSubTable>
     </section>
   </div>
 </template>
@@ -1496,6 +1752,42 @@ function handleSave() {
   padding: 6px 12px;
 }
 
+.repeater-stat-box--ok {
+  background-color: var(--alias-color-background-success-subtle);
+  border-color: var(--alias-color-border-success);
+}
+
+.repeater-stat-box--under {
+  background-color: var(--alias-color-background-warning-subtle);
+  border-color: var(--alias-color-border-warning);
+}
+
+.repeater-stat-box--over {
+  background-color: var(--alias-color-background-error-subtle);
+  border-color: var(--alias-color-border-error);
+}
+
+.repeater-stat-box--ok .repeater-stat-label,
+.repeater-stat-box--ok .repeater-stat-value {
+  color: var(--alias-color-text-success);
+}
+
+.repeater-stat-box--under .repeater-stat-label,
+.repeater-stat-box--under .repeater-stat-value {
+  color: var(--alias-color-text-warning);
+}
+
+.repeater-stat-box--over .repeater-stat-label,
+.repeater-stat-box--over .repeater-stat-value {
+  color: var(--alias-color-text-error);
+}
+
+.parent-cell {
+  width: 100%;
+  /* Long option labels truncate instead of widening the column past 1366px. */
+  max-width: 164px;
+}
+
 .repeater-stat-label {
   font-size: var(--qmt-font-size-xs);
   font-weight: 500;
@@ -1508,90 +1800,23 @@ function handleSave() {
   color: var(--alias-color-text-secondary);
 }
 
-/* Stacked Card Repeater (Matching HR EmployeeCreate Address Section) */
-.repeater-cards-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.repeater-item-card {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  background-color: var(--alias-color-background-surface-elevated);
-  border: 1px solid var(--alias-color-border-subtle);
-  border-radius: var(--alias-radius-xl);
-  padding: 22px 24px;
-  transition: border-color 0.15s ease;
-}
-
-.repeater-item-card:hover {
-  border-color: var(--alias-color-border-primary);
-}
-
-.repeater-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.repeater-card-badges {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.repeater-index-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background-color: var(--alias-color-background-info-subtle);
-  color: var(--alias-color-text-info);
-  font-size: var(--qmt-font-size-xs);
-  font-weight: 600;
-  line-height: 16px;
-}
-
-.repeater-card-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.repeater-grid-3 {
+.modal-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
   align-items: start;
 }
 
-.repeater-children-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding-left: 20px;
-  border-left: 2px solid var(--alias-color-border-subtle);
+.modal-grid-full {
+  grid-column: 1 / -1;
 }
 
-.repeater-child-card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  background-color: var(--alias-color-background-primary);
-  border: 1px solid var(--alias-color-border-subtle);
-  border-radius: var(--alias-radius-xl);
-  padding: 18px 20px;
-}
-
-.repeater-footer-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
+.block-note {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm);
+  line-height: 20px;
+  color: var(--alias-color-text-tertiary);
+  background: transparent;
 }
 
 .tabular-nums {
@@ -1611,10 +1836,6 @@ function handleSave() {
   .repeater-grid-3,
   .checkbox-grid-2 {
     grid-template-columns: 1fr;
-  }
-
-  .repeater-children-stack {
-    padding-left: 12px;
   }
 }
 </style>

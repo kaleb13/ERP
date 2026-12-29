@@ -23,20 +23,21 @@ import {
   ratingScalePointsStore,
   pmsEntitiesCatalog,
   ratingScaleUseOptions,
-  getScaleUseDescription,
   computeNormalizedScorePercent,
   getScalePoints,
   nextRatingScaleId,
-  nextRatingScalePointId,
   type RatingScaleUse
 } from './ratingScaleData';
 import {
   getRatingScaleLockInfo,
   getRatingScaleReferenceInfo,
+  getScalePointReferenceSummary,
   validateRatingScaleUseChange
 } from './pmsReferenceGuards';
 import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
 import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
+import { syncChildRows, findRemovedChildRows } from './pmsLineSync';
+import { recordPmsActivityChange } from './pmsActivityLogData';
 
 const route = useRoute();
 const router = useRouter();
@@ -200,7 +201,7 @@ const useFieldHint = computed(() => {
   if (scaleReferenceInfo.value.usedByAchievementBands) {
     return 'Locked to Achievement Level while referenced by framework achievement bands.';
   }
-  return getScaleUseDescription(form.use_lookup_value_id);
+  return '';
 });
 
 function handleUseChange(nextVal: string | number) {
@@ -228,7 +229,7 @@ function isRowBlank(row: PointDraftRow): boolean {
 const filledPoints = computed(() => pointRows.value.filter((r) => !isRowBlank(r)));
 
 const formTabs = computed<TabItem<FormTabId>[]>(() => [
-  { id: 'details', label: 'Details', icon: Scale },
+  { id: 'details', label: 'Rating Scale Detail', icon: Scale },
   { id: 'points', label: 'Scale Points', icon: Layers, count: filledPoints.value.length }
 ]);
 
@@ -251,9 +252,18 @@ const maxScorePercentWarning = computed(() => {
   if (scores.length === 0) return '';
   const maxScore = Math.max(...scores);
   if (maxScore !== 100) {
-    return `Highest score percentage is ${maxScore}%. Click "Auto-Normalize %" to map the top point to 100.00%.`;
+    return `Highest score percentage is ${maxScore}%. The top point must be worth 100.00%. Click "Auto-Normalize %" to fix it.`;
   }
   return '';
+});
+
+/** The filled row holding the highest point value: the scale's top (`hr_pms-v9.sql` L387). */
+const topPointRow = computed<PointDraftRow | null>(() => {
+  const numeric = filledPoints.value.filter(
+    (r) => String(r.value ?? '').trim() !== '' && Number.isFinite(Number(r.value))
+  );
+  if (numeric.length === 0) return null;
+  return numeric.reduce((top, r) => (Number(r.value) > Number(top.value) ? r : top));
 });
 
 function handleAutoNormalizeScores() {
@@ -344,6 +354,27 @@ function getPointScoreError(row: Record<string, any>): string | undefined {
   }
   const num = Number(raw);
   if (!Number.isFinite(num) || num < 0 || num > 100) return 'Must be between 0 and 100';
+
+  // A higher point value can never be worth less than a lower one.
+  const ownValue = Number(r.value);
+  if (String(r.value ?? '').trim() !== '' && Number.isFinite(ownValue)) {
+    const inverted = filledPoints.value.some((other) => {
+      if (other.id === r.id) return false;
+      if (String(other.value ?? '').trim() === '' || String(other.score_percent ?? '').trim() === '') {
+        return false;
+      }
+      const otherValue = Number(other.value);
+      const otherScore = Number(other.score_percent);
+      if (!Number.isFinite(otherValue) || !Number.isFinite(otherScore)) return false;
+      return (otherValue > ownValue && otherScore < num) || (otherValue < ownValue && otherScore > num);
+    });
+    if (inverted) return 'Score must rise with value';
+  }
+
+  // The top point is the scale's 100%; flagged on Save so typing top-down is not interrupted.
+  if (hasAttemptedSave.value && topPointRow.value?.id === r.id && num !== 100) {
+    return 'Top point must be 100';
+  }
   return undefined;
 }
 
@@ -438,7 +469,7 @@ function collectErrors(): Record<string, string> {
   }
 
   if (!form.use_lookup_value_id) {
-    errors.use_lookup_value_id = 'Use is required.';
+    errors.use_lookup_value_id = 'Purpose is required.';
   } else if (existingScale.value) {
     const useErr = validateRatingScaleUseChange(
       existingScale.value.id,
@@ -519,6 +550,22 @@ function collectProblems(): ChecklistProblem[] {
       )
     );
   });
+
+  // A point that other records already use cannot be removed.
+  if (existingScale.value) {
+    for (const removed of findRemovedChildRows(getScalePoints(existingScale.value.id), filledPoints.value)) {
+      const refs = getScalePointReferenceSummary(removed.id);
+      if (!refs) continue;
+      problems.push({
+        id: `removed-${removed.id}`,
+        text: `"${removed.name}" cannot be removed. ${refs} Use Undo Change to restore it.`,
+        go: () => {
+          activeTab.value = 'points';
+          focusProblemTarget('[data-problem="points"]');
+        }
+      });
+    }
+  }
   return problems;
 }
 
@@ -547,6 +594,7 @@ function handleSave() {
   if (!validate()) return;
 
   const entityId = form.entity_id ? Number(form.entity_id) : null;
+  const hadChangesOnEdit = isEditMode.value && !isSaved.value;
   let savedScaleId: number;
 
   if (isEditMode.value && existingScale.value) {
@@ -570,18 +618,19 @@ function handleSave() {
     });
   }
 
-  // Replace RatingScalePoint rows for this scale (sorted descending by value so order 1 = top point)
-  ratingScalePointsStore.value = ratingScalePointsStore.value.filter(
-    (p) => p.rating_scale_id !== savedScaleId
-  );
-  let nextPtId = nextRatingScalePointId();
+  // Save RatingScalePoint rows in place (sorted descending by value so order 1 = top point).
+  // Existing points keep their ids so achievement bands, answers and ratings stay linked.
   const sortedFilled = [...filledPoints.value].sort(
     (a, b) => Number(b.value) - Number(a.value)
   );
-  sortedFilled.forEach((row, idx) => {
-    ratingScalePointsStore.value.push({
-      id: nextPtId,
-      uuid: `rsp-${savedScaleId}-${nextPtId}`,
+  syncChildRows({
+    store: ratingScalePointsStore,
+    belongs: (p) => p.rating_scale_id === savedScaleId,
+    drafts: sortedFilled,
+    build: (row, id, idx, _idMap, existing) => ({
+      ...(existing ?? {}),
+      id,
+      uuid: existing?.uuid ?? `rsp-${savedScaleId}-${id}`,
       rating_scale_id: savedScaleId,
       name: String(row.name).trim(),
       value: Math.round(Number(row.value) * 100) / 100,
@@ -589,9 +638,17 @@ function handleSave() {
       description: String(row.description ?? '').trim() || null,
       order: idx + 1,
       state: row.state || 'active'
-    });
-    nextPtId += 1;
+    })
   });
+
+  if (hadChangesOnEdit) {
+    recordPmsActivityChange({
+      entityKind: 'rating_scale',
+      recordId: savedScaleId,
+      category: 'edit',
+      action: `updated scale details and ${sortedFilled.length} scale points`
+    });
+  }
 
   isSaved.value = true;
   toast.success(isEditMode.value ? 'Rating scale updated.' : 'Rating scale created.');
@@ -616,7 +673,7 @@ function handleSave() {
         <FormClearUndoButton
           v-if="!isLockedScale"
           :is-undo="canUndo"
-          size="md"
+          size="sm"
           @clear="clearForm"
           @undo="undoChanges"
         />
@@ -627,12 +684,12 @@ function handleSave() {
           theme="dark"
         >
           <span>
-            <AppButton variant="primary" size="md" disabled>
+            <AppButton variant="primary" size="sm" disabled>
               Save
             </AppButton>
           </span>
         </BaseTooltip>
-        <AppButton v-else variant="primary" size="md" @click="handleSave">
+        <AppButton v-else variant="primary" size="sm" @click="handleSave">
           Save
         </AppButton>
       </div>
@@ -683,8 +740,8 @@ function handleSave() {
 
           <FormSelect
             v-model="form.use_lookup_value_id"
-            label="Use"
-            placeholder="Select Use"
+            label="Purpose"
+            placeholder="Select Purpose"
             :options="ratingScaleUseOptions"
             required
             :disabled="isLockedScale || scaleReferenceInfo.usedByAchievementBands"
@@ -719,7 +776,7 @@ function handleSave() {
             v-if="!isLockedScale && filledPoints.length > 0"
             type="button"
             variant="secondary-gray"
-            size="md"
+            size="sm"
             @click="handleAutoNormalizeScores"
           >
             <template #icon-left><RefreshCw :size="14" /></template>

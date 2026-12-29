@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../../components/common/forms/FormToggle.vue';
 import { computed, reactive, ref, watch } from 'vue';
 import {
   Plus,
@@ -54,11 +55,12 @@ import {
   type IntegrationDirection,
   type IntegrationEndpointRecord,
   type IntegrationMessageRecord,
+  type IntegrationMsgState,
   type IntegrationTarget
 } from './governanceData';
 
 const { toast } = useToast();
-const { openStateModal } = useStatusTransitionModal();
+const { openStateModal, openStatusModal } = useStatusTransitionModal();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Integrations' }];
 
@@ -416,6 +418,31 @@ function getEndpointActions(row: IntegrationEndpointRecord): DropdownMenuItem[] 
   ];
 }
 
+/** Same moves as the row menu: retry a failed message, or cancel one that has not gone out. */
+function openMessageStatusMenu(row: IntegrationMessageRecord) {
+  const current = row.message_state;
+  const next: IntegrationMsgState[] = [
+    ...(current === 'failed' ? (['retrying'] as const) : []),
+    ...((current === 'failed' || current === 'queued') && canManualExport(row) ? (['manual_export'] as const) : []),
+    ...(current === 'queued' || current === 'retrying' ? (['cancelled'] as const) : [])
+  ];
+  if (next.length === 0) {
+    toast.info(`This message is ${humanizeCode(current)}. Its status cannot be changed here.`);
+    return;
+  }
+  openStatusModal({
+    entityType: 'Integration Message',
+    entityName: row.idempotency_key,
+    current,
+    options: [current, ...next].map((value) => ({ value, label: humanizeCode(value), color: getIntegrationMsgColor(value) })),
+    onApply: (value) => {
+      if (value === 'retrying') retryMessage(row);
+      else if (value === 'manual_export') manualExportMessage(row);
+      else if (value === 'cancelled') cancelMessage(row);
+    }
+  });
+}
+
 function getMessageActions(row: IntegrationMessageRecord): DropdownMenuItem[] {
   const items: DropdownMenuItem[] = [
     { key: 'view', label: 'View', icon: Eye, onClick: () => { drawerMessage.value = row; } }
@@ -576,16 +603,10 @@ function getMessageActions(row: IntegrationMessageRecord): DropdownMenuItem[] {
               <td v-if="isColVisible('direction')"><BaseBadge :color="row.direction === 'inbound' ? 'blue' : 'purple'" size="sm">{{ humanizeCode(row.direction) }}</BaseBadge></td>
               <td v-if="isColVisible('map_v')" class="d1-tabular">v{{ row.mapping_version }}</td>
               <td v-if="isColVisible('active')">
-                <div class="d1-lead-wrap" style="gap: 8px">
-                  <FormCheckbox :modelValue="row.is_active" size="sm" disabled :aria-label="`Active for ${row.code}`" />
-                  <span>{{ row.is_active ? 'Yes' : 'No' }}</span>
-                </div>
+                <FormToggle :model-value="Boolean(row.is_active)" size="sm" disabled :label="row.is_active ? 'Yes' : 'No'" :aria-label="`Active for ${row.code}`" />
               </td>
               <td v-if="isColVisible('manual')">
-                <div class="d1-lead-wrap" style="gap: 8px">
-                  <FormCheckbox :modelValue="row.allow_manual_export" size="sm" disabled :aria-label="`Manual export for ${row.code}`" />
-                  <span>{{ row.allow_manual_export ? 'Yes' : 'No' }}</span>
-                </div>
+                <FormToggle :model-value="Boolean(row.allow_manual_export)" size="sm" disabled :label="row.allow_manual_export ? 'Yes' : 'No'" :aria-label="`Manual export for ${row.code}`" />
               </td>
               <td v-if="isColVisible('tested')" class="d1-tabular">{{ row.last_tested_at ? formatDisplayDate(row.last_tested_at) : 'Untested' }}</td>
               <td v-if="isColVisible('state')" @click.stop>
@@ -660,7 +681,7 @@ function getMessageActions(row: IntegrationMessageRecord): DropdownMenuItem[] {
               <td v-if="isColVisible('employee')">{{ getD1EmployeeName(row.employee_id) }}</td>
               <td v-if="isColVisible('attempts')" class="d1-tabular">{{ row.attempt_count }}</td>
               <td v-if="isColVisible('attempt')" class="d1-tabular">{{ row.last_attempt_at ? formatDisplayDate(row.last_attempt_at) : '—' }}</td>
-              <td v-if="isColVisible('status')"><BaseBadge :color="getIntegrationMsgColor(row.message_state)" size="sm" :dot="true">{{ humanizeCode(row.message_state) }}</BaseBadge></td>
+              <td v-if="isColVisible('status')"><BaseBadge clickable title="Click to change status" :color="getIntegrationMsgColor(row.message_state)" size="sm" :dot="true" @click.stop="openMessageStatusMenu(row)">{{ humanizeCode(row.message_state) }}</BaseBadge></td>
               <td class="d1-td-actions" @click.stop>
                 <BaseDropdownMenu :items="getMessageActions(row)" align="right">
                   <template #trigger="{ toggle }">

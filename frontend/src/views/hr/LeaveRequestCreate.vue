@@ -2,7 +2,11 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  MoreVertical, Calendar, CalendarDays, List, Save, FileText
+  MoreVertical,
+  Calendar,
+  CalendarDays,
+  List,
+  Save
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
@@ -487,7 +491,7 @@ const uploadedAttachments = computed<UploadedDocumentFile[]>({
           <Transition name="dropdown-fade">
             <div v-if="showMoreDropdown" class="more-dropdown-menu">
               <button type="button" class="more-menu-item" @click="handleSaveDraft">
-                <FileText :size="14" />
+                <Save :size="14" />
                 <span>Save as Draft</span>
               </button>
             </div>

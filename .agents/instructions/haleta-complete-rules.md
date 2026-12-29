@@ -271,9 +271,8 @@
     - **`Table cell / Trending positive` & `Trending negative`**: For performance indicators and percentage variances.
     - **`Table cell / Leader avatar` & `Avatar group`**: Profile avatars for staff profiles (only on an entity's own directory) or team/committee rosters.
     - **`Table cell / Action 3-dots`**: Standard 3-dot kebab menu button (`MoreVertical`).
-- **No Scrollable Tables (Full-Bleed 100% Fit Standard)**:
-  - Tables across all standard ERP directory and listing views MUST fit 100% of the container width naturally without horizontal scrollbars (`overflow-x: auto;` or horizontal scroll containers).
-  - Never overload directory tables with excessive columns (maintain 5 to 8 high-signal scanning columns). Never wrap tables in artificial horizontal scroll wrappers on standard desktop displays.
+- **One-line rows, sideways scroll:** replaced on 2026-12-29; see `table-architecture.instructions.md` §12.
+  - Keep directory tables to 5 to 8 high-signal scanning columns.
 - **Mandatory Action Column Header Label**:
   - The Actions column header MUST ALWAYS display an explicit column title (`Action` or `Actions`), matching Figma specifications. Never leave the Action column header empty (`label: ''` or empty `<th>`).
 - **Zero Focus Outline on Action Buttons (`MoreVertical` / `.btn-action-dots`)**:

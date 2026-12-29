@@ -12,7 +12,12 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { ChevronDown, ChevronRight, MoreVertical, FileText } from 'lucide-vue-next';
+import {
+  ChevronDown,
+  ChevronRight,
+  MoreVertical,
+  Save
+} from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
@@ -317,7 +322,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   {
     key: 'save-draft',
     label: 'Save as Draft',
-    icon: FileText,
+    icon: Save,
     onClick: () => handleSave(true)
   }
 ]);

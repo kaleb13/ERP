@@ -4,7 +4,6 @@ import { useRoute, useRouter } from 'vue-router';
 import {
   MoreVertical,
   ArrowRight,
-  Lock,
   Edit2,
   ExternalLink,
   Check,
@@ -24,7 +23,7 @@ import BaseAlert from '../../components/common/ui/BaseAlert.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
-import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
+import FormFileUpload, { type UploadedDocumentFile } from '../../components/common/forms/FormFileUpload.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
@@ -33,6 +32,7 @@ import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useToast } from '../../composables/useToast';
 import { formatDisplayDate, formatDisplayDateRange, todayIso } from '../../utils/dateFormat';
+import { currentEmployeeId } from './evaluationSharedData';
 import { getEntityById } from './performancePeriodData';
 import {
   pmsEmployeesCatalog,
@@ -43,7 +43,12 @@ import {
 } from './scorecardData';
 import { getBucketLabel } from './actionPlanData';
 import {
+  withUnit,
   scorecardMeasureActualsStore,
+  actualEvidenceStore,
+  evidenceBlocker,
+  getSignoffStepHolder,
+  startSignoff,
   getActualApprovals,
   getDataStateLabel,
   getDataStateColor,
@@ -78,11 +83,13 @@ const period = computed(() =>
   meta.value?.scorecard ? getPeriodRefById(meta.value.scorecard.performance_period_id) : null
 );
 const statusBand = computed(() => getStatusBandById(actual.value?.status_band_id));
+const evidence = computed(() => (actual.value ? actualEvidenceStore.value[actual.value.id] ?? [] : []));
+const signedInName = computed(() => getEmployeeRefById(currentEmployeeId.value)?.name || 'Collector');
 const approvals = computed(() => (actual.value ? getActualApprovals(actual.value.id) : []));
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
-  { label: 'Measure Actuals', to: '/pms/measure-actuals' },
-  { label: actual.value ? actual.value.code : 'Reading' }
+  { label: 'Measure Results', to: '/pms/measure-actuals' },
+  { label: actual.value ? actual.value.code : 'Result' }
 ]);
 
 const unitLabel = computed(() => {
@@ -97,83 +104,43 @@ const polarityLabel = computed(() => {
 
 // ─── Top-Bar Lifecycle & Menu Actions ────────────────────────────────────────
 
-const showSubmitCta = computed(() => {
-  if (!actual.value || actual.value.state !== 'active' || actual.value.locked_at) return false;
-  return (
-    actual.value.data_state === 'missing' ||
-    actual.value.data_state === 'provisional' ||
+/** A returned result can go back unchanged, for example with new evidence. */
+const showSubmitCta = computed(
+  () =>
+    actual.value?.state === 'active' &&
+    !actual.value.locked_at &&
+    actual.value.actual_value !== null &&
     actual.value.assurance_state === 'returned'
-  );
-});
-
-const showLockCta = computed(() => {
-  if (!actual.value || actual.value.state !== 'active' || actual.value.locked_at) return false;
-  return (
-    actual.value.assurance_state === 'accepted' ||
-    (actual.value.assurance_state === 'not_required' && actual.value.data_state === 'final')
-  );
-});
-
-const submitDisabledReason = computed(() => {
-  if (!actual.value) return '';
-  if (actual.value.actual_value === null) {
-    return 'Enter the bucket reading before submitting for assurance sign-off.';
-  }
-  return '';
-});
+);
 
 function handleSubmitReading() {
   if (!actual.value) return;
-  if (actual.value.actual_value === null) {
+  const blocker = evidenceBlocker(meta.value?.measure, evidence.value);
+  if (blocker) {
     openReadingModal(false);
+    readingModal.errors.evidence = blocker;
     return;
   }
-  if (approvals.value.length === 0) {
-    actual.value.data_state = 'final';
-    actual.value.assurance_state = 'not_required';
-  } else {
-    actual.value.data_state = 'provisional';
-    actual.value.assurance_state = 'pending';
-    approvals.value.forEach((step) => {
-      step.decision = 'pending';
-      step.outcome = null;
-      step.acted_at = null;
-      step.acted_by_employee_id = null;
-    });
-  }
+  startSignoff(actual.value);
   actual.value.activity_log.unshift({
     id: Date.now(),
-    actor: 'Selamawit Kebede',
+    actor: signedInName.value,
     action: `submitted ${actual.value.code} (${actual.value.actual_value}) for sign-off.`,
     changed_at: todayIso()
   });
   toast.success(`${actual.value.code} submitted.`);
 }
 
-function handleLockReading() {
-  if (!actual.value) return;
-  actual.value.locked_at = todayIso();
-  actual.value.locked_by_employee_id = 201;
-  actual.value.data_state = 'final';
-  actual.value.activity_log.unshift({
-    id: Date.now(),
-    actor: 'Girma Bekele',
-    action: `locked reading ${actual.value.code} as final.`,
-    changed_at: todayIso()
-  });
-  toast.success(`${actual.value.code} locked.`);
-}
-
 async function handleToggleState() {
   if (!actual.value) return;
-  const label = `${actual.value.code} — ${meta.value?.measureName || 'Reading'}`;
+  const label = `${actual.value.code} — ${meta.value?.measureName || 'Result'}`;
   if (actual.value.state === 'active') {
-    const ok = await confirmDeactivate({ entityType: 'Measure Actual', entityName: label });
+    const ok = await confirmDeactivate({ entityType: 'Measure Result', entityName: label });
     if (!ok) return;
     actual.value.state = 'inactive';
     toast.success(`${actual.value.code} deactivated.`);
   } else {
-    const ok = await confirmActivate({ entityType: 'Measure Actual', entityName: label });
+    const ok = await confirmActivate({ entityType: 'Measure Result', entityName: label });
     if (!ok) return;
     actual.value.state = 'active';
     toast.success(`${actual.value.code} activated.`);
@@ -252,6 +219,7 @@ const approvalSteps = computed<ApprovalWorkflowStep[]>(() => {
   let seenActive = false;
   return approvals.value.map((step) => {
     const holder = getEmployeeRefById(step.acted_by_employee_id || step.assigned_employee_id);
+    const holderName = getSignoffStepHolder(step);
     let state: ApprovalWorkflowStep['state'] = 'queued';
     if (step.outcome === 'accepted') {
       state = 'done';
@@ -264,7 +232,7 @@ const approvalSteps = computed<ApprovalWorkflowStep[]>(() => {
     return {
       id: step.id,
       title: getSignoffRoleLabel(step.role),
-      subtitle: holder ? `${holder.name} · ${holder.title}` : 'Assigned Sign-Off',
+      subtitle: holder ? `${holder.name} · ${holder.title}` : holderName,
       timestamp: step.acted_at ? formatDisplayDate(step.acted_at) : undefined,
       remarks: step.note || undefined,
       state
@@ -300,8 +268,8 @@ const railStatusSummary = computed<ApprovalStatusSummary | null>(() => {
     return {
       variant: 'approved',
       sectionTitle: 'No Sign-Off Required',
-      sectionDescription: 'This measure records readings directly without an approval chain.',
-      sealHeading: 'Direct Reading'
+      sectionDescription: 'This measure records results directly without an approval chain.',
+      sealHeading: 'Direct Result'
     };
   }
 
@@ -309,7 +277,7 @@ const railStatusSummary = computed<ApprovalStatusSummary | null>(() => {
     return {
       variant: 'returned',
       sectionTitle: 'Returned to Collector',
-      sectionDescription: 'Update the reading and resubmit to restart sign-off.',
+      sectionDescription: 'Update the result and resubmit to restart sign-off.',
       sealHeading: 'Returned for Revision',
       signatoryName: lastActor?.name,
       signatoryRole: lastActor?.title,
@@ -320,8 +288,8 @@ const railStatusSummary = computed<ApprovalStatusSummary | null>(() => {
   if (actual.value.assurance_state === 'rejected') {
     return {
       variant: 'rejected',
-      sectionTitle: 'Reading Rejected',
-      sectionDescription: 'This reading did not pass assurance verification.',
+      sectionTitle: 'Result Rejected',
+      sectionDescription: 'This result did not pass assurance verification.',
       sealHeading: 'Rejected',
       signatoryName: lastActor?.name,
       signatoryRole: lastActor?.title,
@@ -331,8 +299,8 @@ const railStatusSummary = computed<ApprovalStatusSummary | null>(() => {
 
   return {
     variant: 'waiting',
-    sectionTitle: 'Awaiting Reading Entry',
-    sectionDescription: 'Key the bucket reading before validators can sign off.'
+    sectionTitle: 'No Result Yet',
+    sectionDescription: 'Enter the result before anyone can sign it off.'
   };
 });
 
@@ -352,12 +320,14 @@ function submitDecision() {
 
   const stamp = todayIso();
   const step = activeApprovalStep.value;
-  const actor = getEmployeeRefById(step.assigned_employee_id);
+  // A unit, position or committee holds the step: whoever is signed in acts for it
+  const actorId = step.assigned_employee_id ?? currentEmployeeId.value;
+  const actor = getEmployeeRefById(actorId);
 
   if (resolution.value === 'accepted') {
     step.outcome = 'accepted';
     step.decision = getRoleApprovalDecision(step.role);
-    step.acted_by_employee_id = step.assigned_employee_id;
+    step.acted_by_employee_id = actorId;
     step.acted_at = stamp;
     step.note = remark.value.trim() || step.note;
 
@@ -367,27 +337,27 @@ function submitDecision() {
       actual.value.activity_log.unshift({
         id: Date.now(),
         actor: actor?.name || 'Validator',
-        action: `${step.decision} reading ${actual.value.code} and forwarded to next step.`,
+        action: `${step.decision} result ${actual.value.code} and forwarded to next step.`,
         changed_at: stamp
       });
     } else {
       actual.value.assurance_state = 'accepted';
       actual.value.data_state = 'final';
       actual.value.locked_at = stamp;
-      actual.value.locked_by_employee_id = step.assigned_employee_id;
+      actual.value.locked_by_employee_id = actorId;
       actual.value.activity_log.unshift({
         id: Date.now(),
         actor: actor?.name || 'Verifier',
-        action: `${step.decision} and locked final reading ${actual.value.code}.`,
+        action: `${step.decision} and locked final result ${actual.value.code}.`,
         changed_at: stamp
       });
     }
-    toast.success(`Reading ${step.decision}.`);
+    toast.success(`Result ${step.decision}.`);
   } else {
     const isReturn = resolution.value === 'returned';
     step.outcome = isReturn ? 'returned' : 'rejected';
     step.decision = isReturn ? 'returned' : 'rejected';
-    step.acted_by_employee_id = step.assigned_employee_id;
+    step.acted_by_employee_id = actorId;
     step.acted_at = stamp;
     step.note = remark.value.trim();
 
@@ -398,7 +368,7 @@ function submitDecision() {
       action: `${isReturn ? 'returned' : 'rejected'} ${actual.value.code}: ${remark.value.trim()}`,
       changed_at: stamp
     });
-    toast.warning(isReturn ? 'Reading returned to collector.' : 'Reading rejected.');
+    toast.warning(isReturn ? 'Result returned to collector.' : 'Result rejected.');
   }
 
   resolution.value = '';
@@ -410,8 +380,13 @@ function submitDecision() {
 const approverOptions = computed(() =>
   pmsEmployeesCatalog
     .filter((e) => !actual.value || e.entity_id === actual.value.entity_id)
+    // Nobody authorises their own correction
+    .filter((e) => e.id !== currentEmployeeId.value)
     .map((e) => ({ value: String(e.id), label: e.name }))
 );
+
+/** Once the period is closed, a correction needs someone else's authorisation. */
+const needsAuthorisation = computed(() => period.value?.period_state === 'closed');
 
 const readingModal = reactive({
   open: false,
@@ -421,8 +396,10 @@ const readingModal = reactive({
   solutions: '',
   correction_reason: '',
   approved_by_employee_id: '',
+  evidence: [] as UploadedDocumentFile[],
   errors: {
     actual_value: '',
+    evidence: '',
     correction_reason: '',
     approved_by_employee_id: ''
   }
@@ -436,6 +413,8 @@ function openReadingModal(lockedMode: boolean) {
   readingModal.problems = actual.value.problems || '';
   readingModal.solutions = actual.value.solutions || '';
   readingModal.correction_reason = '';
+  readingModal.evidence = [...evidence.value];
+  readingModal.errors.evidence = '';
   readingModal.approved_by_employee_id = '';
   readingModal.errors.actual_value = '';
   readingModal.errors.correction_reason = '';
@@ -446,6 +425,8 @@ function openReadingModal(lockedMode: boolean) {
 onMounted(() => {
   if (route.query.correct === '1' && actual.value?.locked_at) {
     openReadingModal(true);
+  } else if (route.query.record === '1' && actual.value && !actual.value.locked_at) {
+    openReadingModal(false);
   }
 });
 
@@ -456,15 +437,17 @@ function saveReadingModal() {
   readingModal.errors.approved_by_employee_id = '';
 
   if (readingModal.actual_value === '' || Number.isNaN(Number(readingModal.actual_value))) {
-    readingModal.errors.actual_value = 'Enter a numeric actual value.';
+    readingModal.errors.actual_value = 'Enter the result as a number.';
     return;
   }
-  if (readingModal.isLockedCorrection && !readingModal.approved_by_employee_id) {
+  readingModal.errors.evidence = evidenceBlocker(meta.value.measure, readingModal.evidence);
+  if (readingModal.errors.evidence) return;
+  if (readingModal.isLockedCorrection && needsAuthorisation.value && !readingModal.approved_by_employee_id) {
     readingModal.errors.approved_by_employee_id = 'Select authorizing approver.';
     return;
   }
   if (readingModal.isLockedCorrection && !readingModal.correction_reason.trim()) {
-    readingModal.errors.correction_reason = 'Enter the reason for correcting a locked reading.';
+    readingModal.errors.correction_reason = 'Enter the reason for correcting a locked result.';
     return;
   }
 
@@ -473,7 +456,8 @@ function saveReadingModal() {
   const pct = computeMeasureAchievementPercent(
     nextValue,
     actual.value.target_value,
-    meta.value.polarity
+    meta.value.polarity,
+    { min: meta.value.measure?.range_min, max: meta.value.measure?.range_max }
   );
   const fwId = getFrameworkIdForScorecard(actual.value.scorecard_id);
   const band = resolveStatusBand(fwId, pct);
@@ -483,46 +467,36 @@ function saveReadingModal() {
   actual.value.status_band_id = band?.id ?? null;
   actual.value.problems = readingModal.problems.trim() || null;
   actual.value.solutions = readingModal.solutions.trim() || null;
+  actualEvidenceStore.value[actual.value.id] = [...readingModal.evidence];
 
   const stamp = todayIso();
   if (readingModal.isLockedCorrection) {
     const authEmp = getEmployeeRefById(Number(readingModal.approved_by_employee_id));
     actual.value.data_state = 'corrected';
     actual.value.correction_reason = readingModal.correction_reason.trim();
-    actual.value.corrected_by_employee_id = 202;
-    actual.value.correction_approved_by_employee_id = Number(
-      readingModal.approved_by_employee_id
-    );
+    actual.value.corrected_by_employee_id = currentEmployeeId.value;
+    actual.value.correction_approved_by_employee_id = readingModal.approved_by_employee_id
+      ? Number(readingModal.approved_by_employee_id)
+      : null;
     actual.value.corrected_at = stamp;
     actual.value.activity_log.unshift({
       id: Date.now(),
-      actor: 'Tigist Alemu',
-      action: `corrected locked reading from ${prevValue ?? '—'} to ${nextValue} (authorised by ${authEmp?.name || 'Approver'}).`,
+      actor: signedInName.value,
+      action: `corrected locked result from ${prevValue ?? '—'} to ${nextValue}${authEmp ? ` (authorised by ${authEmp.name})` : ''}.`,
       changed_at: stamp
     });
-    toast.success('Locked reading corrected and logged.');
+    toast.success('Locked result corrected and logged.');
   } else {
-    actual.value.data_state = approvals.value.length > 0 ? 'provisional' : 'final';
     actual.value.entered_at = stamp;
-    if (!actual.value.entered_by_employee_id) {
-      actual.value.entered_by_employee_id = 204;
-    }
-    if (actual.value.assurance_state === 'returned') {
-      actual.value.assurance_state = 'pending';
-      approvals.value.forEach((step) => {
-        step.decision = 'pending';
-        step.outcome = null;
-        step.acted_at = null;
-        step.acted_by_employee_id = null;
-      });
-    }
+    actual.value.entered_by_employee_id = currentEmployeeId.value;
+    startSignoff(actual.value);
     actual.value.activity_log.unshift({
       id: Date.now(),
-      actor: 'Selamawit Kebede',
-      action: `recorded ${actual.value.code} reading at ${nextValue}.`,
+      actor: signedInName.value,
+      action: `entered ${actual.value.code} at ${nextValue}.`,
       changed_at: stamp
     });
-    toast.success('Reading updated.');
+    toast.success(approvals.value.length > 0 ? 'Result sent for sign-off.' : 'Result saved.');
   }
 
   readingModal.open = false;
@@ -603,15 +577,8 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
           </template>
         </BaseDropdownMenu>
 
-        <BaseTooltip v-if="showSubmitCta && submitDisabledReason" :text="submitDisabledReason">
-          <AppButton variant="primary" size="md" disabled>
-            <span>Submit</span>
-            <ArrowRight :size="15" />
-          </AppButton>
-        </BaseTooltip>
-
         <AppButton
-          v-else-if="showSubmitCta"
+          v-if="showSubmitCta"
           variant="primary"
           size="md"
           @click="handleSubmitReading"
@@ -619,23 +586,13 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
           <span>Submit</span>
           <ArrowRight :size="15" />
         </AppButton>
-
-        <AppButton
-          v-else-if="showLockCta"
-          variant="primary"
-          size="md"
-          @click="handleLockReading"
-        >
-          <Lock :size="15" />
-          <span>Submit</span>
-        </AppButton>
       </div>
     </div>
 
     <!-- Archetype 1 Split Layout: Left Dossier + Right ApprovalWorkflowRail -->
     <div class="detail-layout" :class="{ 'rail-collapsed': isRailCollapsed }">
       <div class="detail-main-column">
-        <!-- Card 1: Measure Reading Hero & 4-Box Summary -->
+        <!-- Card 1: Measure Result Hero & 4-Box Summary -->
         <section class="detail-card">
           <div class="hero-block">
             <div class="hero-title-row">
@@ -661,12 +618,13 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
             v-if="actual.data_state === 'missing'"
             type="subtle"
             status="warning"
-            title="Reading Missing"
-            description="No actual value has been keyed for this bucket yet. Record the reading to begin assurance sign-off."
+            title="Result Missing"
+            description="No result has been entered for these dates yet. Enter it to start the sign-off."
           >
             <template #button>
               <AppButton variant="secondary-gray" size="md" @click="openReadingModal(false)">
-                Enter Reading
+                Create Result
+                <template #icon-right><ExternalLink :size="14" /></template>
               </AppButton>
             </template>
           </BaseAlert>
@@ -680,7 +638,8 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
           >
             <template #button>
               <AppButton variant="secondary-gray" size="md" @click="openReadingModal(false)">
-                Update Reading
+                Edit Result
+                <template #icon-right><ExternalLink :size="14" /></template>
               </AppButton>
             </template>
           </BaseAlert>
@@ -689,15 +648,15 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
             v-else-if="actual.data_state === 'corrected' && actual.correction_reason"
             type="subtle"
             status="info"
-            title="Locked Reading Corrected"
-            :description="`${actual.correction_reason} — Authorised ${actual.corrected_at ? formatDisplayDate(actual.corrected_at) : ''}`"
+            title="Locked Result Corrected"
+            :description="`${actual.correction_reason} — Corrected ${actual.corrected_at ? formatDisplayDate(actual.corrected_at) : ''}`"
           >
             <template #title-badge>
               <BaseBadge color="blue" size="sm">Corrected</BaseBadge>
             </template>
           </BaseAlert>
 
-          <div class="summary-boxes-4">
+          <div class="summary-boxes">
             <MetricCard
               label="Target"
               :value="formatMeasureNumeric(actual.target_value, meta.unit, meta.currency)"
@@ -705,7 +664,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
               :show-menu="false"
             />
             <MetricCard
-              label="Actual"
+              label="Result"
               :value="formatMeasureNumeric(actual.actual_value, meta.unit, meta.currency)"
               :show-change="false"
               :show-menu="false"
@@ -715,58 +674,67 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
               :value="actual.achievement_percent !== null ? `${actual.achievement_percent.toFixed(1)}%` : '—'"
               :show-change="false"
               :show-menu="false"
-            />
-            <MetricCard
-              label="Band"
-              :value="statusBand ? statusBand.name : '—'"
-              :show-change="false"
-              :show-menu="false"
-            />
+            >
+              <template v-if="statusBand" #bottom>
+                <BaseBadge :color="statusBand.badge_color" size="sm">{{ statusBand.name }}</BaseBadge>
+              </template>
+            </MetricCard>
           </div>
         </section>
 
         <!-- Card 2: Sign-Off Chain (Flush Table Card) -->
         <section class="detail-card flush-table-card">
           <div class="table-card-header">
-            <h3 class="section-title">Sign-Off Chain</h3>
+            <h3 class="section-title">Sign-Off</h3>
             <span class="table-count-note">{{ approvals.length }} Steps</span>
           </div>
 
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th>Step</th>
-                <th>Role</th>
-                <th>Assignee</th>
-                <th>Decision</th>
-                <th>Acted At</th>
-                <th>Note</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="step in approvals" :key="step.id">
-                <td class="tabular-nums">{{ step.order }}</td>
-                <td>{{ getSignoffRoleLabel(step.role) }}</td>
-                <td>
-                  {{
-                    getEmployeeRefById(step.acted_by_employee_id || step.assigned_employee_id)?.name || '—'
-                  }}
-                </td>
-                <td>
-                  <BaseBadge :color="getSignoffDecisionColor(step.decision)" size="sm">
-                    {{ getSignoffDecisionLabel(step.decision) }}
-                  </BaseBadge>
-                </td>
-                <td class="tabular-nums">{{ step.acted_at ? formatDisplayDate(step.acted_at) : '—' }}</td>
-                <td>{{ step.note || '—' }}</td>
-              </tr>
-              <tr v-if="approvals.length === 0">
-                <td colspan="6" class="empty-table-cell">
-                  No sign-off steps required for this measure reading.
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th>Step</th>
+                  <th>Role</th>
+                  <th>Signed By</th>
+                  <th>Decision</th>
+                  <th>Signed On</th>
+                  <th>Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(step, idx) in approvals" :key="step.id">
+                  <td class="tabular-nums">{{ idx + 1 }}</td>
+                  <td>{{ getSignoffRoleLabel(step.role) }}</td>
+                  <td>
+                    {{
+                      getSignoffStepHolder(step)
+                    }}
+                  </td>
+                  <td>
+                    <BaseBadge :color="getSignoffDecisionColor(step.decision)" size="sm">
+                      {{ getSignoffDecisionLabel(step.decision) }}
+                    </BaseBadge>
+                  </td>
+                  <td class="tabular-nums">{{ step.acted_at ? formatDisplayDate(step.acted_at) : '—' }}</td>
+                  <td>{{ step.note || '—' }}</td>
+                </tr>
+                <tr v-if="approvals.length === 0">
+                  <td colspan="6" class="empty-table-cell">
+                    No sign-off steps required for this measure result.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Evidence -->
+        <section v-if="meta.measure?.requires_evidence || evidence.length > 0" class="detail-card">
+          <FormFileUpload v-if="evidence.length > 0" :model-value="evidence" label="Evidence" disabled />
+          <template v-else>
+            <h3 class="section-title">Evidence</h3>
+            <span class="table-count-note">None yet. This measure needs it before a result can be final.</span>
+          </template>
         </section>
 
         <!-- Card 3: Details (Collapsed by Default) -->
@@ -781,7 +749,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
               <span class="kv-value">{{ meta.objective?.name || '—' }}</span>
             </div>
             <div class="kv-item">
-              <span class="kv-label">Bucket</span>
+              <span class="kv-label">Interval</span>
               <span class="kv-value">{{ getBucketLabel(actual.bucket) }}</span>
             </div>
             <div class="kv-item">
@@ -812,11 +780,27 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
                 {{ actual.locked_at ? formatDisplayDate(actual.locked_at) : '—' }}
               </span>
             </div>
+            <div class="kv-item">
+              <span class="kv-label">Locked By</span>
+              <span class="kv-value">{{ getEmployeeRefById(actual.locked_by_employee_id)?.name || '—' }}</span>
+            </div>
+            <template v-if="actual.corrected_at">
+              <div class="kv-item">
+                <span class="kv-label">Corrected By</span>
+                <span class="kv-value">{{ getEmployeeRefById(actual.corrected_by_employee_id)?.name || '—' }}</span>
+              </div>
+              <div class="kv-item">
+                <span class="kv-label">Authorised By</span>
+                <span class="kv-value">
+                  {{ getEmployeeRefById(actual.correction_approved_by_employee_id)?.name || '—' }}
+                </span>
+              </div>
+            </template>
           </div>
         </BaseCollapsible>
 
-        <!-- Card 4: Narratives (Collapsed by Default) -->
-        <BaseCollapsible title="Narratives" :default-open="false" radius="md">
+        <!-- Card 4: Comments (Collapsed by Default) -->
+        <BaseCollapsible title="Comments" :default-open="false" radius="md">
           <div class="narratives-stack">
             <div class="kv-item">
               <span class="kv-label">Commentary</span>
@@ -883,7 +867,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
         v-model:remark="remark"
         :canDecide="canDecide"
         decisionTitle="Assurance Decision"
-        decisionDescription="Verify source evidence and reading accuracy before signing off."
+        decisionDescription="Verify source evidence and result accuracy before signing off."
         :resolutionOptions="resolutionOptions"
         resolutionPlaceholder="Select Resolution"
         :destructiveResolutions="['returned', 'rejected']"
@@ -900,8 +884,8 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
     <!-- TOP-ANCHORED READING ENTRY / LOCKED CORRECTION MODAL -->
     <QuickCreateModal
       v-model:show="readingModal.open"
-      :title="readingModal.isLockedCorrection ? 'Correct Reading' : 'Record Reading'"
-      save-label="Save"
+      :title="readingModal.isLockedCorrection ? 'Correct Result' : actual.actual_value === null ? 'Create Result' : 'Edit Result'"
+      :save-label="!readingModal.isLockedCorrection && approvals.length > 0 ? 'Submit' : 'Save'"
       :show-expand-button="false"
       width="md"
       @save="saveReadingModal"
@@ -912,8 +896,8 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
           v-if="readingModal.isLockedCorrection"
           type="subtle"
           status="warning"
-          title="Locked Reading Correction"
-          :description="`Locked on ${formatDisplayDate(actual.locked_at || '')}. Changing this figure preserves the audit trail and requires authorisation.`"
+          title="Locked Result Correction"
+          :description="`Locked on ${formatDisplayDate(actual.locked_at || '')}. The old number stays in the activity log.`"
         >
           <template #title-badge>
             <BaseBadge color="warning" size="sm">Audit Tracked</BaseBadge>
@@ -923,7 +907,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
         <div class="modal-grid-2">
           <FormInput
             :model-value="`${getBucketLabel(actual.bucket)} (${formatDisplayDateRange(actual.bucket_start, actual.bucket_end)})`"
-            label="Window"
+            label="Dates"
             disabled
           />
           <FormInput
@@ -934,20 +918,20 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
           <FormInput
             v-if="readingModal.isLockedCorrection"
             :model-value="formatMeasureNumeric(actual.actual_value, meta.unit, meta.currency)"
-            label="Current Actual"
+            label="Current Result"
             disabled
           />
           <FormInput
             v-model="readingModal.actual_value"
             type="number"
-            :label="readingModal.isLockedCorrection ? 'Corrected Actual' : 'Actual'"
+            :label="withUnit(readingModal.isLockedCorrection ? 'Corrected Result' : 'Result', meta.unit, meta.currency)"
             :error="readingModal.errors.actual_value"
             required
           />
         </div>
 
         <FormSelect
-          v-if="readingModal.isLockedCorrection"
+          v-if="readingModal.isLockedCorrection && needsAuthorisation"
           v-model="readingModal.approved_by_employee_id"
           label="Authorised By"
           placeholder="Select Approver"
@@ -955,6 +939,16 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
           :error="readingModal.errors.approved_by_employee_id"
           required
           :teleport="true"
+        />
+
+        <FormFileUpload
+          v-if="meta.measure?.requires_evidence"
+          v-model="readingModal.evidence"
+          label="Evidence"
+          size="sm"
+          :error="readingModal.errors.evidence"
+          :hide-dropzone-when-filled="false"
+          required
         />
 
         <FormTextarea
@@ -983,15 +977,15 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
 
   <div v-else class="detail-page">
     <AppBreadcrumb
-      :items="[{ label: 'Measure Actuals', to: '/pms/measure-actuals' }, { label: 'Not Found' }]"
+      :items="[{ label: 'Measure Results', to: '/pms/measure-actuals' }, { label: 'Not Found' }]"
       :noMargin="true"
     />
     <section class="detail-card">
       <BaseAlert
         type="subtle"
         status="error"
-        title="Reading Not Found"
-        description="The requested measure actual record does not exist or was deleted."
+        title="Result Not Found"
+        description="The requested result does not exist or was deleted."
       />
     </section>
   </div>
@@ -1107,9 +1101,9 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
   text-decoration: underline;
 }
 
-.summary-boxes-4 {
+.summary-boxes {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -1312,16 +1306,13 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
 }
 
 @media (max-width: 900px) {
-  .summary-boxes-4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .kv-grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 640px) {
-  .summary-boxes-4,
+  .summary-boxes,
   .kv-grid-3,
   .modal-grid-2 {
     grid-template-columns: 1fr;

@@ -694,48 +694,50 @@ const filteredActivityLogs = computed(() => {
             </span>
           </div>
 
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Objective</th>
-                <th>Measure</th>
-                <th>Target</th>
-                <th>Weight</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="snapshotRows.length === 0">
-                <td colspan="4" class="empty-table-cell">
-                  No objectives or placed measures found on the linked scorecard.
-                </td>
-              </tr>
-              <tr
-                v-for="row in snapshotRows"
-                :key="row.rowKey"
-                class="clickable-row"
-                @click="scorecard && router.push(`/pms/scorecards/${scorecard.id}`)"
-              >
-                <td class="td-lead">
-                  <div class="cell-stack">
-                    <span class="cell-primary">{{ row.objectiveName }}</span>
-                    <span class="cell-sub tabular-nums">
-                      {{ row.objectiveCode }} · {{ row.objectiveWeight }}%
-                    </span>
-                  </div>
-                </td>
-                <td>
-                  <span v-if="row.measure" class="cell-primary">{{ row.measure.name }}</span>
-                  <span v-else class="cell-muted">No placed measure</span>
-                </td>
-                <td class="cell-nowrap tabular-nums">
-                  {{ row.measure ? formatMeasureTargetSummary(row.measure) : '—' }}
-                </td>
-                <td class="cell-nowrap tabular-nums">
-                  {{ row.measure ? `${row.measure.weight_percent}%` : '—' }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Objective</th>
+                  <th>Measure</th>
+                  <th>Target</th>
+                  <th>Weight</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="snapshotRows.length === 0">
+                  <td colspan="4" class="empty-table-cell">
+                    No objectives or placed measures found on the linked scorecard.
+                  </td>
+                </tr>
+                <tr
+                  v-for="row in snapshotRows"
+                  :key="row.rowKey"
+                  class="clickable-row"
+                  @click="scorecard && router.push(`/pms/scorecards/${scorecard.id}`)"
+                >
+                  <td class="td-lead">
+                    <div class="cell-stack">
+                      <span class="cell-primary">{{ row.objectiveName }}</span>
+                      <span class="cell-sub tabular-nums">
+                        {{ row.objectiveCode }} · {{ row.objectiveWeight }}%
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <span v-if="row.measure" class="cell-primary">{{ row.measure.name }}</span>
+                    <span v-else class="cell-muted">No placed measure</span>
+                  </td>
+                  <td class="cell-nowrap tabular-nums">
+                    {{ row.measure ? formatMeasureTargetSummary(row.measure) : '—' }}
+                  </td>
+                  <td class="cell-nowrap tabular-nums">
+                    {{ row.measure ? `${row.measure.weight_percent}%` : '—' }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <!-- CARD 3: Bilateral Commitments -->

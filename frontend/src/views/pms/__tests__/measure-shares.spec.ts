@@ -127,6 +127,7 @@ it('opens the right tab ready to fill from the row menus', async () => {
   fresh.wrapper.unmount();
 
   const detail = await open('/pms/scorecards/2?action=share', ScorecardDetail);
+  expect(detail.page.pageTab).toBe('details');
   expect(detail.page.detailTab).toBe('measures');
   expect(detail.page.showShareModal).toBe(true);
   expect(router.currentRoute.value.query).toEqual({});

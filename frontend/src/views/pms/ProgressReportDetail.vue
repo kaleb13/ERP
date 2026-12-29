@@ -7,7 +7,6 @@ import {
   Layers,
   MoreVertical,
   Send,
-  Eye,
   Printer,
   Filter,
   ExternalLink
@@ -28,11 +27,11 @@ import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common
 import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
 import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
 import { formatDisplayDate, formatDisplayDateRange, todayIso } from '../../utils/dateFormat';
+import { safeRichHtml } from '../../utils/richText';
 import { getEntityById } from './performancePeriodData';
 import {
   scorecardsStore,
-  pmsCommitteesCatalog,
-  getEmployeeRefById
+  pmsCommitteesCatalog
 } from './scorecardData';
 import {
   getDataStateLabel,
@@ -50,7 +49,6 @@ import {
 } from './actionPlanData';
 import {
   progressReportsStore,
-  progressReportApprovalsStore,
   getReportStateLabel,
   getReportStateColor,
   getReportBucketLabel,
@@ -59,14 +57,22 @@ import {
   getReportScopeColor,
   getReportTemplateById,
   getFrameworkForReportScorecard,
+  canChangeReport,
   getReportSources,
   getReportApprovals,
   getCompiledActualsForReport,
   getCompiledActivityTargetsForReport,
+  lockAcceptedResults,
   resolveReportDisplayMeta,
-  stampCompiledLinksOnReportAccept,
+  getReportSubmitBlocker,
+  getSourceProblem,
+  startReportReview,
+  submitReport,
   type ProgressReportRecord
 } from './progressReportData';
+import ActivityPopups from './ActivityPopups.vue';
+
+const popups = ref<InstanceType<typeof ActivityPopups> | null>(null);
 
 const route = useRoute();
 const router = useRouter();
@@ -101,21 +107,15 @@ const compiledActivityTargets = computed(() =>
 const reportSources = computed(() => (report.value ? getReportSources(report.value.id) : []));
 const approvals = computed(() => (report.value ? getReportApprovals(report.value.id) : []));
 
-const unacceptedSourceCount = computed(() => {
-  return reportSources.value.filter((src) => {
-    const target = progressReportsStore.value.find((r) => r.id === src.source_progress_report_id);
-    return !target || target.report_state !== 'accepted';
-  }).length;
-});
+const submitDisabledReason = computed(() => (report.value ? getReportSubmitBlocker(report.value) : ''));
 
-const hasUnacceptedSources = computed(() => {
-  if (!report.value?.is_integrated) return false;
-  return reportSources.value.length === 0 || unacceptedSourceCount.value > 0;
-});
+const hasSourceProblem = computed(() =>
+  reportSources.value.some((src) => getSourceProblem(resolveSourceReport(src.source_progress_report_id), report.value!))
+);
 
 const readReceiptText = computed(() => {
-  if (approvals.value.length === 0) return 'No Chain';
-  const activeStep = approvals.value.find((a) => a.approval_state === 'pending');
+  if (approvals.value.length === 0) return 'Not Sent Yet';
+  const activeStep = activePendingStep.value;
   if (activeStep) {
     return activeStep.seen_at
       ? `Seen ${formatDisplayDate(activeStep.seen_at)}`
@@ -132,105 +132,23 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: report.value ? report.value.code : 'Report' }
 ]);
 
-const canSubmit = computed(() => {
-  if (!report.value || report.value.state !== 'active') return false;
-  return report.value.report_state === 'draft' || report.value.report_state === 'rejected';
-});
+const canSubmit = computed(() => Boolean(report.value && canChangeReport(report.value)));
 
-const submitDisabledReason = computed(() => {
-  if (!report.value?.is_integrated) return '';
-  if (reportSources.value.length === 0) {
-    return 'Attach at least one accepted source report before submitting.';
-  }
-  if (unacceptedSourceCount.value > 0) {
-    return `${unacceptedSourceCount.value} consolidated source report(s) are not yet accepted.`;
-  }
-  return '';
-});
-
-const activePendingStep = computed(
-  () => approvals.value.find((a) => a.approval_state === 'pending') || null
+const activePendingStep = computed(() =>
+  report.value?.report_state === 'submitted' || report.value?.report_state === 'in_review'
+    ? approvals.value.find((a) => a.approval_state === 'pending') || null
+    : null
 );
-
-function handleMarkSeen() {
-  if (!report.value || !activePendingStep.value || activePendingStep.value.seen_at) return;
-  const stamp = todayIso();
-  activePendingStep.value.seen_at = stamp;
-  report.value.logs.unshift({
-    id: Date.now(),
-    actor: activePendingStep.value.approver_name,
-    action: `opened ${report.value.code} (read receipt recorded).`,
-    changed_at: stamp
-  });
-  toast.success(`Read receipt marked for ${activePendingStep.value.approver_name}.`);
-}
 
 function handleSubmitReport() {
   if (!report.value || submitDisabledReason.value) return;
-  const stamp = todayIso();
-  report.value.report_state = 'submitted';
-  report.value.submitted_at = stamp;
-
-  if (approvals.value.length === 0) {
-    const sup = getEmployeeRefById(meta.value?.scorecard?.supervisor_employee_id);
-    progressReportApprovalsStore.value.push({
-      id: Date.now(),
-      entity_id: report.value.entity_id,
-      progress_report_id: report.value.id,
-      step_order: 1,
-      step_name: 'Closest Manager',
-      approver_employee_id: sup?.id || 202,
-      approver_name: sup?.name || 'Tigist Alemu',
-      approver_role: sup?.title || 'Director',
-      approval_state: 'pending',
-      comments: null,
-      seen_at: null,
-      approved_at: null,
-      state: 'active'
-    });
-  } else {
-    for (const step of approvals.value) {
-      if (step.approval_state === 'rejected') {
-        step.approval_state = 'pending';
-        step.comments = null;
-        step.approved_at = null;
-      }
-    }
-  }
-
-  report.value.logs.unshift({
-    id: Date.now(),
-    actor: meta.value?.senderName || 'Submitter',
-    action: `submitted progress report ${report.value.code} for sign-off.`,
-    changed_at: stamp
-  });
-  toast.success(`${report.value.code} submitted for review.`);
+  submitReport(report.value);
+  toast.success(`${report.value.code} submitted for sign-off.`);
 }
 
-const topMenuItems = computed<DropdownMenuItem[]>(() => {
-  if (!report.value) return [];
-  const items: DropdownMenuItem[] = [];
-  if (
-    report.value.state === 'active' &&
-    activePendingStep.value &&
-    !activePendingStep.value.seen_at &&
-    (report.value.report_state === 'submitted' || report.value.report_state === 'in_review')
-  ) {
-    items.push({
-      key: 'mark-seen',
-      label: 'Mark Seen',
-      icon: Eye,
-      onClick: handleMarkSeen
-    });
-  }
-  items.push({
-    key: 'print',
-    label: 'Print',
-    icon: Printer,
-    onClick: () => window.print()
-  });
-  return items;
-});
+const topMenuItems: DropdownMenuItem[] = [
+  { key: 'print', label: 'Print', icon: Printer, onClick: () => window.print() }
+];
 
 // ─── Primary Rounded Pill Tabs ───────────────────────────────────────────────
 
@@ -241,13 +159,13 @@ const detailTabs = computed<TabItem[]>(() => {
   const tabs: TabItem[] = [
     {
       id: 'actuals',
-      label: 'Actuals',
+      label: 'Measure Results',
       icon: Activity,
       count: compiledActuals.value.length
     },
     {
       id: 'activities',
-      label: 'Activities',
+      label: 'Activity Results',
       icon: ClipboardList,
       count: compiledActivityTargets.value.length
     }
@@ -255,10 +173,10 @@ const detailTabs = computed<TabItem[]>(() => {
   if (report.value?.is_integrated || reportSources.value.length > 0) {
     tabs.push({
       id: 'sources',
-      label: 'Sources',
+      label: 'Integrated Reports',
       icon: Layers,
       count: reportSources.value.length,
-      countColor: unacceptedSourceCount.value > 0 ? 'warning' : undefined
+      countColor: hasSourceProblem.value ? 'warning' : undefined
     });
   }
   return tabs;
@@ -291,14 +209,17 @@ const acceptNoteRequired = computed(() => Boolean(framework.value?.report_accept
 
 const decisionDescriptionText = computed(() =>
   acceptNoteRequired.value
-    ? 'A review comment is required on both Accept and Reject decisions under this framework.'
-    : 'Review compiled readings and action buckets before accepting or rejecting.'
+    ? 'This framework asks for a comment whether you accept or reject.'
+    : 'Check the results and activities before you accept or reject.'
 );
 
-const resolutionOptions: ApprovalResolutionOption[] = [
+const resolutionOptions = computed<ApprovalResolutionOption[]>(() => [
+  ...(report.value?.report_state === 'submitted'
+    ? [{ value: 'in_review', label: 'In Review', isProgress: true }]
+    : []),
   { value: 'accepted', label: 'Accept' },
   { value: 'rejected', label: 'Reject' }
-];
+]);
 
 const approvalSteps = computed<ApprovalWorkflowStep[]>(() => {
   if (approvals.value.length === 0) return [];
@@ -333,7 +254,7 @@ const railStatusSummary = computed<ApprovalStatusSummary | null>(() => {
     return {
       variant: 'approved',
       sectionTitle: 'Report Accepted',
-      sectionDescription: 'All sign-off steps passed; compiled readings now count toward evaluation.',
+      sectionDescription: 'Everyone signed. These results now count in the evaluation, and the activity results are locked.',
       sealHeading: 'Accepted',
       sealMeta: lastActed?.approved_at ? `Signed ${formatDisplayDate(lastActed.approved_at)}` : undefined,
       signatoryName: lastActed?.approver_name,
@@ -346,7 +267,7 @@ const railStatusSummary = computed<ApprovalStatusSummary | null>(() => {
     return {
       variant: 'rejected',
       sectionTitle: 'Report Rejected',
-      sectionDescription: 'Returned to the sender for data verification before re-submission.',
+      sectionDescription: 'Sent back to the sender to correct and submit again.',
       sealHeading: 'Rejected',
       sealMeta: lastActed?.approved_at ? `Rejected ${formatDisplayDate(lastActed.approved_at)}` : undefined,
       signatoryName: lastActed?.approver_name,
@@ -358,7 +279,7 @@ const railStatusSummary = computed<ApprovalStatusSummary | null>(() => {
   return {
     variant: 'waiting',
     sectionTitle: 'Draft Report',
-    sectionDescription: 'Submit this report once compiled readings and sources are ready.',
+    sectionDescription: 'Submit this report once its results are ready.',
     sealHeading: 'Not Submitted'
   };
 });
@@ -369,7 +290,14 @@ function submitDecision() {
   decisionErrors.remark = '';
 
   if (!resolution.value) {
-    decisionErrors.resolution = 'Select Accept or Reject.';
+    decisionErrors.resolution = 'Select a resolution.';
+    return;
+  }
+
+  if (resolution.value === 'in_review') {
+    startReportReview(report.value);
+    resolution.value = '';
+    toast.success(`${report.value.code} is now In Review.`);
     return;
   }
 
@@ -396,7 +324,7 @@ function submitDecision() {
       report.value.report_state = 'in_review';
     } else {
       report.value.report_state = 'accepted';
-      stampCompiledLinksOnReportAccept(report.value);
+      lockAcceptedResults(report.value, { id: step.approver_employee_id, name: step.approver_name });
     }
     report.value.logs.unshift({
       id: Date.now(),
@@ -492,7 +420,7 @@ function getSourceScorecardName(sourceReportId: number): string {
 
         <BaseTooltip
           v-if="canSubmit"
-          :content="submitDisabledReason"
+          :text="submitDisabledReason"
           :disabled="!submitDisabledReason"
         >
           <AppButton
@@ -570,231 +498,229 @@ function getSourceScorecardName(sourceReportId: number): string {
 
           <!-- Nested Alert 2: Integrated Source Acceptance Gate -->
           <BaseAlert
-            v-else-if="report.is_integrated && hasUnacceptedSources && report.report_state === 'draft'"
+            v-else-if="submitDisabledReason && canSubmit"
             type="subtle"
             status="warning"
-            title="Source Acceptance Gate"
-            :description="
-              reportSources.length === 0
-                ? 'Attach accepted descendant source reports before submitting this integrated summary.'
-                : `${unacceptedSourceCount} consolidated source report(s) must reach Accepted before submission.`
-            "
+            title="Not Ready to Submit"
+            :description="submitDisabledReason"
           >
-            <template #title-badge>
-              <BaseBadge color="warning" size="sm">Waiting on Sources</BaseBadge>
-            </template>
             <template #button>
               <AppButton
                 variant="secondary-gray"
                 size="md"
                 @click="router.push(`/pms/progress-reports/${report.id}/edit`)"
               >
-                Edit Sources
+                Edit Report
                 <template #icon-right><ExternalLink :size="14" /></template>
               </AppButton>
             </template>
           </BaseAlert>
 
-          <p v-if="report.report_text" class="hero-narrative">
-            {{ report.report_text }}
-          </p>
+          <!-- eslint-disable-next-line vue/no-v-html -- cleaned by safeRichHtml -->
+          <div v-if="report.report_text" class="hero-narrative" v-html="safeRichHtml(report.report_text)" />
         </section>
 
         <!-- Primary Rounded Pill Tabs -->
         <BaseTabs v-model="activeTab" :tabs="detailTabs" type="rounded" />
 
-        <!-- Tab 1: Compiled Measure Actuals -->
+        <!-- Tab 1: Compiled Measure Results -->
         <section v-if="activeTab === 'actuals'" class="detail-card flush-table-card">
           <div class="table-card-header">
-            <h3 class="section-title">Measure Actuals</h3>
-            <span class="table-count-note tabular-nums">{{ compiledActuals.length }} readings</span>
+            <h3 class="section-title">Measure Results</h3>
+            <span class="table-count-note tabular-nums">{{ compiledActuals.length }} results</span>
           </div>
 
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Measure</th>
-                <th>Window</th>
-                <th>Target</th>
-                <th>Actual</th>
-                <th>Band</th>
-                <th>Assurance</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="act in compiledActuals"
-                :key="act.id"
-                class="clickable-row"
-                @click="router.push(`/pms/measure-actuals/${act.id}`)"
-              >
-                <td class="td-lead">
-                  <div class="lead-text-stack">
-                    <span class="cell-primary">{{ resolveActualMeasureMeta(act).measureName }}</span>
-                    <span class="cell-subtext tabular-nums">{{ act.code }}</span>
-                  </div>
-                </td>
-                <td class="tabular-nums">
-                  {{ formatDisplayDateRange(act.bucket_start, act.bucket_end) }}
-                </td>
-                <td class="tabular-nums">
-                  {{ formatMeasureNumeric(act.target_value, resolveActualMeasureMeta(act).unit, resolveActualMeasureMeta(act).currency) }}
-                </td>
-                <td class="tabular-nums">
-                  {{ formatMeasureNumeric(act.actual_value, resolveActualMeasureMeta(act).unit, resolveActualMeasureMeta(act).currency) }}
-                </td>
-                <td>
-                  <BaseBadge
-                    v-if="getStatusBandById(act.status_band_id)"
-                    :color="getStatusBandById(act.status_band_id)!.badge_color"
-                    size="sm"
-                  >
-                    {{ getStatusBandById(act.status_band_id)!.name }}
-                  </BaseBadge>
-                  <BaseBadge v-else :color="getDataStateColor(act.data_state)" size="sm">
-                    {{ getDataStateLabel(act.data_state) }}
-                  </BaseBadge>
-                </td>
-                <td>
-                  <BaseBadge :color="getAssuranceColor(act.assurance_state)" size="sm">
-                    {{ getAssuranceLabel(act.assurance_state) }}
-                  </BaseBadge>
-                </td>
-              </tr>
-              <tr v-if="compiledActuals.length === 0">
-                <td colspan="6" class="empty-table-cell">
-                  No measure readings matched this reporting window.
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Measure</th>
+                  <th class="th-dates">Dates</th>
+                  <th>Target</th>
+                  <th>Result</th>
+                  <th>Status</th>
+                  <th>Sign-Off</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="act in compiledActuals"
+                  :key="act.id"
+                  class="clickable-row"
+                  @click="router.push(`/pms/measure-actuals/${act.id}`)"
+                >
+                  <td class="td-lead">
+                    <div class="lead-text-stack">
+                      <span class="cell-primary">{{ resolveActualMeasureMeta(act).measureName }}</span>
+                      <span class="cell-subtext tabular-nums">{{ act.code }}</span>
+                    </div>
+                  </td>
+                  <td class="td-dates tabular-nums">
+                    {{ formatDisplayDateRange(act.bucket_start, act.bucket_end) }}
+                  </td>
+                  <td class="tabular-nums">
+                    {{ formatMeasureNumeric(act.target_value, resolveActualMeasureMeta(act).unit, resolveActualMeasureMeta(act).currency) }}
+                  </td>
+                  <td class="tabular-nums">
+                    {{ formatMeasureNumeric(act.actual_value, resolveActualMeasureMeta(act).unit, resolveActualMeasureMeta(act).currency) }}
+                  </td>
+                  <td>
+                    <BaseBadge
+                      v-if="getStatusBandById(act.status_band_id)"
+                      :color="getStatusBandById(act.status_band_id)!.badge_color"
+                      size="sm"
+                    >
+                      {{ getStatusBandById(act.status_band_id)!.name }}
+                    </BaseBadge>
+                    <BaseBadge v-else :color="getDataStateColor(act.data_state)" size="sm">
+                      {{ getDataStateLabel(act.data_state) }}
+                    </BaseBadge>
+                  </td>
+                  <td>
+                    <BaseBadge :color="getAssuranceColor(act.assurance_state)" size="sm">
+                      {{ getAssuranceLabel(act.assurance_state) }}
+                    </BaseBadge>
+                  </td>
+                </tr>
+                <tr v-if="compiledActuals.length === 0">
+                  <td colspan="6" class="empty-table-cell">
+                    No measure results for these dates.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <!-- Tab 2: Compiled Activity Buckets -->
         <section v-else-if="activeTab === 'activities'" class="detail-card flush-table-card">
           <div class="table-card-header">
-            <h3 class="section-title">Activity Buckets</h3>
-            <span class="table-count-note tabular-nums">{{ compiledActivityTargets.length }} buckets</span>
+            <h3 class="section-title">Activity Results</h3>
+            <span class="table-count-note tabular-nums">{{ compiledActivityTargets.length }} results</span>
           </div>
 
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Activity</th>
-                <th>Bucket</th>
-                <th>Window</th>
-                <th>Target</th>
-                <th>Actual</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="item in compiledActivityTargets"
-                :key="item.target.id"
-                class="clickable-row"
-                @click="router.push(`/pms/action-plans/${item.activity.id}`)"
-              >
-                <td class="td-lead">
-                  <div class="lead-text-stack">
-                    <span class="cell-primary">{{ item.activity.name }}</span>
-                    <span class="cell-subtext">{{ item.target.solutions || '—' }}</span>
-                  </div>
-                </td>
-                <td>{{ getBucketLabel(item.target.bucket) }}</td>
-                <td class="tabular-nums">
-                  {{ formatDisplayDateRange(item.target.bucket_start, item.target.bucket_end) }}
-                </td>
-                <td class="tabular-nums">{{ item.target.target_value ?? '—' }}</td>
-                <td class="tabular-nums">{{ item.target.actual_value ?? '—' }}</td>
-                <td>
-                  <BaseBadge
-                    :color="getActivityStateColor(item.activity.activity_state)"
-                    size="sm"
-                  >
-                    {{ getActivityStateLabel(item.activity.activity_state) }}
-                  </BaseBadge>
-                </td>
-              </tr>
-              <tr v-if="compiledActivityTargets.length === 0">
-                <td colspan="6" class="empty-table-cell">
-                  No action plan buckets fell inside this reporting window.
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Activity</th>
+                  <th>Interval</th>
+                  <th class="th-dates">Dates</th>
+                  <th>Target</th>
+                  <th>Result</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="item in compiledActivityTargets"
+                  :key="item.target.id"
+                  class="clickable-row"
+                  @click="popups?.open(item.activity)"
+                >
+                  <td class="td-lead">
+                    <div class="lead-text-stack">
+                      <span class="cell-primary">{{ item.activity.name }}</span>
+                      <span class="cell-subtext">{{ item.target.solutions || '—' }}</span>
+                    </div>
+                  </td>
+                  <td>{{ getBucketLabel(item.target.bucket) }}</td>
+                  <td class="td-dates tabular-nums">
+                    {{ formatDisplayDateRange(item.target.bucket_start, item.target.bucket_end) }}
+                  </td>
+                  <td class="tabular-nums">{{ item.target.target_value ?? '—' }}</td>
+                  <td class="tabular-nums">{{ item.target.actual_value ?? '—' }}</td>
+                  <td>
+                    <BaseBadge
+                      :color="getActivityStateColor(item.activity.activity_state)"
+                      size="sm"
+                    >
+                      {{ getActivityStateLabel(item.activity.activity_state) }}
+                    </BaseBadge>
+                  </td>
+                </tr>
+                <tr v-if="compiledActivityTargets.length === 0">
+                  <td colspan="6" class="empty-table-cell">
+                    No activity results for these dates.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <!-- Tab 3: Consolidated Sources (ProgressReportSource) -->
         <section v-else-if="activeTab === 'sources'" class="detail-card flush-table-card">
           <div class="table-card-header">
-            <h3 class="section-title">Source Reports</h3>
-            <span class="table-count-note tabular-nums">{{ reportSources.length }} sources</span>
+            <h3 class="section-title">Integrated Reports</h3>
+            <span class="table-count-note tabular-nums">{{ reportSources.length }} reports</span>
           </div>
 
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Source Report</th>
-                <th>Window</th>
-                <th>Bucket</th>
-                <th>Status</th>
-                <th>Note</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="src in reportSources"
-                :key="src.id"
-                class="clickable-row"
-                @click="router.push(`/pms/progress-reports/${src.source_progress_report_id}`)"
-              >
-                <td class="td-lead">
-                  <div class="lead-text-stack">
-                    <span class="cell-primary tabular-nums">
-                      {{ resolveSourceReport(src.source_progress_report_id)?.code || `#${src.source_progress_report_id}` }}
-                    </span>
-                    <span class="cell-subtext">
-                      {{ getSourceScorecardName(src.source_progress_report_id) }}
-                    </span>
-                  </div>
-                </td>
-                <td class="tabular-nums">
-                  {{
-                    resolveSourceReport(src.source_progress_report_id)
-                      ? formatDisplayDateRange(
-                          resolveSourceReport(src.source_progress_report_id)!.period_from,
-                          resolveSourceReport(src.source_progress_report_id)!.period_to
-                        )
-                      : '—'
-                  }}
-                </td>
-                <td>
-                  {{
-                    resolveSourceReport(src.source_progress_report_id)
-                      ? getReportBucketLabel(resolveSourceReport(src.source_progress_report_id)!.bucket)
-                      : '—'
-                  }}
-                </td>
-                <td>
-                  <BaseBadge
-                    v-if="resolveSourceReport(src.source_progress_report_id)"
-                    :color="getReportStateColor(resolveSourceReport(src.source_progress_report_id)!.report_state)"
-                    size="sm"
-                  >
-                    {{ getReportStateLabel(resolveSourceReport(src.source_progress_report_id)!.report_state) }}
-                  </BaseBadge>
-                  <span v-else>—</span>
-                </td>
-                <td>{{ src.note || '—' }}</td>
-              </tr>
-              <tr v-if="reportSources.length === 0">
-                <td colspan="5" class="empty-table-cell">
-                  No descendant source reports linked yet.
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Report</th>
+                  <th class="th-dates">Dates</th>
+                  <th>Interval</th>
+                  <th>Status</th>
+                  <th>Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="src in reportSources"
+                  :key="src.id"
+                  class="clickable-row"
+                  @click="router.push(`/pms/progress-reports/${src.source_progress_report_id}`)"
+                >
+                  <td class="td-lead">
+                    <div class="lead-text-stack">
+                      <span class="cell-primary tabular-nums">
+                        {{ resolveSourceReport(src.source_progress_report_id)?.code || `#${src.source_progress_report_id}` }}
+                      </span>
+                      <span class="cell-subtext">
+                        {{ getSourceScorecardName(src.source_progress_report_id) }}
+                      </span>
+                    </div>
+                  </td>
+                  <td class="td-dates tabular-nums">
+                    {{
+                      resolveSourceReport(src.source_progress_report_id)
+                        ? formatDisplayDateRange(
+                            resolveSourceReport(src.source_progress_report_id)!.period_from,
+                            resolveSourceReport(src.source_progress_report_id)!.period_to
+                          )
+                        : '—'
+                    }}
+                  </td>
+                  <td>
+                    {{
+                      resolveSourceReport(src.source_progress_report_id)
+                        ? getReportBucketLabel(resolveSourceReport(src.source_progress_report_id)!.bucket)
+                        : '—'
+                    }}
+                  </td>
+                  <td>
+                    <BaseBadge
+                      v-if="resolveSourceReport(src.source_progress_report_id)"
+                      :color="getReportStateColor(resolveSourceReport(src.source_progress_report_id)!.report_state)"
+                      size="sm"
+                    >
+                      {{ getReportStateLabel(resolveSourceReport(src.source_progress_report_id)!.report_state) }}
+                    </BaseBadge>
+                    <span v-else>—</span>
+                  </td>
+                  <td>{{ src.note || '—' }}</td>
+                </tr>
+                <tr v-if="reportSources.length === 0">
+                  <td colspan="5" class="empty-table-cell">
+                    No integrated reports yet.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <!-- Collapsed Metadata Card (Zero #header-right text) -->
@@ -887,11 +813,13 @@ function getSourceScorecardName(sourceReportId: number): string {
         :remarkError="decisionErrors.remark"
         :statusSummary="railStatusSummary"
         stepsTitle="Sign-Off Chain"
-        stepsSubtitle="Endorsement and read-receipt steps before readings count toward evaluation."
+        stepsSubtitle="Manually entered results count in the evaluation once everyone accepts."
         :steps="approvalSteps"
         @submit="submitDecision"
       />
     </div>
+
+    <ActivityPopups ref="popups" />
   </div>
 
   <div v-else class="detail-page">
@@ -1022,6 +950,27 @@ function getSourceScorecardName(sourceReportId: number): string {
   font-size: var(--qmt-font-size-sm, 13px);
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
+}
+
+.hero-narrative :deep(:is(p, ul, ol, table, pre, blockquote)) {
+  margin: 0 0 8px;
+}
+
+.hero-narrative :deep(:last-child) {
+  margin-bottom: 0;
+}
+
+.hero-narrative :deep(:is(ul, ol)) {
+  padding-left: 20px;
+}
+
+.hero-narrative :deep(:is(th, td)) {
+  padding: 4px 8px;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+}
+
+.hero-narrative :deep(a) {
+  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 .inline-entity-link {

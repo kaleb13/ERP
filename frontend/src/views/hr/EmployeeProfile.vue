@@ -1846,43 +1846,45 @@ onUnmounted(() => {
                 </div>
                 <span class="section-badge">PartyAddress (1:N)</span>
               </div>
-              <table class="nested-mini-table">
-                <thead>
-                  <tr>
-                    <th>Address Type</th>
-                    <th>Exact Location (Region & Sub-City)</th>
-                    <th>Street / P.O. Box Line</th>
-                    <th>House No.</th>
-                    <th>Postal Code</th>
-                    <th class="text-center">Primary</th>
-                    <th>Effective Timeline</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="addr in addresses" :key="addr.id">
-                    <td>
-                      <span class="capitalize font-semibold text-slate-800">{{ addr.address_type }}</span>
-                    </td>
-                    <td class="text-xs text-slate-700 font-medium">{{ addr.admin_unit }}</td>
-                    <td class="text-xs text-slate-600">{{ addr.line || '—' }}</td>
-                    <td class="text-xs text-slate-700">
-                      <span v-if="addr.address_type !== 'postal' && addr.house_number">{{ addr.house_number }}</span>
-                      <span v-else class="text-slate-400 tabular-nums">—</span>
-                    </td>
-                    <td class="text-xs text-slate-700 tabular-nums">
-                      <span v-if="addr.postal_code">{{ addr.postal_code }}</span>
-                      <span v-else class="text-slate-400 tabular-nums">—</span>
-                    </td>
-                    <td class="text-center">
-                      <BaseBadge v-if="addr.is_primary" color="primary" size="sm">Primary</BaseBadge>
-                      <span v-else class="text-slate-400 text-xs">—</span>
-                    </td>
-                    <td class="tabular-nums text-xs text-slate-500">
-                      {{ formatDate(addr.effective_from) }} &rarr; {{ addr.effective_to ? formatDate(addr.effective_to) : 'Present' }}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="table-scroll-x">
+                <table class="nested-mini-table">
+                  <thead>
+                    <tr>
+                      <th>Address Type</th>
+                      <th>Exact Location (Region & Sub-City)</th>
+                      <th>Street / P.O. Box Line</th>
+                      <th>House No.</th>
+                      <th>Postal Code</th>
+                      <th class="text-center">Primary</th>
+                      <th>Effective Timeline</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="addr in addresses" :key="addr.id">
+                      <td>
+                        <span class="capitalize font-semibold text-slate-800">{{ addr.address_type }}</span>
+                      </td>
+                      <td class="text-xs text-slate-700 font-medium">{{ addr.admin_unit }}</td>
+                      <td class="text-xs text-slate-600">{{ addr.line || '—' }}</td>
+                      <td class="text-xs text-slate-700">
+                        <span v-if="addr.address_type !== 'postal' && addr.house_number">{{ addr.house_number }}</span>
+                        <span v-else class="text-slate-400 tabular-nums">—</span>
+                      </td>
+                      <td class="text-xs text-slate-700 tabular-nums">
+                        <span v-if="addr.postal_code">{{ addr.postal_code }}</span>
+                        <span v-else class="text-slate-400 tabular-nums">—</span>
+                      </td>
+                      <td class="text-center">
+                        <BaseBadge v-if="addr.is_primary" color="primary" size="sm">Primary</BaseBadge>
+                        <span v-else class="text-slate-400 text-xs">—</span>
+                      </td>
+                      <td class="tabular-nums text-xs text-slate-500">
+                        {{ formatDate(addr.effective_from) }} &rarr; {{ addr.effective_to ? formatDate(addr.effective_to) : 'Present' }}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             <!-- Section 4: Biography Notes -->
@@ -2014,28 +2016,30 @@ onUnmounted(() => {
                 <h3 class="section-card-title">Status History</h3>
                 <span class="section-badge">Chronological Log</span>
               </div>
-              <table class="nested-mini-table">
-                <thead>
-                  <tr>
-                    <th>Status</th>
-                    <th>Effective Date</th>
-                    <th>Reason / Justification</th>
-                    <th>Movement Source</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="sh in statusHistory" :key="sh.id">
-                    <td>
-                      <BaseBadge :color="getStatusBadgeColor(sh.status_lookup_value_id)" size="sm">
-                        {{ formatStatus(sh.status_lookup_value_id) }}
-                      </BaseBadge>
-                    </td>
-                    <td class="tabular-nums text-xs">{{ formatDate(sh.effective_date) }}</td>
-                    <td class="text-xs">{{ sh.reason }}</td>
-                    <td class="tabular-nums text-xs text-slate-500">{{ sh.source_type }} #{{ sh.source_id }}</td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="table-scroll-x">
+                <table class="nested-mini-table">
+                  <thead>
+                    <tr>
+                      <th>Status</th>
+                      <th>Effective Date</th>
+                      <th>Reason / Justification</th>
+                      <th>Movement Source</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="sh in statusHistory" :key="sh.id">
+                      <td>
+                        <BaseBadge :color="getStatusBadgeColor(sh.status_lookup_value_id)" size="sm">
+                          {{ formatStatus(sh.status_lookup_value_id) }}
+                        </BaseBadge>
+                      </td>
+                      <td class="tabular-nums text-xs">{{ formatDate(sh.effective_date) }}</td>
+                      <td class="text-xs">{{ sh.reason }}</td>
+                      <td class="tabular-nums text-xs text-slate-500">{{ sh.source_type }} #{{ sh.source_id }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
 
@@ -2081,40 +2085,42 @@ onUnmounted(() => {
                 <h3 class="section-card-title">Allowances & Benefits</h3>
                 <span class="section-badge">Pay Components</span>
               </div>
-              <table class="nested-mini-table">
-                <thead>
-                  <tr>
-                    <th>Component Name</th>
-                    <th>Classification</th>
-                    <th>Monthly Amount</th>
-                    <th>Tax Exemption Rule</th>
-                    <th>Frequency</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td class="font-medium text-slate-800">Transport Allowance</td>
-                    <td>Operational Mobility</td>
-                    <td class="font-semibold text-slate-800 tabular-nums">ETB {{ (selectedEmployee.transport_allowance ?? 4240).toLocaleString() }}</td>
-                    <td><span class="tax-tag tax-exempt">Non-Taxable Limit</span></td>
-                    <td>Monthly Recurring</td>
-                  </tr>
-                  <tr>
-                    <td class="font-medium text-slate-800">Housing Allowance</td>
-                    <td>Living Assistance</td>
-                    <td class="font-semibold text-slate-800 tabular-nums">ETB {{ (selectedEmployee.housing_allowance ?? 11000).toLocaleString() }}</td>
-                    <td><span class="tax-tag tax-taxable">Standard Progressive Tax</span></td>
-                    <td>Monthly Recurring</td>
-                  </tr>
-                  <tr>
-                    <td class="font-medium text-slate-800">Communication / Mobile Allowance</td>
-                    <td>Operational Duty</td>
-                    <td class="font-semibold text-slate-800 tabular-nums">ETB {{ (selectedEmployee.other_allowance ?? 1500).toLocaleString() }}</td>
-                    <td><span class="tax-tag tax-exempt">Non-Taxable Limit</span></td>
-                    <td>Monthly Recurring</td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="table-scroll-x">
+                <table class="nested-mini-table">
+                  <thead>
+                    <tr>
+                      <th>Component Name</th>
+                      <th>Classification</th>
+                      <th>Monthly Amount</th>
+                      <th>Tax Exemption Rule</th>
+                      <th>Frequency</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="font-medium text-slate-800">Transport Allowance</td>
+                      <td>Operational Mobility</td>
+                      <td class="font-semibold text-slate-800 tabular-nums">ETB {{ (selectedEmployee.transport_allowance ?? 4240).toLocaleString() }}</td>
+                      <td><span class="tax-tag tax-exempt">Non-Taxable Limit</span></td>
+                      <td>Monthly Recurring</td>
+                    </tr>
+                    <tr>
+                      <td class="font-medium text-slate-800">Housing Allowance</td>
+                      <td>Living Assistance</td>
+                      <td class="font-semibold text-slate-800 tabular-nums">ETB {{ (selectedEmployee.housing_allowance ?? 11000).toLocaleString() }}</td>
+                      <td><span class="tax-tag tax-taxable">Standard Progressive Tax</span></td>
+                      <td>Monthly Recurring</td>
+                    </tr>
+                    <tr>
+                      <td class="font-medium text-slate-800">Communication / Mobile Allowance</td>
+                      <td>Operational Duty</td>
+                      <td class="font-semibold text-slate-800 tabular-nums">ETB {{ (selectedEmployee.other_allowance ?? 1500).toLocaleString() }}</td>
+                      <td><span class="tax-tag tax-exempt">Non-Taxable Limit</span></td>
+                      <td>Monthly Recurring</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             <!-- Section 3: Salary Disbursement Accounts (Masked Bank UX) -->
@@ -2178,30 +2184,32 @@ onUnmounted(() => {
                 <h3 class="section-card-title">Academic Qualifications</h3>
                 <span class="section-badge">Higher Education</span>
               </div>
-              <table class="nested-mini-table">
-                <thead>
-                  <tr>
-                    <th>Degree / Award</th>
-                    <th>Institution</th>
-                    <th>Field of Study</th>
-                    <th>Country</th>
-                    <th>Graduation Date</th>
-                    <th>GPA</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="q in qualifications" :key="q.id">
-                    <td class="font-semibold text-slate-800">{{ q.level }}</td>
-                    <td>{{ q.institution }}</td>
-                    <td>{{ q.field_of_study }}</td>
-                    <td>{{ q.country || 'Ethiopia' }}</td>
-                    <td class="tabular-nums text-xs">{{ formatDate(q.graduation_date) }}</td>
-                    <td class="tabular-nums font-semibold">{{ q.gpa.toFixed(2) }}</td>
-                    <td><span class="verified-tag"><Check :size="11" /> Certified</span></td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="table-scroll-x">
+                <table class="nested-mini-table">
+                  <thead>
+                    <tr>
+                      <th>Degree / Award</th>
+                      <th>Institution</th>
+                      <th>Field of Study</th>
+                      <th>Country</th>
+                      <th>Graduation Date</th>
+                      <th>GPA</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="q in qualifications" :key="q.id">
+                      <td class="font-semibold text-slate-800">{{ q.level }}</td>
+                      <td>{{ q.institution }}</td>
+                      <td>{{ q.field_of_study }}</td>
+                      <td>{{ q.country || 'Ethiopia' }}</td>
+                      <td class="tabular-nums text-xs">{{ formatDate(q.graduation_date) }}</td>
+                      <td class="tabular-nums font-semibold">{{ q.gpa.toFixed(2) }}</td>
+                      <td><span class="verified-tag"><Check :size="11" /> Certified</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             <!-- Professional Certifications -->
@@ -2210,26 +2218,28 @@ onUnmounted(() => {
                 <h3 class="section-card-title">Professional Certifications</h3>
                 <span class="section-badge">Accreditations</span>
               </div>
-              <table class="nested-mini-table">
-                <thead>
-                  <tr>
-                    <th>Certification Name</th>
-                    <th>Issuing Body</th>
-                    <th>License / Certificate No</th>
-                    <th>Issued Date</th>
-                    <th>License Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="c in certifications" :key="c.id">
-                    <td class="font-semibold text-slate-800">{{ c.name }}</td>
-                    <td>{{ c.institution }}</td>
-                    <td class="tabular-nums text-xs">{{ c.certificate_number }}</td>
-                    <td class="tabular-nums text-xs">{{ formatDate(c.issued_date) }}</td>
-                    <td><span class="verified-tag"><Check :size="11" /> Active License</span></td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="table-scroll-x">
+                <table class="nested-mini-table">
+                  <thead>
+                    <tr>
+                      <th>Certification Name</th>
+                      <th>Issuing Body</th>
+                      <th>License / Certificate No</th>
+                      <th>Issued Date</th>
+                      <th>License Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="c in certifications" :key="c.id">
+                      <td class="font-semibold text-slate-800">{{ c.name }}</td>
+                      <td>{{ c.institution }}</td>
+                      <td class="tabular-nums text-xs">{{ c.certificate_number }}</td>
+                      <td class="tabular-nums text-xs">{{ formatDate(c.issued_date) }}</td>
+                      <td><span class="verified-tag"><Check :size="11" /> Active License</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             <!-- Prior Work Experience -->
@@ -2238,31 +2248,33 @@ onUnmounted(() => {
                 <h3 class="section-card-title">Work Experience</h3>
                 <span class="section-badge">Employment Record</span>
               </div>
-              <table class="nested-mini-table">
-                <thead>
-                  <tr>
-                    <th>Previous Employer</th>
-                    <th>Position Title</th>
-                    <th>Period of Service</th>
-                    <th>Reason for Leaving</th>
-                    <th>Reference Person & Contact</th>
-                    <th>Verification</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="e in experiences" :key="e.id">
-                    <td class="font-semibold text-slate-800">{{ e.employer_name }}</td>
-                    <td>{{ e.position_title }}</td>
-                    <td class="tabular-nums text-xs">{{ formatDate(e.start_date) }} &rarr; {{ formatDate(e.end_date) }}</td>
-                    <td class="text-xs text-slate-600">{{ e.reason_for_leaving || '—' }}</td>
-                    <td class="text-xs text-slate-700">
-                      <div class="font-medium">{{ e.reference_person || '—' }}</div>
-                      <div v-if="e.reference_phone" class="tabular-nums text-qmt-xs text-slate-500">{{ e.reference_phone }}</div>
-                    </td>
-                    <td><span class="verified-tag"><Check :size="11" /> Verified</span></td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="table-scroll-x">
+                <table class="nested-mini-table">
+                  <thead>
+                    <tr>
+                      <th>Previous Employer</th>
+                      <th>Position Title</th>
+                      <th>Period of Service</th>
+                      <th>Reason for Leaving</th>
+                      <th>Reference Person & Contact</th>
+                      <th>Verification</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="e in experiences" :key="e.id">
+                      <td class="font-semibold text-slate-800">{{ e.employer_name }}</td>
+                      <td>{{ e.position_title }}</td>
+                      <td class="tabular-nums text-xs">{{ formatDate(e.start_date) }} &rarr; {{ formatDate(e.end_date) }}</td>
+                      <td class="text-xs text-slate-600">{{ e.reason_for_leaving || '—' }}</td>
+                      <td class="text-xs text-slate-700">
+                        <div class="font-medium">{{ e.reference_person || '—' }}</div>
+                        <div v-if="e.reference_phone" class="tabular-nums text-qmt-xs text-slate-500">{{ e.reference_phone }}</div>
+                      </td>
+                      <td><span class="verified-tag"><Check :size="11" /> Verified</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             <!-- Skills & Language Competencies -->
@@ -2279,28 +2291,30 @@ onUnmounted(() => {
               </div>
               <div class="mt-3 pt-3 border-t border-slate-100">
                 <div class="detail-field-label mb-1.5">Spoken & Written Languages</div>
-                <table class="nested-mini-table">
-                  <thead>
-                    <tr>
-                      <th>Language</th>
-                      <th>Overall Proficiency</th>
-                      <th>Speaking</th>
-                      <th>Writing</th>
-                      <th>Reading</th>
-                      <th>Listening</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="l in languagesList" :key="l.name">
-                      <td class="font-semibold text-slate-800">{{ l.name }}</td>
-                      <td><span class="tax-tag tax-exempt">{{ l.level }}</span></td>
-                      <td>{{ l.speaking }}</td>
-                      <td>{{ l.writing }}</td>
-                      <td>{{ l.reading }}</td>
-                      <td>{{ l.listening }}</td>
-                    </tr>
-                  </tbody>
-                </table>
+                <div class="table-scroll-x">
+                  <table class="nested-mini-table">
+                    <thead>
+                      <tr>
+                        <th>Language</th>
+                        <th>Overall Proficiency</th>
+                        <th>Speaking</th>
+                        <th>Writing</th>
+                        <th>Reading</th>
+                        <th>Listening</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="l in languagesList" :key="l.name">
+                        <td class="font-semibold text-slate-800">{{ l.name }}</td>
+                        <td><span class="tax-tag tax-exempt">{{ l.level }}</span></td>
+                        <td>{{ l.speaking }}</td>
+                        <td>{{ l.writing }}</td>
+                        <td>{{ l.reading }}</td>
+                        <td>{{ l.listening }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           </div>
@@ -2340,24 +2354,26 @@ onUnmounted(() => {
                   <span class="text-xs font-semibold text-neutral-700">Tax & Pension Statutory Regimes</span>
                   <span class="text-xs text-neutral-500">Statutory Payroll Deductions</span>
                 </div>
-                <table class="nested-mini-table">
-                  <thead>
-                    <tr>
-                      <th>Rule / Exemption Regime</th>
-                      <th>Legal Framework</th>
-                      <th>Effective Period</th>
-                      <th>Statutory Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="st in statutoryExemptions" :key="st.id">
-                      <td class="font-medium text-slate-800">{{ st.rule_type }}</td>
-                      <td class="text-xs text-slate-600">{{ st.category }}</td>
-                      <td class="tabular-nums text-xs">{{ formatDate(st.effective_from) }} &ndash; {{ st.effective_to ? formatDate(st.effective_to) : 'Indefinite' }}</td>
-                      <td><span class="verified-tag"><Check :size="11" /> {{ st.status }}</span></td>
-                    </tr>
-                  </tbody>
-                </table>
+                <div class="table-scroll-x">
+                  <table class="nested-mini-table">
+                    <thead>
+                      <tr>
+                        <th>Rule / Exemption Regime</th>
+                        <th>Legal Framework</th>
+                        <th>Effective Period</th>
+                        <th>Statutory Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="st in statutoryExemptions" :key="st.id">
+                        <td class="font-medium text-slate-800">{{ st.rule_type }}</td>
+                        <td class="text-xs text-slate-600">{{ st.category }}</td>
+                        <td class="tabular-nums text-xs">{{ formatDate(st.effective_from) }} &ndash; {{ st.effective_to ? formatDate(st.effective_to) : 'Indefinite' }}</td>
+                        <td><span class="verified-tag"><Check :size="11" /> {{ st.status }}</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
 
@@ -2369,28 +2385,30 @@ onUnmounted(() => {
                   <span class="section-badge">Government Certs</span>
                 </div>
               </div>
-              <table class="nested-mini-table">
-                <thead>
-                  <tr>
-                    <th>Clearance Type</th>
-                    <th>Reference No.</th>
-                    <th>Issued Date</th>
-                    <th>Expiry Date</th>
-                    <th>Verified Authority</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="cmp in complianceItems" :key="cmp.id">
-                    <td class="font-semibold capitalize text-slate-800">{{ cmp.item_type_lookup_value_id.replace('_', ' ') }}</td>
-                    <td class="tabular-nums text-xs">{{ cmp.reference_number }}</td>
-                    <td class="tabular-nums text-xs">{{ formatDate(cmp.issued_date) }}</td>
-                    <td class="tabular-nums text-xs">{{ cmp.expiry_date ? formatDate(cmp.expiry_date) : 'Indefinite' }}</td>
-                    <td>{{ cmp.verified_by_name || 'Selamawit Bekele' }}</td>
-                    <td><span class="verified-tag"><Check :size="11" /> Valid</span></td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="table-scroll-x">
+                <table class="nested-mini-table">
+                  <thead>
+                    <tr>
+                      <th>Clearance Type</th>
+                      <th>Reference No.</th>
+                      <th>Issued Date</th>
+                      <th>Expiry Date</th>
+                      <th>Verified Authority</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="cmp in complianceItems" :key="cmp.id">
+                      <td class="font-semibold capitalize text-slate-800">{{ cmp.item_type_lookup_value_id.replace('_', ' ') }}</td>
+                      <td class="tabular-nums text-xs">{{ cmp.reference_number }}</td>
+                      <td class="tabular-nums text-xs">{{ formatDate(cmp.issued_date) }}</td>
+                      <td class="tabular-nums text-xs">{{ cmp.expiry_date ? formatDate(cmp.expiry_date) : 'Indefinite' }}</td>
+                      <td>{{ cmp.verified_by_name || 'Selamawit Bekele' }}</td>
+                      <td><span class="verified-tag"><Check :size="11" /> Valid</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             <!-- Employee Guarantor (EmployeeGuarantee) -->
@@ -2473,26 +2491,28 @@ onUnmounted(() => {
                 <h3 class="section-card-title">Emergency Contacts</h3>
                 <span class="section-badge">Emergency Call Order</span>
               </div>
-              <table class="nested-mini-table">
-                <thead>
-                  <tr>
-                    <th>Contact Name</th>
-                    <th>Relationship</th>
-                    <th>Phone Number</th>
-                    <th>Residential Locality</th>
-                    <th>Call Priority</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="ec in emergencyContacts" :key="ec.id">
-                    <td class="font-semibold text-slate-800">{{ ec.contact_name }}</td>
-                    <td class="capitalize">{{ ec.relation }}</td>
-                    <td class="tabular-nums text-xs font-semibold text-slate-800">{{ ec.phone }}</td>
-                    <td>{{ ec.sub_city }}, {{ ec.city }}</td>
-                    <td><span class="priority-badge">Priority {{ ec.priority }}</span></td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="table-scroll-x">
+                <table class="nested-mini-table">
+                  <thead>
+                    <tr>
+                      <th>Contact Name</th>
+                      <th>Relationship</th>
+                      <th>Phone Number</th>
+                      <th>Residential Locality</th>
+                      <th>Call Priority</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="ec in emergencyContacts" :key="ec.id">
+                      <td class="font-semibold text-slate-800">{{ ec.contact_name }}</td>
+                      <td class="capitalize">{{ ec.relation }}</td>
+                      <td class="tabular-nums text-xs font-semibold text-slate-800">{{ ec.phone }}</td>
+                      <td>{{ ec.sub_city }}, {{ ec.city }}</td>
+                      <td><span class="priority-badge">Priority {{ ec.priority }}</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             <!-- Dependents -->
@@ -2501,29 +2521,31 @@ onUnmounted(() => {
                 <h3 class="section-card-title">Dependents</h3>
                 <span class="section-badge">Welfare & Insurance</span>
               </div>
-              <table class="nested-mini-table">
-                <thead>
-                  <tr>
-                    <th>Dependent Name</th>
-                    <th>Relationship</th>
-                    <th>Date of Birth</th>
-                    <th>Benefit Eligibility</th>
-                    <th>Coverage Notes</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="dep in dependents" :key="dep.id">
-                    <td class="font-semibold text-slate-800">{{ dep.dependent_name }}</td>
-                    <td class="capitalize">{{ dep.relation }}</td>
-                    <td class="tabular-nums text-xs">{{ formatDate(dep.birth_date) }}</td>
-                    <td>
-                      <span v-if="dep.is_beneficiary" class="verified-tag"><Check :size="11" /> Benefit Eligible</span>
-                      <span v-else class="text-xs text-slate-400">Non-Eligible</span>
-                    </td>
-                    <td class="text-xs text-slate-600">{{ dep.benefit_notes || '—' }}</td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="table-scroll-x">
+                <table class="nested-mini-table">
+                  <thead>
+                    <tr>
+                      <th>Dependent Name</th>
+                      <th>Relationship</th>
+                      <th>Date of Birth</th>
+                      <th>Benefit Eligibility</th>
+                      <th>Coverage Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="dep in dependents" :key="dep.id">
+                      <td class="font-semibold text-slate-800">{{ dep.dependent_name }}</td>
+                      <td class="capitalize">{{ dep.relation }}</td>
+                      <td class="tabular-nums text-xs">{{ formatDate(dep.birth_date) }}</td>
+                      <td>
+                        <span v-if="dep.is_beneficiary" class="verified-tag"><Check :size="11" /> Benefit Eligible</span>
+                        <span v-else class="text-xs text-slate-400">Non-Eligible</span>
+                      </td>
+                      <td class="text-xs text-slate-600">{{ dep.benefit_notes || '—' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
 

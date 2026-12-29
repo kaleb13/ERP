@@ -382,17 +382,12 @@ function getRowActionItems(row: PerformanceFrameworkRecord): DropdownMenuItem[] 
       <table class="erp-table">
         <thead>
           <tr>
+            <th class="th-checkbox">
+              <FormCheckbox :modelValue="isAllSelected" :indeterminate="isPartiallySelected" size="sm" aria-label="Select all outcome rule configurations on page" @update:modelValue="(v) => toggleSelectAll(Boolean(v))" />
+            </th>
+            <th class="th-row-num">#</th>
             <th v-if="isColVisible('framework')" class="th-lead">
               <div class="lead-cell-wrap">
-                <span class="lead-check-wrap" @click.stop>
-                  <FormCheckbox
-                    :modelValue="isAllSelected"
-                    :indeterminate="isPartiallySelected"
-                    size="sm"
-                    aria-label="Select all outcome rule configurations on page"
-                    @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
-                  />
-                </span>
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
                   <span>Framework</span>
                   <ArrowUp
@@ -488,27 +483,23 @@ function getRowActionItems(row: PerformanceFrameworkRecord): DropdownMenuItem[] 
         </thead>
         <tbody>
           <tr v-if="paginatedRows.length === 0">
-            <td :colspan="visibleColCount" class="empty-cell">
+            <td :colspan="visibleColCount + 2" class="empty-cell">
               No outcome rule configurations match the active filters.
             </td>
           </tr>
           <tr
-            v-for="row in paginatedRows"
+            v-for="(row, rowIndex) in paginatedRows"
             :key="row.id"
             class="clickable-row"
             :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
             @click="openView(row)"
           >
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox :modelValue="selectedRowIds.includes(row.id)" size="sm" :aria-label="`Select ${row.code} v${row.version}`" @update:modelValue="(v) => toggleSelectRow(row.id, Boolean(v))" />
+            </td>
+            <td class="td-row-num tabular-nums">{{ (currentPage - 1) * perPage + rowIndex + 1 }}</td>
             <td v-if="isColVisible('framework')" class="td-lead">
               <div class="lead-cell-wrap">
-                <span class="lead-check-wrap" @click.stop>
-                  <FormCheckbox
-                    :modelValue="selectedRowIds.includes(row.id)"
-                    size="sm"
-                    :aria-label="`Select ${row.code} v${row.version}`"
-                    @update:modelValue="(v) => toggleSelectRow(row.id, Boolean(v))"
-                  />
-                </span>
                 <div class="lead-text-stack">
                   <span class="cell-primary">{{ row.name }}</span>
                   <span class="cell-subtext tabular-nums">{{ row.code }} · v{{ row.version }}</span>
@@ -592,7 +583,6 @@ function getRowActionItems(row: PerformanceFrameworkRecord): DropdownMenuItem[] 
 
 .th-lead,
 .td-lead {
-  padding-left: 24px !important;
   min-width: 240px;
 }
 
@@ -600,12 +590,6 @@ function getRowActionItems(row: PerformanceFrameworkRecord): DropdownMenuItem[] 
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.lead-check-wrap {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
 }
 
 .lead-text-stack {

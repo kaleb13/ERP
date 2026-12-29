@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../../components/common/forms/FormToggle.vue';
 import { computed, reactive, ref, watch } from 'vue';
 import {
   Plus,
@@ -1015,16 +1016,10 @@ const mapEntityFilterOptions = computed(() => [
                 {{ row.valid_row_count ?? '—' }} / {{ row.invalid_row_count ?? '—' }}
               </td>
               <td v-if="isColVisible('reconciled')">
-                <div class="d1-lead-wrap" style="gap: 8px">
-                  <FormCheckbox :modelValue="row.is_reconciled" size="sm" disabled :aria-label="`Reconciled for ${row.code}`" />
-                  <span>{{ row.is_reconciled ? 'Yes' : 'No' }}</span>
-                </div>
+                <FormToggle :model-value="Boolean(row.is_reconciled)" size="sm" disabled :label="row.is_reconciled ? 'Yes' : 'No'" :aria-label="`Reconciled for ${row.code}`" />
               </td>
               <td v-if="isColVisible('read_only')">
-                <div class="d1-lead-wrap" style="gap: 8px">
-                  <FormCheckbox :modelValue="row.is_read_only" size="sm" disabled :aria-label="`Read-only for ${row.code}`" />
-                  <span>{{ row.is_read_only ? 'Yes' : 'No' }}</span>
-                </div>
+                <FormToggle :model-value="Boolean(row.is_read_only)" size="sm" disabled :label="row.is_read_only ? 'Yes' : 'No'" :aria-label="`Read-only for ${row.code}`" />
               </td>
               <td v-if="isColVisible('uploaded')" class="d1-tabular">{{ row.uploaded_at ? formatDisplayDate(row.uploaded_at) : '—' }}</td>
               <td v-if="isColVisible('batch_state')" @click.stop>
@@ -1113,10 +1108,7 @@ const mapEntityFilterOptions = computed(() => [
               <td v-if="isColVisible('rows')" class="d1-tabular">Row {{ row.header_row ?? '—' }} / {{ row.first_data_row ?? '—' }}</td>
               <td v-if="isColVisible('entity')">{{ getD1EntityName(row.entity_id) }}</td>
               <td v-if="isColVisible('is_system')">
-                <div class="d1-lead-wrap" style="gap: 8px">
-                  <FormCheckbox :modelValue="row.is_system" size="sm" disabled :aria-label="`System seed for ${row.code}`" />
-                  <span>{{ row.is_system ? 'Yes' : 'No' }}</span>
-                </div>
+                <FormToggle :model-value="Boolean(row.is_system)" size="sm" disabled :label="row.is_system ? 'Yes' : 'No'" :aria-label="`System seed for ${row.code}`" />
               </td>
               <td v-if="isColVisible('status')" @click.stop>
                 <BaseBadge clickable :color="getShareStatusColor(row.status)" size="sm" @click="openEditMapping(row)">
@@ -1223,9 +1215,9 @@ const mapEntityFilterOptions = computed(() => [
           <div class="d1-kv-item"><span class="d1-kv-label">Imported Rows</span><span class="d1-kv-value d1-tabular">{{ drawerBatch.imported_row_count ?? '—' }}</span></div>
           <div class="d1-kv-item"><span class="d1-kv-label">Source Total</span><span class="d1-kv-value d1-tabular">{{ formatTotal(drawerBatch.source_total) }}</span></div>
           <div class="d1-kv-item"><span class="d1-kv-label">Imported Total</span><span class="d1-kv-value d1-tabular">{{ formatTotal(drawerBatch.imported_total) }}</span></div>
-          <div class="d1-kv-item"><span class="d1-kv-label">Reconciled</span><span class="d1-kv-value">{{ drawerBatch.is_reconciled ? 'Yes' : 'No' }}</span></div>
-          <div class="d1-kv-item"><span class="d1-kv-label">Read-Only History</span><span class="d1-kv-value">{{ drawerBatch.is_read_only ? 'Yes' : 'No' }}</span></div>
-          <div class="d1-kv-item"><span class="d1-kv-label">Counts for Escalation</span><span class="d1-kv-value">{{ drawerBatch.counts_for_escalation ? 'Yes' : 'No' }}</span></div>
+          <div class="d1-kv-item"><span class="d1-kv-label">Reconciled</span><span class="d1-kv-value"><FormToggle :model-value="Boolean(drawerBatch.is_reconciled)" size="sm" disabled :label="drawerBatch.is_reconciled ? 'Yes' : 'No'" /></span></div>
+          <div class="d1-kv-item"><span class="d1-kv-label">Read-Only History</span><span class="d1-kv-value"><FormToggle :model-value="Boolean(drawerBatch.is_read_only)" size="sm" disabled :label="drawerBatch.is_read_only ? 'Yes' : 'No'" /></span></div>
+          <div class="d1-kv-item"><span class="d1-kv-label">Counts for Escalation</span><span class="d1-kv-value"><FormToggle :model-value="Boolean(drawerBatch.counts_for_escalation)" size="sm" disabled :label="drawerBatch.counts_for_escalation ? 'Yes' : 'No'" /></span></div>
           <div class="d1-kv-item"><span class="d1-kv-label">Uploaded By</span><span class="d1-kv-value">{{ getD1EmployeeName(drawerBatch.uploaded_by_employee_id) }}</span></div>
           <div class="d1-kv-item"><span class="d1-kv-label">Uploaded At</span><span class="d1-kv-value d1-tabular">{{ drawerBatch.uploaded_at ? formatDisplayDate(drawerBatch.uploaded_at) : '—' }}</span></div>
           <div class="d1-kv-item"><span class="d1-kv-label">Validated At</span><span class="d1-kv-value d1-tabular">{{ drawerBatch.validated_at ? formatDisplayDate(drawerBatch.validated_at) : '—' }}</span></div>
@@ -1269,7 +1261,7 @@ const mapEntityFilterOptions = computed(() => [
           <div class="d1-kv-item"><span class="d1-kv-label">Form Template</span><span class="d1-kv-value">{{ getFormTemplateLabel(drawerMapping.performance_form_template_id) }}</span></div>
           <div class="d1-kv-item"><span class="d1-kv-label">Worksheet</span><span class="d1-kv-value">{{ drawerMapping.sheet_name }}</span></div>
           <div class="d1-kv-item"><span class="d1-kv-label">Header / First Data Row</span><span class="d1-kv-value d1-tabular">Row {{ drawerMapping.header_row ?? '—' }} / {{ drawerMapping.first_data_row ?? '—' }}</span></div>
-          <div class="d1-kv-item"><span class="d1-kv-label">System Seed</span><span class="d1-kv-value">{{ drawerMapping.is_system ? 'Yes' : 'No' }}</span></div>
+          <div class="d1-kv-item"><span class="d1-kv-label">System Seed</span><span class="d1-kv-value"><FormToggle :model-value="Boolean(drawerMapping.is_system)" size="sm" disabled :label="drawerMapping.is_system ? 'Yes' : 'No'" /></span></div>
         </div>
         <div class="d1-subcard">
           <span class="d1-kv-label">Column Map</span>

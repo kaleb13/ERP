@@ -519,24 +519,26 @@ const handleDownloadPass = () => {
           </div>
 
           <div class="schedule-table-wrap">
-            <table class="schedule-table">
-              <thead>
-                <tr>
-                  <th class="th-no">No.</th>
-                  <th class="th-date">Date</th>
-                  <th class="th-day">Day of the Week</th>
-                  <th class="th-portion">Shift Portion</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(day, idx) in currentItem.days" :key="day.id">
-                  <td class="td-no">{{ idx + 1 }}</td>
-                  <td class="td-date">{{ day.date }}</td>
-                  <td class="td-day">{{ day.day_name }}</td>
-                  <td class="td-portion">{{ day.portion }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-scroll-x">
+              <table class="schedule-table">
+                <thead>
+                  <tr>
+                    <th class="th-no">No.</th>
+                    <th class="th-date">Date</th>
+                    <th class="th-day">Day of the Week</th>
+                    <th class="th-portion">Shift Portion</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(day, idx) in currentItem.days" :key="day.id">
+                    <td class="td-no">{{ idx + 1 }}</td>
+                    <td class="td-date">{{ day.date }}</td>
+                    <td class="td-day">{{ day.day_name }}</td>
+                    <td class="td-portion">{{ day.portion }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>

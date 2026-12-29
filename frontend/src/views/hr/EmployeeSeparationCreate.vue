@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { Calendar, MoreVertical, X } from 'lucide-vue-next';
+import {
+  Calendar,
+  MoreVertical,
+  X,
+  Save
+} from 'lucide-vue-next';
 import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
@@ -228,7 +233,8 @@ const saveRecord = (status: SeparationStatus) => {
           </AppButton>
           <div v-if="showDraftMenu" class="draft-dropdown-menu">
             <button type="button" class="dropdown-item" @click="handleSaveAsDraft">
-              Save as Draft
+              <Save :size="14" />
+              <span>Save as Draft</span>
             </button>
           </div>
         </div>
@@ -444,6 +450,9 @@ const saveRecord = (status: SeparationStatus) => {
 }
 
 .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
   padding: 8px 12px;
   background: none;

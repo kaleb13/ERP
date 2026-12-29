@@ -1458,41 +1458,43 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
           </div>
 
           <div v-if="supplier.pending_qualification.documents.length > 0" class="erp-table-wrap">
-            <table class="erp-table">
-              <thead>
-                <tr>
-                  <th class="th-lead">Submitted Document</th>
-                  <th>Mandatory</th>
-                  <th>Expires</th>
-                  <th>Review Status</th>
-                  <th>Verification</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="pdoc in supplier.pending_qualification.documents" :key="pdoc.id" class="erp-row">
-                  <td class="td-lead">
-                    <div class="cell-stack">
-                      <span class="cell-primary">{{ pdoc.document_type }}</span>
-                      <span class="cell-sub">Ref: {{ pdoc.reference_number }}</span>
-                    </div>
-                  </td>
-                  <td><BaseBadge size="sm" :color="pdoc.is_mandatory ? 'indigo' : 'blue'">{{ pdoc.is_mandatory ? 'Mandatory' : 'Optional' }}</BaseBadge></td>
-                  <td><span class="cell-muted">{{ pdoc.expires_at ? formatDisplayDate(pdoc.expires_at) : 'No Expiry' }}</span></td>
-                  <td>
-                    <BaseBadge size="sm" :color="pdoc.review_result === 'compliant' ? 'success' : pdoc.review_result === 'non_compliant' ? 'error' : pdoc.review_result === 'waived' ? 'indigo' : 'warning'">
-                      {{ formatAppType(pdoc.review_result) }}
-                    </BaseBadge>
-                  </td>
-                  <td>
-                    <div class="cr-actions-row">
-                      <AppButton variant="secondary-gray" size="md" @click="setPendingDocReview(pdoc.id, 'compliant')">Compliant</AppButton>
-                      <AppButton variant="secondary-gray" size="md" @click="setPendingDocReview(pdoc.id, 'waived')">Waive</AppButton>
-                      <AppButton variant="secondary-gray" size="md" @click="setPendingDocReview(pdoc.id, 'non_compliant')">Reject</AppButton>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-scroll-x">
+              <table class="erp-table">
+                <thead>
+                  <tr>
+                    <th class="th-lead">Submitted Document</th>
+                    <th>Mandatory</th>
+                    <th>Expires</th>
+                    <th>Review Status</th>
+                    <th>Verification</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="pdoc in supplier.pending_qualification.documents" :key="pdoc.id" class="erp-row">
+                    <td class="td-lead">
+                      <div class="cell-stack">
+                        <span class="cell-primary">{{ pdoc.document_type }}</span>
+                        <span class="cell-sub">Ref: {{ pdoc.reference_number }}</span>
+                      </div>
+                    </td>
+                    <td><BaseBadge size="sm" :color="pdoc.is_mandatory ? 'indigo' : 'blue'">{{ pdoc.is_mandatory ? 'Mandatory' : 'Optional' }}</BaseBadge></td>
+                    <td><span class="cell-muted">{{ pdoc.expires_at ? formatDisplayDate(pdoc.expires_at) : 'No Expiry' }}</span></td>
+                    <td>
+                      <BaseBadge size="sm" :color="pdoc.review_result === 'compliant' ? 'success' : pdoc.review_result === 'non_compliant' ? 'error' : pdoc.review_result === 'waived' ? 'indigo' : 'warning'">
+                        {{ formatAppType(pdoc.review_result) }}
+                      </BaseBadge>
+                    </td>
+                    <td>
+                      <div class="cr-actions-row">
+                        <AppButton variant="secondary-gray" size="md" @click="setPendingDocReview(pdoc.id, 'compliant')">Compliant</AppButton>
+                        <AppButton variant="secondary-gray" size="md" @click="setPendingDocReview(pdoc.id, 'waived')">Waive</AppButton>
+                        <AppButton variant="secondary-gray" size="md" @click="setPendingDocReview(pdoc.id, 'non_compliant')">Reject</AppButton>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
@@ -1551,35 +1553,37 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
         <div class="detail-card section-card">
           <h3 class="section-title">Approved Categories ({{ supplier.categories.length }})</h3>
           <div class="erp-table-wrap">
-            <table class="erp-table">
-              <thead>
-                <tr>
-                  <th class="th-lead">Category</th>
-                  <th>Preferred</th>
-                  <th>Min Order</th>
-                  <th>Approved</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="cat in supplier.categories" :key="cat.id" class="erp-row">
-                  <td class="td-lead">
-                    <div class="cell-stack">
-                      <span class="cell-primary">{{ cat.category_name }}</span>
-                      <span class="cell-sub">{{ cat.category_code }} · Qual #{{ cat.supplier_qualification_id ?? 600 }}</span>
-                    </div>
-                  </td>
-                  <td><BaseBadge size="sm" :color="cat.is_preferred ? 'primary' : 'blue'">{{ cat.is_preferred ? 'Preferred' : 'Standard' }}</BaseBadge></td>
-                  <td><span class="cell-muted"><MoneyValue :value="cat.minimum_order_value !== null ? formatCurrency(cat.minimum_order_value) : 'None'" /></span></td>
-                  <td><span class="cell-muted">{{ formatDisplayDate(cat.approved_at) }}</span></td>
-                  <td>
-                    <BaseBadge size="sm" :color="(cat.supplier_procurement_status_lookup_value_id ?? cat.status) === 'active' ? 'success' : 'warning'">
-                      {{ formatAppType(cat.supplier_procurement_status_lookup_value_id ?? cat.status) }}
-                    </BaseBadge>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-scroll-x">
+              <table class="erp-table">
+                <thead>
+                  <tr>
+                    <th class="th-lead">Category</th>
+                    <th>Preferred</th>
+                    <th>Min Order</th>
+                    <th>Approved</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="cat in supplier.categories" :key="cat.id" class="erp-row">
+                    <td class="td-lead">
+                      <div class="cell-stack">
+                        <span class="cell-primary">{{ cat.category_name }}</span>
+                        <span class="cell-sub">{{ cat.category_code }} · Qual #{{ cat.supplier_qualification_id ?? 600 }}</span>
+                      </div>
+                    </td>
+                    <td><BaseBadge size="sm" :color="cat.is_preferred ? 'primary' : 'blue'">{{ cat.is_preferred ? 'Preferred' : 'Standard' }}</BaseBadge></td>
+                    <td><span class="cell-muted"><MoneyValue :value="cat.minimum_order_value !== null ? formatCurrency(cat.minimum_order_value) : 'None'" /></span></td>
+                    <td><span class="cell-muted">{{ formatDisplayDate(cat.approved_at) }}</span></td>
+                    <td>
+                      <BaseBadge size="sm" :color="(cat.supplier_procurement_status_lookup_value_id ?? cat.status) === 'active' ? 'success' : 'warning'">
+                        {{ formatAppType(cat.supplier_procurement_status_lookup_value_id ?? cat.status) }}
+                      </BaseBadge>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
@@ -1587,35 +1591,37 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
         <div class="detail-card section-card">
           <h3 class="section-title">Compliance Documents ({{ supplier.documents.length }})</h3>
           <div class="erp-table-wrap">
-            <table class="erp-table">
-              <thead>
-                <tr>
-                  <th class="th-lead">Document</th>
-                  <th>Issued / Expires</th>
-                  <th>Verified By / At</th>
-                  <th>Attachment</th>
-                  <th>Review Result</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="doc in supplier.documents" :key="doc.id" class="erp-row">
-                  <td class="td-lead">
-                    <div class="cell-stack">
-                      <span class="cell-primary">{{ doc.document_type }}</span>
-                      <span class="cell-sub">Ref: {{ doc.reference_number }} · Qual #{{ doc.supplier_qualification_id ?? 600 }}</span>
-                    </div>
-                  </td>
-                  <td><span class="cell-muted">{{ formatDisplayDate(doc.issued_at) }} → {{ doc.expires_at ? formatDisplayDate(doc.expires_at) : 'No Expiry' }}</span></td>
-                  <td><span class="cell-muted">{{ doc.verified_by || 'Pending' }}{{ doc.verified_at ? ` (${formatDisplayDate(doc.verified_at)})` : '' }}</span></td>
-                  <td><span class="cell-muted">{{ doc.document_attachment_id || `ATT-DOC-${doc.id}` }}{{ doc.supersedes_id ? ` · Supersedes #${doc.supersedes_id}` : '' }}</span></td>
-                  <td>
-                    <BaseBadge size="sm" :color="doc.review_result === 'compliant' ? 'success' : doc.review_result === 'non_compliant' ? 'error' : 'warning'">
-                      {{ formatAppType(doc.review_result) }}
-                    </BaseBadge>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-scroll-x">
+              <table class="erp-table">
+                <thead>
+                  <tr>
+                    <th class="th-lead">Document</th>
+                    <th>Issued / Expires</th>
+                    <th>Verified By / At</th>
+                    <th>Attachment</th>
+                    <th>Review Result</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="doc in supplier.documents" :key="doc.id" class="erp-row">
+                    <td class="td-lead">
+                      <div class="cell-stack">
+                        <span class="cell-primary">{{ doc.document_type }}</span>
+                        <span class="cell-sub">Ref: {{ doc.reference_number }} · Qual #{{ doc.supplier_qualification_id ?? 600 }}</span>
+                      </div>
+                    </td>
+                    <td><span class="cell-muted">{{ formatDisplayDate(doc.issued_at) }} → {{ doc.expires_at ? formatDisplayDate(doc.expires_at) : 'No Expiry' }}</span></td>
+                    <td><span class="cell-muted">{{ doc.verified_by || 'Pending' }}{{ doc.verified_at ? ` (${formatDisplayDate(doc.verified_at)})` : '' }}</span></td>
+                    <td><span class="cell-muted">{{ doc.document_attachment_id || `ATT-DOC-${doc.id}` }}{{ doc.supersedes_id ? ` · Supersedes #${doc.supersedes_id}` : '' }}</span></td>
+                    <td>
+                      <BaseBadge size="sm" :color="doc.review_result === 'compliant' ? 'success' : doc.review_result === 'non_compliant' ? 'error' : 'warning'">
+                        {{ formatAppType(doc.review_result) }}
+                      </BaseBadge>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
@@ -1623,35 +1629,37 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
         <div class="detail-card section-card">
           <h3 class="section-title">Supplier Portal Users ({{ supplier.portal_users.length }})</h3>
           <div class="erp-table-wrap">
-            <table class="erp-table">
-              <thead>
-                <tr>
-                  <th class="th-lead">Portal User</th>
-                  <th>Portal User ID</th>
-                  <th>Designation</th>
-                  <th>Status Reason</th>
-                  <th>Account Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="pu in supplier.portal_users" :key="pu.id" class="erp-row">
-                  <td class="td-lead">
-                    <div class="cell-stack">
-                      <span class="cell-primary">{{ pu.full_name }} <span v-if="pu.is_primary_contact">(Primary)</span></span>
-                      <span class="cell-sub">{{ pu.email }}</span>
-                    </div>
-                  </td>
-                  <td><span class="cell-muted">{{ pu.portal_user_id || `USR-${1200 + pu.id}` }}</span></td>
-                  <td><span class="cell-muted">{{ pu.designation }}</span></td>
-                  <td><span class="cell-muted">{{ pu.status_reason || '—' }}</span></td>
-                  <td>
-                    <BaseBadge size="sm" :color="(pu.portal_account_status_lookup_value_id ?? pu.status) === 'active' ? 'success' : 'warning'">
-                      {{ formatAppType(pu.portal_account_status_lookup_value_id ?? pu.status) }}
-                    </BaseBadge>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-scroll-x">
+              <table class="erp-table">
+                <thead>
+                  <tr>
+                    <th class="th-lead">Portal User</th>
+                    <th>Portal User ID</th>
+                    <th>Designation</th>
+                    <th>Status Reason</th>
+                    <th>Account Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="pu in supplier.portal_users" :key="pu.id" class="erp-row">
+                    <td class="td-lead">
+                      <div class="cell-stack">
+                        <span class="cell-primary">{{ pu.full_name }} <span v-if="pu.is_primary_contact">(Primary)</span></span>
+                        <span class="cell-sub">{{ pu.email }}</span>
+                      </div>
+                    </td>
+                    <td><span class="cell-muted">{{ pu.portal_user_id || `USR-${1200 + pu.id}` }}</span></td>
+                    <td><span class="cell-muted">{{ pu.designation }}</span></td>
+                    <td><span class="cell-muted">{{ pu.status_reason || '—' }}</span></td>
+                    <td>
+                      <BaseBadge size="sm" :color="(pu.portal_account_status_lookup_value_id ?? pu.status) === 'active' ? 'success' : 'warning'">
+                        {{ formatAppType(pu.portal_account_status_lookup_value_id ?? pu.status) }}
+                      </BaseBadge>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
@@ -1853,69 +1861,71 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
             </div>
 
             <div class="erp-table-wrap">
-              <table class="erp-table">
-                <thead>
-                  <tr>
-                    <th class="th-lead">Risk Incident</th>
-                    <th>Type</th>
-                    <th>Severity</th>
-                    <th>Source PO</th>
-                    <th>Mitigation</th>
-                    <th>Reviewed By</th>
-                    <th>Status</th>
-                    <th class="th-actions">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-if="supplier.risk.events.length === 0">
-                    <td colspan="8" class="empty-cell">No risk events recorded for this supplier.</td>
-                  </tr>
-                  <tr
-                    v-for="ev in supplier.risk.events"
-                    :key="ev.id"
-                    class="erp-row erp-row--clickable"
-                    @click="openRiskReviewModal(ev)"
-                  >
-                    <td class="td-lead">
-                      <div class="cell-stack">
-                        <span class="cell-primary">{{ ev.description }}</span>
-                        <span class="cell-sub">
-                          {{ formatDisplayDate(ev.raised_at) }}
-                          <template v-if="ev.document_attachment_id"> · {{ ev.document_attachment_id }}</template>
-                          <template v-else-if="ev.evidence_note"> · {{ ev.evidence_note }}</template>
-                          <template v-if="ev.closed_at"> · Closed {{ formatDisplayDate(ev.closed_at) }}</template>
-                        </span>
-                      </div>
-                    </td>
-                    <td><span class="cell-muted">{{ formatAppType(ev.risk_type) }}</span></td>
-                    <td>
-                      <BaseBadge size="sm" :color="getRiskBadgeColor(ev.risk_level)">
-                        {{ formatAppType(ev.risk_level) }}
-                      </BaseBadge>
-                    </td>
-                    <td><span class="cell-muted">{{ ev.source_purchase_order_id || '—' }}</span></td>
-                    <td><span class="cell-muted">{{ ev.mitigation }}</span></td>
-                    <td><span class="cell-muted">{{ ev.reviewed_by || 'Unassigned' }}</span></td>
-                    <td>
-                      <BaseBadge
-                        size="sm"
-                        :color="ev.status === 'closed' || ev.status === 'accepted' ? 'success' : ev.status === 'mitigated' ? 'blue' : ev.status === 'under_review' ? 'indigo' : 'warning'"
-                      >
-                        {{ formatAppType(ev.status) }}
-                      </BaseBadge>
-                    </td>
-                    <td class="td-actions">
-                      <BaseDropdownMenu :items="getRiskEventActions(ev)" minWidth="210px">
-                        <template #trigger="{ toggle }">
-                          <button type="button" class="btn-action-dots" title="Actions" @click.stop="toggle">
-                            <MoreVertical :size="18" />
-                          </button>
-                        </template>
-                      </BaseDropdownMenu>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="table-scroll-x">
+                <table class="erp-table">
+                  <thead>
+                    <tr>
+                      <th class="th-lead">Risk Incident</th>
+                      <th>Type</th>
+                      <th>Severity</th>
+                      <th>Source PO</th>
+                      <th>Mitigation</th>
+                      <th>Reviewed By</th>
+                      <th>Status</th>
+                      <th class="th-actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-if="supplier.risk.events.length === 0">
+                      <td colspan="8" class="empty-cell">No risk events recorded for this supplier.</td>
+                    </tr>
+                    <tr
+                      v-for="ev in supplier.risk.events"
+                      :key="ev.id"
+                      class="erp-row erp-row--clickable"
+                      @click="openRiskReviewModal(ev)"
+                    >
+                      <td class="td-lead">
+                        <div class="cell-stack">
+                          <span class="cell-primary">{{ ev.description }}</span>
+                          <span class="cell-sub">
+                            {{ formatDisplayDate(ev.raised_at) }}
+                            <template v-if="ev.document_attachment_id"> · {{ ev.document_attachment_id }}</template>
+                            <template v-else-if="ev.evidence_note"> · {{ ev.evidence_note }}</template>
+                            <template v-if="ev.closed_at"> · Closed {{ formatDisplayDate(ev.closed_at) }}</template>
+                          </span>
+                        </div>
+                      </td>
+                      <td><span class="cell-muted">{{ formatAppType(ev.risk_type) }}</span></td>
+                      <td>
+                        <BaseBadge size="sm" :color="getRiskBadgeColor(ev.risk_level)">
+                          {{ formatAppType(ev.risk_level) }}
+                        </BaseBadge>
+                      </td>
+                      <td><span class="cell-muted">{{ ev.source_purchase_order_id || '—' }}</span></td>
+                      <td><span class="cell-muted">{{ ev.mitigation }}</span></td>
+                      <td><span class="cell-muted">{{ ev.reviewed_by || 'Unassigned' }}</span></td>
+                      <td>
+                        <BaseBadge
+                          size="sm"
+                          :color="ev.status === 'closed' || ev.status === 'accepted' ? 'success' : ev.status === 'mitigated' ? 'blue' : ev.status === 'under_review' ? 'indigo' : 'warning'"
+                        >
+                          {{ formatAppType(ev.status) }}
+                        </BaseBadge>
+                      </td>
+                      <td class="td-actions">
+                        <BaseDropdownMenu :items="getRiskEventActions(ev)" minWidth="210px">
+                          <template #trigger="{ toggle }">
+                            <button type="button" class="btn-action-dots" title="Actions" @click.stop="toggle">
+                              <MoreVertical :size="18" />
+                            </button>
+                          </template>
+                        </BaseDropdownMenu>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
@@ -1974,40 +1984,42 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
             </p>
 
             <div class="erp-table-wrap">
-              <table class="erp-table">
-                <thead>
-                  <tr>
-                    <th class="th-lead">Item / Service</th>
-                    <th>Unit Price</th>
-                    <th>UOM</th>
-                    <th>Min Qty</th>
-                    <th>Lead Days</th>
-                    <th>Availability</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-if="pl.items.length === 0">
-                    <td colspan="6" class="empty-cell">No rate items submitted in this price list.</td>
-                  </tr>
-                  <tr v-for="item in pl.items" :key="item.id" class="erp-row">
-                    <td class="td-lead">
-                      <div class="cell-stack">
-                        <span class="cell-primary">{{ item.product_name || item.description || 'Unnamed Item' }}</span>
-                        <span class="cell-sub">{{ item.supplier_item_code || '—' }}</span>
-                      </div>
-                    </td>
-                    <td><span class="cell-muted"><MoneyValue :value="formatCurrency(Number(item.unit_price || 0), pl.currency_id)" /></span></td>
-                    <td><span class="cell-muted">{{ item.measurement_id || 'unit' }}</span></td>
-                    <td><span class="cell-muted">{{ item.minimum_quantity ?? 1 }}</span></td>
-                    <td><span class="cell-muted">{{ item.lead_time_days ?? 0 }} days</span></td>
-                    <td>
-                      <BaseBadge size="sm" :color="item.is_available ? 'success' : 'gray'">
-                        {{ item.is_available ? 'Available' : 'Unavailable' }}
-                      </BaseBadge>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="table-scroll-x">
+                <table class="erp-table">
+                  <thead>
+                    <tr>
+                      <th class="th-lead">Item / Service</th>
+                      <th>Unit Price</th>
+                      <th>UOM</th>
+                      <th>Min Qty</th>
+                      <th>Lead Days</th>
+                      <th>Availability</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-if="pl.items.length === 0">
+                      <td colspan="6" class="empty-cell">No rate items submitted in this price list.</td>
+                    </tr>
+                    <tr v-for="item in pl.items" :key="item.id" class="erp-row">
+                      <td class="td-lead">
+                        <div class="cell-stack">
+                          <span class="cell-primary">{{ item.product_name || item.description || 'Unnamed Item' }}</span>
+                          <span class="cell-sub">{{ item.supplier_item_code || '—' }}</span>
+                        </div>
+                      </td>
+                      <td><span class="cell-muted"><MoneyValue :value="formatCurrency(Number(item.unit_price || 0), pl.currency_id)" /></span></td>
+                      <td><span class="cell-muted">{{ item.measurement_id || 'unit' }}</span></td>
+                      <td><span class="cell-muted">{{ item.minimum_quantity ?? 1 }}</span></td>
+                      <td><span class="cell-muted">{{ item.lead_time_days ?? 0 }} days</span></td>
+                      <td>
+                        <BaseBadge size="sm" :color="item.is_available ? 'success' : 'gray'">
+                          {{ item.is_available ? 'Available' : 'Unavailable' }}
+                        </BaseBadge>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
@@ -2161,49 +2173,51 @@ const getImprovementActionsMenu = (act: { id: number; code: string; status: Impr
             </div>
 
             <div class="erp-table-wrap">
-              <table class="erp-table">
-                <thead>
-                  <tr>
-                    <th class="th-lead">Action</th>
-                    <th>Type</th>
-                    <th>Target Date</th>
-                    <th>Status</th>
-                    <th class="th-actions">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-if="displayedImprovementActions.length === 0">
-                    <td colspan="5" class="empty-cell">No improvement actions assigned.</td>
-                  </tr>
-                  <tr v-for="act in displayedImprovementActions" :key="act.id" class="erp-row">
-                    <td class="td-lead">
-                      <div class="cell-stack">
-                        <span class="cell-primary">{{ act.title }}</span>
-                        <span class="cell-sub">{{ act.code }}</span>
-                      </div>
-                    </td>
-                    <td><span class="cell-muted">{{ formatAppType(act.action_type) }}</span></td>
-                    <td><span class="cell-muted">{{ formatDisplayDate(act.target_date) }}</span></td>
-                    <td>
-                      <BaseBadge
-                        size="sm"
-                        :color="getImprovementStatusColor(act.status)"
-                      >
-                        {{ getImprovementStatusLabel(act.status) }}
-                      </BaseBadge>
-                    </td>
-                    <td class="td-actions">
-                      <BaseDropdownMenu :items="getImprovementActionsMenu(act)" minWidth="180px">
-                        <template #trigger="{ toggle }">
-                          <button type="button" class="btn-action-dots" title="Actions" @click.stop="toggle">
-                            <MoreVertical :size="18" />
-                          </button>
-                        </template>
-                      </BaseDropdownMenu>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="table-scroll-x">
+                <table class="erp-table">
+                  <thead>
+                    <tr>
+                      <th class="th-lead">Action</th>
+                      <th>Type</th>
+                      <th>Target Date</th>
+                      <th>Status</th>
+                      <th class="th-actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-if="displayedImprovementActions.length === 0">
+                      <td colspan="5" class="empty-cell">No improvement actions assigned.</td>
+                    </tr>
+                    <tr v-for="act in displayedImprovementActions" :key="act.id" class="erp-row">
+                      <td class="td-lead">
+                        <div class="cell-stack">
+                          <span class="cell-primary">{{ act.title }}</span>
+                          <span class="cell-sub">{{ act.code }}</span>
+                        </div>
+                      </td>
+                      <td><span class="cell-muted">{{ formatAppType(act.action_type) }}</span></td>
+                      <td><span class="cell-muted">{{ formatDisplayDate(act.target_date) }}</span></td>
+                      <td>
+                        <BaseBadge
+                          size="sm"
+                          :color="getImprovementStatusColor(act.status)"
+                        >
+                          {{ getImprovementStatusLabel(act.status) }}
+                        </BaseBadge>
+                      </td>
+                      <td class="td-actions">
+                        <BaseDropdownMenu :items="getImprovementActionsMenu(act)" minWidth="180px">
+                          <template #trigger="{ toggle }">
+                            <button type="button" class="btn-action-dots" title="Actions" @click.stop="toggle">
+                              <MoreVertical :size="18" />
+                            </button>
+                          </template>
+                        </BaseDropdownMenu>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>

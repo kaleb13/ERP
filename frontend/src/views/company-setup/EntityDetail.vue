@@ -243,96 +243,100 @@ const tabs = computed<BaseTabItem<'overview' | 'children'>[]>(() => {
 
       <!-- TAB 2: CHILD ENTITIES / OUTLETS (Flush edge-to-edge table) -->
       <div v-show="activeTab === 'children'" class="clean-card table-only-card">
-        <table v-if="entity.entity_type_key === 'branch_shop'" class="erp-table">
-          <thead>
-            <tr>
-              <th class="th-lead">Outlet</th>
-              <th>Default Stock Location</th>
-              <th>POS Type</th>
-              <th>State</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="childOutlets.length === 0">
-              <td colspan="4" class="empty-cell">No outlets linked to {{ entity.name }}.</td>
-            </tr>
-            <tr v-for="outlet in childOutlets" :key="outlet.id" class="erp-row">
-              <td class="td-lead">
-                <div class="lead-row">
-                  <BaseAvatar
-                    class="entity-logo-avatar"
-                    :src="resolveEntityLogo(outlet.entity_id)"
-                    :name="outlet.name"
-                    size="sm"
-                    :bordered="true"
-                  />
-                  <div class="lead-stack">
-                    <span class="cell-primary">{{ outlet.name }}</span>
-                    <span class="cell-sub">{{ outlet.code }}</span>
+        <div v-if="entity.entity_type_key === 'branch_shop'" class="table-scroll-x">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th class="th-lead">Outlet</th>
+                <th>Default Stock Location</th>
+                <th>POS Type</th>
+                <th>State</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="childOutlets.length === 0">
+                <td colspan="4" class="empty-cell">No outlets linked to {{ entity.name }}.</td>
+              </tr>
+              <tr v-for="outlet in childOutlets" :key="outlet.id" class="erp-row">
+                <td class="td-lead">
+                  <div class="lead-row">
+                    <BaseAvatar
+                      class="entity-logo-avatar"
+                      :src="resolveEntityLogo(outlet.entity_id)"
+                      :name="outlet.name"
+                      size="sm"
+                      :bordered="true"
+                    />
+                    <div class="lead-stack">
+                      <span class="cell-primary">{{ outlet.name }}</span>
+                      <span class="cell-sub">{{ outlet.code }}</span>
+                    </div>
                   </div>
-                </div>
-              </td>
-              <td><span class="tertiary-plain-text">{{ outlet.default_location_name }}</span></td>
-              <td><span class="tertiary-plain-text">{{ getPosTypeLabel(outlet.pos_type) }}</span></td>
-              <td>
-                <BaseBadge :color="outlet.state === 'active' ? 'success' : 'gray'" size="sm">
-                  {{ outlet.state === 'active' ? 'Active' : 'Inactive' }}
-                </BaseBadge>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                </td>
+                <td><span class="tertiary-plain-text">{{ outlet.default_location_name }}</span></td>
+                <td><span class="tertiary-plain-text">{{ getPosTypeLabel(outlet.pos_type) }}</span></td>
+                <td>
+                  <BaseBadge :color="outlet.state === 'active' ? 'success' : 'gray'" size="sm">
+                    {{ outlet.state === 'active' ? 'Active' : 'Inactive' }}
+                  </BaseBadge>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-        <table v-else class="erp-table">
-          <thead>
-            <tr>
-              <th class="th-lead">Entity</th>
-              <th>POS Type</th>
-              <th>Costing &amp; Currency</th>
-              <th>State</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="childEntities.length === 0">
-              <td colspan="4" class="empty-cell">
-                No {{ levelMeta.childLabel.toLowerCase() }} linked to {{ entity.name }}.
-              </td>
-            </tr>
-            <tr
-              v-for="child in childEntities"
-              :key="child.id"
-              class="erp-row is-clickable"
-              @click="router.push(`/company-setup/entities/${child.id}`)"
-            >
-              <td class="td-lead">
-                <div class="lead-row">
-                  <BaseAvatar
-                    class="entity-logo-avatar"
-                    :src="resolveEntityLogo(child)"
-                    :name="child.name"
-                    size="sm"
-                    :bordered="true"
-                  />
-                  <div class="lead-stack">
-                    <span class="cell-primary">{{ child.name }}</span>
-                    <span class="cell-sub">{{ child.code }} • {{ child.abbreviation }}</span>
+        <div v-else class="table-scroll-x">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th class="th-lead">Entity</th>
+                <th>POS Type</th>
+                <th>Costing &amp; Currency</th>
+                <th>State</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="childEntities.length === 0">
+                <td colspan="4" class="empty-cell">
+                  No {{ levelMeta.childLabel.toLowerCase() }} linked to {{ entity.name }}.
+                </td>
+              </tr>
+              <tr
+                v-for="child in childEntities"
+                :key="child.id"
+                class="erp-row is-clickable"
+                @click="router.push(`/company-setup/entities/${child.id}`)"
+              >
+                <td class="td-lead">
+                  <div class="lead-row">
+                    <BaseAvatar
+                      class="entity-logo-avatar"
+                      :src="resolveEntityLogo(child)"
+                      :name="child.name"
+                      size="sm"
+                      :bordered="true"
+                    />
+                    <div class="lead-stack">
+                      <span class="cell-primary">{{ child.name }}</span>
+                      <span class="cell-sub">{{ child.code }} • {{ child.abbreviation }}</span>
+                    </div>
                   </div>
-                </div>
-              </td>
-              <td><span class="tertiary-plain-text">{{ getPosTypeLabel(child.pos_type) }}</span></td>
-              <td>
-                <span class="tertiary-plain-text">
-                  {{ getCostingRuleLabel(child.costing_rule) }} · {{ child.base_currency_id }}
-                </span>
-              </td>
-              <td>
-                <BaseBadge :color="child.state === 'active' ? 'success' : 'gray'" size="sm">
-                  {{ child.state === 'active' ? 'Active' : 'Inactive' }}
-                </BaseBadge>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                </td>
+                <td><span class="tertiary-plain-text">{{ getPosTypeLabel(child.pos_type) }}</span></td>
+                <td>
+                  <span class="tertiary-plain-text">
+                    {{ getCostingRuleLabel(child.costing_rule) }} · {{ child.base_currency_id }}
+                  </span>
+                </td>
+                <td>
+                  <BaseBadge :color="child.state === 'active' ? 'success' : 'gray'" size="sm">
+                    {{ child.state === 'active' ? 'Active' : 'Inactive' }}
+                  </BaseBadge>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </template>
   </div>

@@ -302,7 +302,7 @@ function getActions(row: MeasureRecord): DropdownMenuItem[] {
 
     <div class="d1-metrics-grid">
       <MetricCard label="Total Measures" :value="totalCount" subtext="KPI dictionary entries" :icon="BarChart3" iconTone="brand" :trailing-icon="true" :show-menu="false" />
-      <MetricCard label="Lag Indicators" :value="lagCount" subtext="Outcome readings" :icon="TrendingUp" iconTone="indigo" :trailing-icon="true" :show-menu="false" />
+      <MetricCard label="Lag Indicators" :value="lagCount" subtext="Outcome results" :icon="TrendingUp" iconTone="indigo" :trailing-icon="true" :show-menu="false" />
       <MetricCard label="Lead Indicators" :value="leadCount" subtext="Performance drivers" :icon="Activity" iconTone="purple" :trailing-icon="true" :show-menu="false" />
       <MetricCard label="Evidence Required" :value="evidenceCount" subtext="Document-verified" :icon="FileCheck2" iconTone="success" :trailing-icon="true" :show-menu="false" />
     </div>
@@ -353,11 +353,12 @@ function getActions(row: MeasureRecord): DropdownMenuItem[] {
         <table class="d1-table">
           <thead>
             <tr>
+              <th class="th-checkbox">
+                <FormCheckbox :modelValue="isAllSelected" :indeterminate="isPartialSelected" size="sm" @update:modelValue="(v) => toggleSelectAll(Boolean(v))" />
+              </th>
+              <th class="th-row-num">#</th>
               <th class="d1-th-lead d1-th-sortable" @click="handleSort('name')">
                 <div class="d1-lead-wrap">
-                  <div @click.stop>
-                    <FormCheckbox :modelValue="isAllSelected" :indeterminate="isPartialSelected" size="sm" @update:modelValue="(v) => toggleSelectAll(Boolean(v))" />
-                  </div>
                   <span class="d1-th-inner">
                     Measure Name
                     <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="d1-sort-icon" />
@@ -419,11 +420,14 @@ function getActions(row: MeasureRecord): DropdownMenuItem[] {
             </tr>
           </thead>
           <tbody>
-            <tr v-if="!pagedRows.length"><td :colspan="visibleColCount" class="d1-empty-row">No measures match the current filters.</td></tr>
-            <tr v-for="row in pagedRows" :key="row.id" class="d1-row-clickable" @click="router.push(`/pms/measures/${row.id}`)">
+            <tr v-if="!pagedRows.length"><td :colspan="visibleColCount + 2" class="d1-empty-row">No measures match the current filters.</td></tr>
+            <tr v-for="(row, rowIndex) in pagedRows" :key="row.id" class="d1-row-clickable" @click="router.push(`/pms/measures/${row.id}`)">
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox :modelValue="selectedRowIds.includes(row.id)" size="sm" @update:modelValue="(v) => toggleRow(row.id, Boolean(v))" />
+              </td>
+              <td class="td-row-num tabular-nums">{{ (currentPage - 1) * perPage + rowIndex + 1 }}</td>
               <td class="d1-td-lead" @click.stop>
                 <div class="d1-lead-wrap">
-                  <FormCheckbox :modelValue="selectedRowIds.includes(row.id)" size="sm" @update:modelValue="(v) => toggleRow(row.id, Boolean(v))" />
                   <div class="d1-cell-stack">
                     <span class="d1-cell-primary d1-cell-primary--link" @click="router.push(`/pms/measures/${row.id}`)">{{ row.name }}</span>
                     <span class="d1-cell-sub">{{ row.code }}{{ row.is_diagnostic ? ' · Diagnostic' : '' }}{{ row.superseded_by_id ? ' · Superseded' : '' }}</span>

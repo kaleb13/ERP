@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../../components/common/forms/FormToggle.vue';
 import { ref, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
@@ -648,55 +649,59 @@ const getCounterpartySummary = (lvl: (typeof scorecardLevels.value)[number]) => 
 
           <div v-if="versionDiffRows.length > 0" class="diff-wrap">
             <span class="kv-label">Differences vs {{ clonedFromFramework?.code }} v{{ clonedFromFramework?.version }}</span>
-            <table class="erp-table">
-              <thead>
-                <tr>
-                  <th>Setting</th>
-                  <th>Source Value</th>
-                  <th>Current Version</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="d in versionDiffRows" :key="d.label">
-                  <td>{{ d.label }}</td>
-                  <td>{{ d.prevVal }}</td>
-                  <td>{{ d.currVal }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-scroll-x">
+              <table class="erp-table">
+                <thead>
+                  <tr>
+                    <th>Setting</th>
+                    <th>Source Value</th>
+                    <th>Current Version</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="d in versionDiffRows" :key="d.label">
+                    <td>{{ d.label }}</td>
+                    <td>{{ d.prevVal }}</td>
+                    <td>{{ d.currVal }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div v-if="lineageVersions.length > 1" class="diff-wrap">
             <span class="kv-label">All Versions in Lineage ({{ framework.code }})</span>
-            <table class="erp-table">
-              <thead>
-                <tr>
-                  <th>Version</th>
-                  <th>Effective From</th>
-                  <th>Effective To</th>
-                  <th>Publication</th>
-                  <th>Lock Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="ver in lineageVersions"
-                  :key="ver.id"
-                  class="clickable-row"
-                  @click="router.push(`/pms/frameworks/${ver.id}`)"
-                >
-                  <td class="tabular-nums">v{{ ver.version }}</td>
-                  <td class="tabular-nums">{{ formatDisplayDate(ver.effective_from) }}</td>
-                  <td class="tabular-nums">{{ ver.effective_to ? formatDisplayDate(ver.effective_to) : 'Current' }}</td>
-                  <td>
-                    <BaseBadge :color="getPublicationStateColor(ver.publication_state_lookup_value_id)">
-                      {{ getOptionLabel(publicationStateOptions, ver.publication_state_lookup_value_id) }}
-                    </BaseBadge>
-                  </td>
-                  <td>{{ ver.locked_at ? `Locked ${formatDisplayDate(ver.locked_at)}` : 'Editable' }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-scroll-x">
+              <table class="erp-table">
+                <thead>
+                  <tr>
+                    <th>Version</th>
+                    <th>Effective From</th>
+                    <th>Effective To</th>
+                    <th>Publication</th>
+                    <th>Lock Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="ver in lineageVersions"
+                    :key="ver.id"
+                    class="clickable-row"
+                    @click="router.push(`/pms/frameworks/${ver.id}`)"
+                  >
+                    <td class="tabular-nums">v{{ ver.version }}</td>
+                    <td class="tabular-nums">{{ formatDisplayDate(ver.effective_from) }}</td>
+                    <td class="tabular-nums">{{ ver.effective_to ? formatDisplayDate(ver.effective_to) : 'Current' }}</td>
+                    <td>
+                      <BaseBadge :color="getPublicationStateColor(ver.publication_state_lookup_value_id)">
+                        {{ getOptionLabel(publicationStateOptions, ver.publication_state_lookup_value_id) }}
+                      </BaseBadge>
+                    </td>
+                    <td>{{ ver.locked_at ? `Locked ${formatDisplayDate(ver.locked_at)}` : 'Editable' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -723,55 +728,57 @@ const getCounterpartySummary = (lvl: (typeof scorecardLevels.value)[number]) => 
             />
           </div>
 
-          <table v-else class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Perspective</th>
-                <th>Role</th>
-                <th>Order</th>
-                <th>Min Weight</th>
-                <th>Max Weight</th>
-                <th>Default Weight</th>
-                <th>Guiding Question</th>
-                <th>State</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="perspectives.length === 0">
-                <td colspan="8" class="empty-cell">No perspectives configured for this framework.</td>
-              </tr>
-              <tr v-for="p in perspectives" :key="p.id">
-                <td class="td-lead">
-                  <div class="swatch-identity">
-                    <span class="color-swatch" :style="{ backgroundColor: p.colour || DEFAULT_PERSPECTIVE_COLOUR }"></span>
-                    <div class="cell-identity">
-                      <span class="cell-primary">{{ p.name }}</span>
-                      <span class="cell-sub tabular-nums">{{ p.code }}</span>
+          <div v-else class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Perspective</th>
+                  <th>Role</th>
+                  <th>Order</th>
+                  <th>Min Weight</th>
+                  <th>Max Weight</th>
+                  <th>Default Weight</th>
+                  <th>Guiding Question</th>
+                  <th>State</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="perspectives.length === 0">
+                  <td colspan="8" class="empty-cell">No perspectives configured for this framework.</td>
+                </tr>
+                <tr v-for="p in perspectives" :key="p.id">
+                  <td class="td-lead">
+                    <div class="swatch-identity">
+                      <span class="color-swatch" :style="{ backgroundColor: p.colour || DEFAULT_PERSPECTIVE_COLOUR }"></span>
+                      <div class="cell-identity">
+                        <span class="cell-primary">{{ p.name }}</span>
+                        <span class="cell-sub tabular-nums">{{ p.code }}</span>
+                      </div>
                     </div>
-                  </div>
-                </td>
-                <td>
-                  <BaseBadge :color="getPerspectiveRoleColor(p.role_lookup_value_id)">
-                    {{ getOptionLabel(perspectiveRoleOptions, p.role_lookup_value_id) }}
-                  </BaseBadge>
-                </td>
-                <td class="tabular-nums">{{ p.order }}</td>
-                <td class="tabular-nums">{{ p.min_weight_percent !== null ? `${p.min_weight_percent}%` : '—' }}</td>
-                <td class="tabular-nums">{{ p.max_weight_percent !== null ? `${p.max_weight_percent}%` : '—' }}</td>
-                <td class="tabular-nums">{{ p.default_weight_percent !== null ? `${p.default_weight_percent}%` : '—' }}</td>
-                <td>{{ p.description || '—' }}</td>
-                <td>
-                  <BaseBadge
-                      :clickable="isEditableDraft"
-                      :color="p.state === 1 ? 'success' : 'gray'"
-                      @click="isEditableDraft && openRecordState('Perspective', p)"
-                    >
-                    {{ p.state === 1 ? 'Active' : 'Inactive' }}
-                  </BaseBadge>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                  </td>
+                  <td>
+                    <BaseBadge :color="getPerspectiveRoleColor(p.role_lookup_value_id)">
+                      {{ getOptionLabel(perspectiveRoleOptions, p.role_lookup_value_id) }}
+                    </BaseBadge>
+                  </td>
+                  <td class="tabular-nums">{{ p.order }}</td>
+                  <td class="tabular-nums">{{ p.min_weight_percent !== null ? `${p.min_weight_percent}%` : '—' }}</td>
+                  <td class="tabular-nums">{{ p.max_weight_percent !== null ? `${p.max_weight_percent}%` : '—' }}</td>
+                  <td class="tabular-nums">{{ p.default_weight_percent !== null ? `${p.default_weight_percent}%` : '—' }}</td>
+                  <td>{{ p.description || '—' }}</td>
+                  <td>
+                    <BaseBadge
+                        :clickable="isEditableDraft"
+                        :color="p.state === 1 ? 'success' : 'gray'"
+                        @click="isEditableDraft && openRecordState('Perspective', p)"
+                      >
+                      {{ p.state === 1 ? 'Active' : 'Inactive' }}
+                    </BaseBadge>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -786,51 +793,53 @@ const getCounterpartySummary = (lvl: (typeof scorecardLevels.value)[number]) => 
             </div>
           </div>
 
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Tier</th>
-                <th>Subject</th>
-                <th>Cascades From</th>
-                <th>Period</th>
-                <th>Planning Mode</th>
-                <th>Agreement & Counterparty</th>
-                <th>Perspectives Locked</th>
-                <th>Self-Assessment</th>
-                <th>Min / Max Obj</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="scorecardLevels.length === 0">
-                <td colspan="9" class="empty-cell">No scorecard levels configured.</td>
-              </tr>
-              <tr v-for="lvl in scorecardLevels" :key="lvl.id">
-                <td class="td-lead">
-                  <div class="tier-indent" :style="{ paddingLeft: `${Math.max(0, lvl.order - 1) * 16}px` }">
-                    <CornerDownRight v-if="lvl.parent_id" :size="14" class="tier-branch-icon" />
-                    <div class="cell-identity">
-                      <span class="cell-primary">{{ lvl.name }}</span>
-                      <span class="cell-sub tabular-nums">{{ lvl.code }} · Order {{ lvl.order }}</span>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Tier</th>
+                  <th>Subject</th>
+                  <th>Cascades From</th>
+                  <th>Period</th>
+                  <th>Planning Mode</th>
+                  <th>Agreement & Counterparty</th>
+                  <th>Perspectives Locked</th>
+                  <th>Self-Assessment</th>
+                  <th>Min / Max Obj</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="scorecardLevels.length === 0">
+                  <td colspan="9" class="empty-cell">No scorecard levels configured.</td>
+                </tr>
+                <tr v-for="lvl in scorecardLevels" :key="lvl.id">
+                  <td class="td-lead">
+                    <div class="tier-indent" :style="{ paddingLeft: `${Math.max(0, lvl.order - 1) * 16}px` }">
+                      <CornerDownRight v-if="lvl.parent_id" :size="14" class="tier-branch-icon" />
+                      <div class="cell-identity">
+                        <span class="cell-primary">{{ lvl.name }}</span>
+                        <span class="cell-sub tabular-nums">{{ lvl.code }} · Order {{ lvl.order }}</span>
+                      </div>
                     </div>
-                  </div>
-                </td>
-                <td>
-                  <BaseBadge color="blue">
-                    {{ getOptionLabel(scorecardSubjectOptions, lvl.subject_lookup_value_id) }}
-                  </BaseBadge>
-                </td>
-                <td>{{ getParentLevelName(lvl.parent_id) }}</td>
-                <td>{{ getOptionLabel(periodTypeOptions, lvl.period_type_lookup_value_id) }}</td>
-                <td>{{ getOptionLabel(planningModeOptions, lvl.planning_mode_lookup_value_id) }}</td>
-                <td>{{ getCounterpartySummary(lvl) }}</td>
-                <td>{{ lvl.perspectives_locked ? 'Yes' : 'No' }}</td>
-                <td>{{ lvl.requires_self_assessment ? 'Yes' : 'No' }}</td>
-                <td class="tabular-nums">
-                  {{ lvl.min_objectives ?? '—' }} / {{ lvl.max_objectives ?? '—' }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                  </td>
+                  <td>
+                    <BaseBadge color="blue">
+                      {{ getOptionLabel(scorecardSubjectOptions, lvl.subject_lookup_value_id) }}
+                    </BaseBadge>
+                  </td>
+                  <td>{{ getParentLevelName(lvl.parent_id) }}</td>
+                  <td>{{ getOptionLabel(periodTypeOptions, lvl.period_type_lookup_value_id) }}</td>
+                  <td>{{ getOptionLabel(planningModeOptions, lvl.planning_mode_lookup_value_id) }}</td>
+                  <td>{{ getCounterpartySummary(lvl) }}</td>
+                  <td><FormToggle :model-value="Boolean(lvl.perspectives_locked)" size="sm" disabled :label="lvl.perspectives_locked ? 'Yes' : 'No'" /></td>
+                  <td><FormToggle :model-value="Boolean(lvl.requires_self_assessment)" size="sm" disabled :label="lvl.requires_self_assessment ? 'Yes' : 'No'" /></td>
+                  <td class="tabular-nums">
+                    {{ lvl.min_objectives ?? '—' }} / {{ lvl.max_objectives ?? '—' }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -845,46 +854,48 @@ const getCounterpartySummary = (lvl: (typeof scorecardLevels.value)[number]) => 
             </div>
           </div>
 
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Tier Name</th>
-                <th>Depth</th>
-                <th>Carries Measures</th>
-                <th>Measures on Parent</th>
-                <th>Cascaded As-Is</th>
-                <th>Requires Assignment</th>
-                <th>State</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="objectiveLevels.length === 0">
-                <td colspan="7" class="empty-cell">No objective levels configured.</td>
-              </tr>
-              <tr v-for="ol in objectiveLevels" :key="ol.id">
-                <td class="td-lead">
-                  <div class="cell-identity">
-                    <span class="cell-primary">{{ ol.name }}</span>
-                    <span class="cell-sub tabular-nums">{{ ol.code }}</span>
-                  </div>
-                </td>
-                <td class="tabular-nums">Depth {{ ol.depth }}</td>
-                <td>{{ ol.carries_measures ? 'Yes' : 'No' }}</td>
-                <td>{{ ol.measures_on_parent ? 'Yes' : 'No' }}</td>
-                <td>{{ ol.is_cascaded ? 'Yes' : 'No' }}</td>
-                <td>{{ ol.requires_assignment ? 'Yes' : 'No' }}</td>
-                <td>
-                  <BaseBadge
-                      :clickable="isEditableDraft"
-                      :color="ol.state === 1 ? 'success' : 'gray'"
-                      @click="isEditableDraft && openRecordState('Objective Level', ol)"
-                    >
-                    {{ ol.state === 1 ? 'Active' : 'Inactive' }}
-                  </BaseBadge>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Tier Name</th>
+                  <th>Depth</th>
+                  <th>Carries Measures</th>
+                  <th>Measures on Parent</th>
+                  <th>Cascaded As-Is</th>
+                  <th>Requires Assignment</th>
+                  <th>State</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="objectiveLevels.length === 0">
+                  <td colspan="7" class="empty-cell">No objective levels configured.</td>
+                </tr>
+                <tr v-for="ol in objectiveLevels" :key="ol.id">
+                  <td class="td-lead">
+                    <div class="cell-identity">
+                      <span class="cell-primary">{{ ol.name }}</span>
+                      <span class="cell-sub tabular-nums">{{ ol.code }}</span>
+                    </div>
+                  </td>
+                  <td class="tabular-nums">Depth {{ ol.depth }}</td>
+                  <td><FormToggle :model-value="Boolean(ol.carries_measures)" size="sm" disabled :label="ol.carries_measures ? 'Yes' : 'No'" /></td>
+                  <td><FormToggle :model-value="Boolean(ol.measures_on_parent)" size="sm" disabled :label="ol.measures_on_parent ? 'Yes' : 'No'" /></td>
+                  <td><FormToggle :model-value="Boolean(ol.is_cascaded)" size="sm" disabled :label="ol.is_cascaded ? 'Yes' : 'No'" /></td>
+                  <td><FormToggle :model-value="Boolean(ol.requires_assignment)" size="sm" disabled :label="ol.requires_assignment ? 'Yes' : 'No'" /></td>
+                  <td>
+                    <BaseBadge
+                        :clickable="isEditableDraft"
+                        :color="ol.state === 1 ? 'success' : 'gray'"
+                        @click="isEditableDraft && openRecordState('Objective Level', ol)"
+                      >
+                      {{ ol.state === 1 ? 'Active' : 'Inactive' }}
+                    </BaseBadge>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -904,41 +915,43 @@ const getCounterpartySummary = (lvl: (typeof scorecardLevels.value)[number]) => 
             </div>
           </div>
 
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Check</th>
-                <th>Severity</th>
-                <th>Result</th>
-                <th>Detail</th>
-                <th>Last Checked</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="readinessItems.length === 0">
-                <td colspan="5" class="empty-cell">No readiness items generated for this framework.</td>
-              </tr>
-              <tr v-for="item in readinessItems" :key="item.id">
-                <td class="td-lead">{{ getOptionLabel(readinessCheckOptions, item.check_lookup_value_id) }}</td>
-                <td>
-                  <BaseBadge :color="item.is_blocking ? 'error' : 'warning'">
-                    {{ item.is_blocking ? 'Blocking' : 'Warning' }}
-                  </BaseBadge>
-                </td>
-                <td>
-                  <BaseBadge
-                    :color="item.is_satisfied ? 'success' : item.waived_at ? 'purple' : 'error'"
-                  >
-                    {{ item.is_satisfied ? 'Satisfied' : item.waived_at ? 'Waived' : 'Unsatisfied' }}
-                  </BaseBadge>
-                </td>
-                <td>{{ item.waiver_reason || item.detail || '—' }}</td>
-                <td class="tabular-nums">
-                  {{ item.last_checked_at ? formatDisplayDate(item.last_checked_at) : 'Never' }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Check</th>
+                  <th>Severity</th>
+                  <th>Result</th>
+                  <th>Detail</th>
+                  <th>Last Checked</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="readinessItems.length === 0">
+                  <td colspan="5" class="empty-cell">No readiness items generated for this framework.</td>
+                </tr>
+                <tr v-for="item in readinessItems" :key="item.id">
+                  <td class="td-lead">{{ getOptionLabel(readinessCheckOptions, item.check_lookup_value_id) }}</td>
+                  <td>
+                    <BaseBadge :color="item.is_blocking ? 'error' : 'warning'">
+                      {{ item.is_blocking ? 'Blocking' : 'Warning' }}
+                    </BaseBadge>
+                  </td>
+                  <td>
+                    <BaseBadge
+                      :color="item.is_satisfied ? 'success' : item.waived_at ? 'purple' : 'error'"
+                    >
+                      {{ item.is_satisfied ? 'Satisfied' : item.waived_at ? 'Waived' : 'Unsatisfied' }}
+                    </BaseBadge>
+                  </td>
+                  <td>{{ item.waiver_reason || item.detail || '—' }}</td>
+                  <td class="tabular-nums">
+                    {{ item.last_checked_at ? formatDisplayDate(item.last_checked_at) : 'Never' }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <div class="detail-card table-card">
@@ -948,29 +961,31 @@ const getCounterpartySummary = (lvl: (typeof scorecardLevels.value)[number]) => 
               Manage Criteria
             </BaseButton>
           </div>
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Criterion</th>
-                <th>Weight</th>
-                <th>Max Points</th>
-                <th>Scope</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="c in linkedCriteria" :key="c.id">
-                <td class="td-lead">
-                  <div class="cell-identity">
-                    <span class="cell-primary">{{ c.name }}</span>
-                    <span class="cell-sub tabular-nums">{{ c.code }}</span>
-                  </div>
-                </td>
-                <td class="tabular-nums">{{ c.weight_percent }}%</td>
-                <td class="tabular-nums">{{ c.max_points }}</td>
-                <td>{{ c.performance_framework_id ? framework.code : 'Any Framework' }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Criterion</th>
+                  <th>Weight</th>
+                  <th>Max Points</th>
+                  <th>Scope</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="c in linkedCriteria" :key="c.id">
+                  <td class="td-lead">
+                    <div class="cell-identity">
+                      <span class="cell-primary">{{ c.name }}</span>
+                      <span class="cell-sub tabular-nums">{{ c.code }}</span>
+                    </div>
+                  </td>
+                  <td class="tabular-nums">{{ c.weight_percent }}%</td>
+                  <td class="tabular-nums">{{ c.max_points }}</td>
+                  <td>{{ c.performance_framework_id ? framework.code : 'Any Framework' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <div class="detail-card table-card">
@@ -980,33 +995,35 @@ const getCounterpartySummary = (lvl: (typeof scorecardLevels.value)[number]) => 
               Manage Retention
             </BaseButton>
           </div>
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Record Class</th>
-                <th>Retention</th>
-                <th>Disposal</th>
-                <th>Policy Summary</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="r in linkedRetentionRules" :key="r.id">
-                <td class="td-lead">
-                  <div class="cell-identity">
-                    <span class="cell-primary">{{ r.name }}</span>
-                    <span class="cell-sub tabular-nums">{{ r.record_class }}</span>
-                  </div>
-                </td>
-                <td class="tabular-nums">{{ r.retention_years }} years</td>
-                <td>
-                  <BaseBadge :color="getDisposalColor(r.disposal_action_lookup_value_id)">
-                    {{ r.disposal_action_lookup_value_id }}
-                  </BaseBadge>
-                </td>
-                <td>{{ formatRetentionPolicySentence(r) }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Record Class</th>
+                  <th>Retention</th>
+                  <th>Disposal</th>
+                  <th>Policy Summary</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="r in linkedRetentionRules" :key="r.id">
+                  <td class="td-lead">
+                    <div class="cell-identity">
+                      <span class="cell-primary">{{ r.name }}</span>
+                      <span class="cell-sub tabular-nums">{{ r.record_class }}</span>
+                    </div>
+                  </td>
+                  <td class="tabular-nums">{{ r.retention_years }} years</td>
+                  <td>
+                    <BaseBadge :color="getDisposalColor(r.disposal_action_lookup_value_id)">
+                      {{ r.disposal_action_lookup_value_id }}
+                    </BaseBadge>
+                  </td>
+                  <td>{{ formatRetentionPolicySentence(r) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </template>

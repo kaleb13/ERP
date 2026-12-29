@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
@@ -362,7 +363,7 @@ const filteredActivityEntries = computed(() => {
         <div class="kv-item">
           <span class="kv-label">Evaluation Window</span>
           <span class="kv-value">
-            {{ isEvaluationWindow(period) ? 'Yes' : 'No' }}
+            <FormToggle :model-value="Boolean(isEvaluationWindow(period))" size="sm" disabled :label="isEvaluationWindow(period) ? 'Yes' : 'No'" />
           </span>
         </div>
         <div class="kv-item">
@@ -419,55 +420,57 @@ const filteredActivityEntries = computed(() => {
         </span>
       </div>
 
-      <table class="erp-table">
-        <thead>
-          <tr>
-            <th class="th-lead">Sub-Period</th>
-            <th>Type</th>
-            <th>Window</th>
-            <th>Evaluation Due</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-if="childPeriods.length === 0">
-            <td colspan="5" class="empty-table-cell">
-              No child half-year or quarterly sub-periods are linked under this period.
-            </td>
-          </tr>
-          <tr
-            v-for="child in childPeriods"
-            :key="child.id"
-            class="clickable-row"
-            @click="router.push(`/pms/periods/${child.id}`)"
-          >
-            <td class="td-lead">
-              <div class="cell-stack">
-                <span class="cell-primary">{{ child.name }}</span>
-                <span class="cell-sub tabular-nums">{{ child.code }}</span>
-              </div>
-            </td>
-            <td class="cell-nowrap">
-              <span class="cell-muted">{{ getPeriodTypeLabel(child.period_type) }}</span>
-            </td>
-            <td class="cell-nowrap">
-              <span class="cell-muted">
-                {{ formatDisplayDateRange(child.period_start, child.period_end) }}
-              </span>
-            </td>
-            <td class="cell-nowrap">
-              <span class="cell-muted">
-                {{ child.evaluation_due_date ? formatDisplayDate(child.evaluation_due_date) : '—' }}
-              </span>
-            </td>
-            <td class="cell-nowrap">
-              <BaseBadge :color="getPeriodStateBadgeColor(child.period_state)" size="sm">
-                {{ getPeriodStateLabel(child.period_state) }}
-              </BaseBadge>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-scroll-x">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th class="th-lead">Sub-Period</th>
+              <th>Type</th>
+              <th>Window</th>
+              <th>Evaluation Due</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="childPeriods.length === 0">
+              <td colspan="5" class="empty-table-cell">
+                No child half-year or quarterly sub-periods are linked under this period.
+              </td>
+            </tr>
+            <tr
+              v-for="child in childPeriods"
+              :key="child.id"
+              class="clickable-row"
+              @click="router.push(`/pms/periods/${child.id}`)"
+            >
+              <td class="td-lead">
+                <div class="cell-stack">
+                  <span class="cell-primary">{{ child.name }}</span>
+                  <span class="cell-sub tabular-nums">{{ child.code }}</span>
+                </div>
+              </td>
+              <td class="cell-nowrap">
+                <span class="cell-muted">{{ getPeriodTypeLabel(child.period_type) }}</span>
+              </td>
+              <td class="cell-nowrap">
+                <span class="cell-muted">
+                  {{ formatDisplayDateRange(child.period_start, child.period_end) }}
+                </span>
+              </td>
+              <td class="cell-nowrap">
+                <span class="cell-muted">
+                  {{ child.evaluation_due_date ? formatDisplayDate(child.evaluation_due_date) : '—' }}
+                </span>
+              </td>
+              <td class="cell-nowrap">
+                <BaseBadge :color="getPeriodStateBadgeColor(child.period_state)" size="sm">
+                  {{ getPeriodStateLabel(child.period_state) }}
+                </BaseBadge>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <!-- CARD 3: Collapsed-by-Default Framework Rules -->

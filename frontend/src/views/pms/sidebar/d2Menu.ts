@@ -15,7 +15,7 @@ export const pmsD2Menu: PmsSidebarItem[] = [
 
   { isHeader: true, label: 'Execution' },
   { to: '/pms/action-plans', label: 'Action Plans', icon: 'ClipboardList' },
-  { to: '/pms/measure-actuals', label: 'Measure Actuals', icon: 'Activity' },
+  { to: '/pms/measure-actuals', label: 'Measure Results', icon: 'Activity' },
   { to: '/pms/progress-reports', label: 'Progress Reports', icon: 'BarChart3' },
 
   { isHeader: true, label: 'Monitoring' },

@@ -197,52 +197,54 @@ const handleConfirmImport = () => {
       </div>
 
       <div v-else class="needs-table-shell">
-        <table class="needs-table">
-          <thead>
-            <tr>
-              <th class="th-check">
-                <FormCheckbox size="sm"
-                  :modelValue="isAllSelected"
-                  @update:modelValue="toggleSelectAll"
-                />
-              </th>
-              <th>Item</th>
-              <th>Department</th>
-              <th class="th-right">Approved Qty</th>
-              <th class="th-right">Est. Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="item in filteredCandidates"
-              :key="item.line.id"
-              :class="{ 'is-selected': selectedIds.includes(item.line.id) }"
-              @click="toggleRow(item.line.id, !selectedIds.includes(item.line.id))"
-            >
-              <td class="td-check" @click.stop>
-                <FormCheckbox size="sm"
-                  :modelValue="selectedIds.includes(item.line.id)"
-                  @update:modelValue="(val) => toggleRow(item.line.id, val)"
-                />
-              </td>
-              <td>
-                <div class="item-primary">{{ item.line.description }}</div>
-                <div class="item-sub">
-                  {{ item.pr.requisition_number }} · Line {{ item.line.line_number }} · {{ item.categoryLabel }}
-                </div>
-              </td>
-              <td>
-                <BaseBadge color="blue" size="sm">{{ item.departmentLabel }}</BaseBadge>
-              </td>
-              <td class="td-right">
-                <span class="num-val">{{ item.approvedQty.toLocaleString('en-US') }} {{ item.line.measurement_id || '' }}</span>
-              </td>
-              <td class="td-right">
-                <span class="num-total"><MoneyValue :value="formatCurrencyETB(item.estimatedTotal, item.pr.currency_id || currencyId)" /></span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="needs-table">
+            <thead>
+              <tr>
+                <th class="th-check">
+                  <FormCheckbox size="sm"
+                    :modelValue="isAllSelected"
+                    @update:modelValue="toggleSelectAll"
+                  />
+                </th>
+                <th>Item</th>
+                <th>Department</th>
+                <th class="th-right">Approved Qty</th>
+                <th class="th-right">Est. Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="item in filteredCandidates"
+                :key="item.line.id"
+                :class="{ 'is-selected': selectedIds.includes(item.line.id) }"
+                @click="toggleRow(item.line.id, !selectedIds.includes(item.line.id))"
+              >
+                <td class="td-check" @click.stop>
+                  <FormCheckbox size="sm"
+                    :modelValue="selectedIds.includes(item.line.id)"
+                    @update:modelValue="(val) => toggleRow(item.line.id, val)"
+                  />
+                </td>
+                <td>
+                  <div class="item-primary">{{ item.line.description }}</div>
+                  <div class="item-sub">
+                    {{ item.pr.requisition_number }} · Line {{ item.line.line_number }} · {{ item.categoryLabel }}
+                  </div>
+                </td>
+                <td>
+                  <BaseBadge color="blue" size="sm">{{ item.departmentLabel }}</BaseBadge>
+                </td>
+                <td class="td-right">
+                  <span class="num-val">{{ item.approvedQty.toLocaleString('en-US') }} {{ item.line.measurement_id || '' }}</span>
+                </td>
+                <td class="td-right">
+                  <span class="num-total"><MoneyValue :value="formatCurrencyETB(item.estimatedTotal, item.pr.currency_id || currencyId)" /></span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 

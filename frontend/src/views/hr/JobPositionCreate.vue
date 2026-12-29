@@ -11,6 +11,7 @@ import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseT
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
@@ -704,110 +705,112 @@ onMounted(() => {
         <div v-show="isRequirementsOpen" class="accordion-body-content mt-3">
           <!-- Dynamic Child Sub-Table -->
           <div class="child-table-wrapper" data-problem="requirements">
-            <table class="child-table">
-              <thead>
-                <tr class="child-table-header">
-                  <th class="child-th child-th-check">
-                    <FormCheckbox size="sm" :model-value="isAllReqsSelected" @update:model-value="toggleSelectAllReqs" aria-label="Select row" />
-                  </th>
-                  <th class="child-th child-th-no">No.</th>
-                  <th class="child-th" style="width: 170px;">Requirement Type</th>
-                  <th class="child-th">Description / Specification</th>
-                  <th class="child-th" style="width: 120px;">Min Threshold</th>
-                  <th class="child-th text-center" style="width: 110px;">Mandatory</th>
-                  <th class="child-th" style="width: 110px;">Weight (%)</th>
-                  <th class="child-th child-th-col-icon">
-                    <IconColumnSolid :size="13" class="col-icon-solid" />
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr 
-                  v-for="(row, idx) in requirementsList" 
-                  :key="row.id" 
-                  :data-row-index="idx"
-                  class="child-table-row"
-                  :class="{ 'child-row-selected': selectedReqIds.includes(row.id) }"
-                >
-                  <td class="child-td child-td-check">
-                    <FormCheckbox size="sm" :model-value="selectedReqIds.includes(row.id)" @update:model-value="toggleReqSelection(row.id)" aria-label="Select row" />
-                  </td>
-                  <td class="child-td child-td-no">{{ idx + 1 }}</td>
+            <div class="table-scroll-x">
+              <table class="child-table">
+                <thead>
+                  <tr class="child-table-header">
+                    <th class="child-th child-th-check">
+                      <FormCheckbox size="sm" :model-value="isAllReqsSelected" @update:model-value="toggleSelectAllReqs" aria-label="Select row" />
+                    </th>
+                    <th class="child-th child-th-no">No.</th>
+                    <th class="child-th" style="width: 170px;">Requirement Type</th>
+                    <th class="child-th">Description / Specification</th>
+                    <th class="child-th" style="width: 120px;">Min Threshold</th>
+                    <th class="child-th text-center" style="width: 110px;">Mandatory</th>
+                    <th class="child-th" style="width: 110px;">Weight (%)</th>
+                    <th class="child-th child-th-col-icon">
+                      <IconColumnSolid :size="13" class="col-icon-solid" />
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr 
+                    v-for="(row, idx) in requirementsList" 
+                    :key="row.id" 
+                    :data-row-index="idx"
+                    class="child-table-row"
+                    :class="{ 'child-row-selected': selectedReqIds.includes(row.id) }"
+                  >
+                    <td class="child-td child-td-check">
+                      <FormCheckbox size="sm" :model-value="selectedReqIds.includes(row.id)" @update:model-value="toggleReqSelection(row.id)" aria-label="Select row" />
+                    </td>
+                    <td class="child-td child-td-no">{{ idx + 1 }}</td>
 
-                  <!-- Requirement Type (all 9 options from Schema line 1181) -->
-                  <td class="child-td" :data-cell-row="idx" data-cell-key="requirement_type">
-                    <FormSelect
-                      v-model="row.requirement_type"
-                      :options="requirementTypeOptions.map(opt => ({ value: opt.value, label: opt.label.split(' (')[0] }))"
-                      variant="cell"
-                      placeholder="Select Type"
-                      @update:model-value="() => onReqTypeChange(row)"
-                    />
-                  </td>
+                    <!-- Requirement Type (all 9 options from Schema line 1181) -->
+                    <td class="child-td" :data-cell-row="idx" data-cell-key="requirement_type">
+                      <FormSelect
+                        v-model="row.requirement_type"
+                        :options="requirementTypeOptions.map(opt => ({ value: opt.value, label: opt.label.split(' (')[0] }))"
+                        variant="cell"
+                        placeholder="Select Type"
+                        @update:model-value="() => onReqTypeChange(row)"
+                      />
+                    </td>
 
-                  <!-- Description / Specification -->
-                  <td class="child-td" :data-cell-row="idx" data-cell-key="description">
-                    <input 
-                      type="text" 
-                      v-model="row.description" 
-                      class="child-inline-input"
-                    />
-                  </td>
+                    <!-- Description / Specification -->
+                    <td class="child-td" :data-cell-row="idx" data-cell-key="description">
+                      <input 
+                        type="text" 
+                        v-model="row.description" 
+                        class="child-inline-input"
+                      />
+                    </td>
 
-                  <!-- Min Threshold -->
-                  <td class="child-td">
-                    <input 
-                      type="number" 
-                      v-model="row.min_value" 
-                      class="child-inline-input"
-                    />
-                  </td>
+                    <!-- Min Threshold -->
+                    <td class="child-td">
+                      <input 
+                        type="number" 
+                        v-model="row.min_value" 
+                        class="child-inline-input"
+                      />
+                    </td>
 
-                  <!-- Mandatory Checkbox -->
-                  <td class="child-td text-center">
-                    <FormCheckbox size="sm" v-model="row.is_mandatory" aria-label="Toggle option" />
-                  </td>
+                    <!-- Mandatory Checkbox -->
+                    <td class="child-td text-center">
+                      <FormToggle size="sm" v-model="row.is_mandatory" aria-label="Toggle option" />
+                    </td>
 
-                  <!-- Scoring Weight -->
-                  <td class="child-td">
-                    <input 
-                      type="number" 
-                      v-model.number="row.weight" 
-                      class="child-inline-input"
-                    />
-                  </td>
+                    <!-- Scoring Weight -->
+                    <td class="child-td">
+                      <input 
+                        type="number" 
+                        v-model.number="row.weight" 
+                        class="child-inline-input"
+                      />
+                    </td>
 
-                  <!-- Action Buttons -->
-                  <td class="child-td child-td-actions">
-                    <div class="row-actions-group">
-                      <button 
-                        type="button" 
-                        class="btn-row-expand" 
-                        title="Expand Details" 
-                        @click="openReqModal(row)"
-                      >
-                        <Maximize2 :size="13" />
-                      </button>
-                      <button 
-                        type="button" 
-                        class="btn-row-remove" 
-                        title="Remove" 
-                        @click="removeReqRow(row.id)"
-                      >
-                        <Trash2 :size="13" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+                    <!-- Action Buttons -->
+                    <td class="child-td child-td-actions">
+                      <div class="row-actions-group">
+                        <button 
+                          type="button" 
+                          class="btn-row-expand" 
+                          title="Expand Details" 
+                          @click="openReqModal(row)"
+                        >
+                          <Maximize2 :size="13" />
+                        </button>
+                        <button 
+                          type="button" 
+                          class="btn-row-remove" 
+                          title="Remove" 
+                          @click="removeReqRow(row.id)"
+                        >
+                          <Trash2 :size="13" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
 
-                <!-- Empty State -->
-                <tr v-if="requirementsList.length === 0">
-                  <td colspan="8" class="child-td-empty">
-                    <span>No Row</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                  <!-- Empty State -->
+                  <tr v-if="requirementsList.length === 0">
+                    <td colspan="8" class="child-td-empty">
+                      <span>No Row</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <!-- Bottom Action: + Add Row -->

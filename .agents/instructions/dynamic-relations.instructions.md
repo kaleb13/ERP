@@ -45,7 +45,7 @@ Reference URLs:
      - *Text / Lead Text*: Edge-to-edge text cell with optional supporting subtitle (`.cell-supporting-text` in `#737373`).
      - *Number Input*: Strictly **left-aligned** edge-to-edge cell input (`text-align: left`, tabular numbers) matching text inputs and `<FormInput type="number" />`, with custom QMT `ChevronUp` / `ChevronDown` steppers and live `min`/`max` range feedback. **NEVER** set `align: 'right'` on editable number columns in `<DynamicSubTable />`.
      - *Select Dropdown (`<FormSelect variant="cell" :teleport="true" />`)*: Mandatory use of the authoritative product `<FormSelect>` component with edge-to-edge cell variant, body teleportation to prevent table overflow clipping, search filtering, option grouping, and right-aligned checkmarks (`<Check :size="16" />`). Never render raw `<select>` elements.
-     - *Checkbox Cell (`<FormCheckbox />`)*: Product checkbox centered in the cell for boolean attributes.
+     - *Boolean Cell (`<FormToggle />`)*: Toggle labelled `Yes` / `No`. Checkboxes are only for row selection.
      - *Date Cell*: Edge-to-edge date input (`.cell-grid-date`).
      - *Pill Switch*: Clean Yes / No pill switch (`.qmt-switch`, QMT `3345:71204`).
      - *Status Badge*: Fully rounded pill badge (`.cell-badge-pill`).

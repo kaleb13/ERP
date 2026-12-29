@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { reactive, ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { MoreVertical, FileText } from 'lucide-vue-next';
+import {
+  MoreVertical,
+  Save
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
@@ -265,7 +268,7 @@ const handleSubmit = () => {
           <Transition name="dropdown-fade">
             <div v-if="showMoreDropdown" class="header-more-dropdown">
               <button type="button" class="more-menu-item" @click="handleSaveDraft">
-                <FileText :size="14" class="menu-item-icon" />
+                <Save :size="14" class="menu-item-icon" />
                 <span>Save as Draft</span>
               </button>
             </div>

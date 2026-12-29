@@ -73,6 +73,8 @@ const props = withDefaults(
     size?: MetricCardSize;
     state?: MetricCardState;
     clickable?: boolean;
+    /** For a card that filters the table below it: true while its rows are shown. */
+    selected?: boolean;
     label?: string;
     value?: string | number;
     leadingIcon?: boolean;
@@ -121,6 +123,7 @@ const props = withDefaults(
     size: 'Small',
     state: 'Default',
     clickable: false,
+    selected: undefined,
     label: 'Monthly revenue',
     value: 'ETB 850K',
     leadingIcon: false,
@@ -472,10 +475,11 @@ function handleCardKeydown(event: KeyboardEvent) {
       'metric-card',
       `metric-card--${normalizedSize}`,
       `metric-card--state-${normalizedState}`,
-      { 'metric-card--interactive': isInteractive }
+      { 'metric-card--interactive': isInteractive, 'metric-card--selected': selected }
     ]"
     :tabindex="isInteractive ? 0 : undefined"
     :role="isInteractive ? 'button' : undefined"
+    :aria-pressed="isInteractive ? selected : undefined"
     @keydown="handleCardKeydown"
   >
     <div class="metric-card-body">
@@ -730,6 +734,12 @@ function handleCardKeydown(event: KeyboardEvent) {
 .metric-card--interactive:hover {
   border-color: var(--qmt-metric-card-border-hover, #d4d4d4);
   box-shadow: var(--qmt-metric-card-shadow-hover);
+}
+
+.metric-card--selected,
+.metric-card--interactive.metric-card--selected:hover {
+  border-color: var(--alias-color-border-brand, #0b529c);
+  background: var(--alias-color-background-brand-subtle, #f1f7fe);
 }
 
 .metric-card--state-focused,

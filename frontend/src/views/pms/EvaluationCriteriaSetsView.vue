@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
+import { isPickableReferenceRecord } from './ratingScaleData';
 import { useRouter } from 'vue-router';
 import {
   Plus,
@@ -67,10 +68,14 @@ import {
   getCriteriaSetLockInfo,
   getCriteriaSetReferenceSummary
 } from './pmsReferenceGuards';
+import {
+  recordPmsActivityChange,
+  removePmsRecordActivityLogs
+} from './pmsActivityLogData';
 
 const router = useRouter();
 const { toast } = useToast();
-const { confirmDelete } = useConfirmDelete();
+const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 const { openStateModal, openStatusModal } = useStatusTransitionModal();
 
 const searchQuery = ref('');
@@ -93,7 +98,7 @@ function stripRichHtml(html: string | null | undefined): string {
 
 const columns = ref<ColumnDef[]>([
   { key: 'set', label: 'Criteria Set Name', visible: true, sortable: true, hideable: false },
-  { key: 'use', label: 'Use', visible: true, sortable: true },
+  { key: 'use', label: 'Purpose', visible: true, sortable: true },
   { key: 'scale', label: 'Scale', visible: true, sortable: true },
   { key: 'framework', label: 'Framework', visible: true, sortable: true },
   { key: 'criteria', label: 'Criteria', visible: true, sortable: true },
@@ -106,7 +111,7 @@ const columns = ref<ColumnDef[]>([
 
 const sortOptions: SortOption[] = [
   { key: 'name', label: 'Criteria Set Name' },
-  { key: 'use', label: 'Use' },
+  { key: 'use', label: 'Purpose' },
   { key: 'scale', label: 'Scale' },
   { key: 'framework', label: 'Framework' },
   { key: 'criteria', label: 'Criteria' },
@@ -129,9 +134,12 @@ const frameworkSelectOptions = computed(() =>
     .map((f) => ({ value: String(f.id), label: `${f.name} (v${f.version})` }))
 );
 
+/** Quick Create: unlocked frameworks the chosen entity may use (platform seeds + its own lineage). */
 const editableFrameworkSelectOptions = computed(() =>
   performanceFrameworksStore.value
-    .filter((f) => f.state === 'active' && !isFrameworkVersionLocked(f))
+    .filter(
+      (f) => !isFrameworkVersionLocked(f) && isPickableReferenceRecord(f, quickForm.entity_id || null)
+    )
     .map((f) => ({ value: String(f.id), label: `${f.name} (v${f.version})` }))
 );
 
@@ -355,8 +363,25 @@ const quickForm = reactive({
 });
 const quickErrors = reactive<Record<string, string>>({});
 
+// A framework owned by another entity is dropped when the entity changes.
+watch(
+  () => quickForm.entity_id,
+  () => {
+    if (
+      quickForm.performance_framework_id &&
+      !editableFrameworkSelectOptions.value.some((o) => o.value === String(quickForm.performance_framework_id))
+    ) {
+      quickForm.performance_framework_id = '';
+    }
+  }
+);
+
+const quickEntityId = computed<number | null>(() =>
+  quickForm.entity_id ? Number(quickForm.entity_id) : null
+);
+
 const quickScaleOptions = computed(() =>
-  getCompatibleScaleOptionsForCriteriaUse(quickForm.use_lookup_value_id)
+  getCompatibleScaleOptionsForCriteriaUse(quickForm.use_lookup_value_id, null, quickEntityId.value)
 );
 
 const quickPassScoreBounds = computed(() =>
@@ -364,10 +389,10 @@ const quickPassScoreBounds = computed(() =>
 );
 
 watch(
-  () => quickForm.use_lookup_value_id,
-  (nextUse) => {
+  () => [quickForm.use_lookup_value_id, quickForm.entity_id] as const,
+  ([nextUse]) => {
     if (!quickForm.rating_scale_id) return;
-    const allowed = getCompatibleScaleOptionsForCriteriaUse(nextUse);
+    const allowed = getCompatibleScaleOptionsForCriteriaUse(nextUse, null, quickEntityId.value);
     if (!allowed.some((o) => o.value === quickForm.rating_scale_id)) {
       quickForm.rating_scale_id = '';
     }
@@ -402,7 +427,7 @@ function handleQuickCreateSave() {
   ) {
     quickErrors.name = 'A criteria set with this name already exists.';
   }
-  if (!quickForm.use_lookup_value_id) quickErrors.use = 'Use is required.';
+  if (!quickForm.use_lookup_value_id) quickErrors.use = 'Purpose is required.';
   if (!quickForm.rating_scale_id) quickErrors.scale = 'Rating scale is required.';
 
   const maxPass = quickPassScoreBounds.value.maxScore;
@@ -566,6 +591,12 @@ function handleSaveCriterion() {
   }
 
   addCriterionTargetSet.value = null;
+  recordPmsActivityChange({
+    entityKind: 'criteria_set',
+    recordId: target.id,
+    category: 'line',
+    action: `added criterion "${cleanName} (${roundedWeight.toFixed(2)}%)"`
+  });
   toast.success(`Criterion added to "${target.name}".`);
 }
 
@@ -575,7 +606,16 @@ function handleOpenStateTransition(row: EvaluationCriteriaSetRecord) {
     entityName: row.name,
     current: row.state,
     onApply: (nextState, reason) => {
+      const prev = row.state;
       row.state = nextState;
+      if (prev !== nextState) {
+        recordPmsActivityChange({
+          entityKind: 'criteria_set',
+          recordId: row.id,
+          category: 'status',
+          action: `changed state to ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}`
+        });
+      }
       toast.success(
         `"${row.name}" is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
       );
@@ -592,7 +632,17 @@ function handleOpenStatusTransition(row: EvaluationCriteriaSetRecord) {
     currentColor: getShareStatusBadgeColor(row.status_lookup_value_id),
     options: shareStatusTransitionOptions,
     onApply: (nextStatus, reason) => {
+      const prevLabel = getShareStatusLabel(row.status_lookup_value_id);
+      const prev = row.status_lookup_value_id;
       row.status_lookup_value_id = nextStatus as LookupValueStatus;
+      if (prev !== row.status_lookup_value_id) {
+        recordPmsActivityChange({
+          entityKind: 'criteria_set',
+          recordId: row.id,
+          category: 'status',
+          action: `changed sharing status from ${prevLabel} to ${getShareStatusLabel(row.status_lookup_value_id)}${reason ? ` (${reason})` : ''}`
+        });
+      }
       toast.success(
         `Sharing status for "${row.name}" updated to ${getShareStatusLabel(row.status_lookup_value_id)}${reason ? ` (${reason})` : ''}.`
       );
@@ -600,8 +650,26 @@ function handleOpenStatusTransition(row: EvaluationCriteriaSetRecord) {
   });
 }
 
-function handleToggleState(row: EvaluationCriteriaSetRecord) {
-  handleOpenStateTransition(row);
+async function handleToggleState(row: EvaluationCriteriaSetRecord) {
+  const ok =
+    row.state === 'active'
+      ? await confirmDeactivate({
+          entityType: 'Evaluation Criteria Set',
+          entityName: row.name
+        })
+      : await confirmActivate({
+          entityType: 'Evaluation Criteria Set',
+          entityName: row.name
+        });
+  if (!ok) return;
+  row.state = row.state === 'active' ? 'inactive' : 'active';
+  recordPmsActivityChange({
+    entityKind: 'criteria_set',
+    recordId: row.id,
+    category: 'status',
+    action: `changed state to ${row.state === 'active' ? 'Active' : 'Inactive'}`
+  });
+  toast.info(`"${row.name}" marked ${row.state === 'active' ? 'Active' : 'Inactive'}.`);
 }
 
 async function handleDelete(row: EvaluationCriteriaSetRecord) {
@@ -626,6 +694,7 @@ async function handleDelete(row: EvaluationCriteriaSetRecord) {
   evaluationCriteriaStore.value = evaluationCriteriaStore.value.filter(
     (c) => c.evaluation_criteria_set_id !== row.id
   );
+  removePmsRecordActivityLogs('criteria_set', [row.id]);
   selectedRowIds.value = selectedRowIds.value.filter((id) => id !== row.id);
   toast.success(`Deleted ${row.name}.`);
 }
@@ -639,7 +708,7 @@ async function handleBulkDelete() {
       !getCriteriaSetReferenceSummary(s.id)
   );
   if (deletable.length === 0) {
-    toast.error('Selected criteria sets are locked or referenced by evaluation schemes.');
+    toast.error('Selected criteria sets are locked or still referenced by other records.');
     return;
   }
   const count = deletable.length;
@@ -655,6 +724,7 @@ async function handleBulkDelete() {
   evaluationCriteriaStore.value = evaluationCriteriaStore.value.filter(
     (c) => !ids.has(c.evaluation_criteria_set_id)
   );
+  removePmsRecordActivityLogs('criteria_set', ids);
   selectedRowIds.value = [];
   toast.success(`Deleted ${count} criteria set${count === 1 ? '' : 's'}.`);
 }
@@ -685,7 +755,7 @@ function getRowActionItems(row: EvaluationCriteriaSetRecord): DropdownMenuItem[]
       label: 'Delete',
       icon: Trash2,
       destructive: true,
-      disabled: locked || referenced,
+      // Always clickable: on a locked or referenced record the handler says why it cannot be deleted.
       onClick: () => handleDelete(row)
     }
   ];
@@ -716,7 +786,7 @@ function getRowActionItems(row: EvaluationCriteriaSetRecord): DropdownMenuItem[]
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="md" @click="openCreate">
+        <AppButton variant="primary" size="sm" @click="openCreate">
           <template #icon-left><Plus :size="15" /></template>
           Create Criteria Set
         </AppButton>
@@ -726,9 +796,9 @@ function getRowActionItems(row: EvaluationCriteriaSetRecord): DropdownMenuItem[]
         <div class="filter-panel-grid">
           <FormSelect
             v-model="useFilter"
-            label="Use"
-            placeholder="Select Use"
-            :options="[{ value: '', label: 'All Uses' }, ...evaluationCriteriaUseOptions]"
+            label="Purpose"
+            placeholder="Select Purpose"
+            :options="[{ value: '', label: 'All Purposes' }, ...evaluationCriteriaUseOptions]"
             :clearable="true"
             :teleport="true"
             @update:model-value="currentPage = 1"
@@ -771,7 +841,7 @@ function getRowActionItems(row: EvaluationCriteriaSetRecord): DropdownMenuItem[]
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="secondary-gray" size="md" @click="resetFilters">
+          <AppButton variant="secondary-gray" size="sm" @click="resetFilters">
             Reset Filters
           </AppButton>
         </div>
@@ -780,17 +850,12 @@ function getRowActionItems(row: EvaluationCriteriaSetRecord): DropdownMenuItem[]
       <table class="erp-table">
         <thead>
           <tr>
+            <th class="th-checkbox">
+              <FormCheckbox :modelValue="isAllSelected" :indeterminate="isPartiallySelected" size="sm" aria-label="Select all criteria sets on page" @update:modelValue="(v) => toggleSelectAll(Boolean(v))" />
+            </th>
+            <th class="th-row-num">#</th>
             <th v-if="isColVisible('set')" class="th-lead">
               <div class="lead-cell-wrap">
-                <span class="lead-check-wrap" @click.stop>
-                  <FormCheckbox
-                    :modelValue="isAllSelected"
-                    :indeterminate="isPartiallySelected"
-                    size="sm"
-                    aria-label="Select all criteria sets on page"
-                    @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
-                  />
-                </span>
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
                   <span>Criteria Set Name</span>
                   <ArrowUp
@@ -808,7 +873,7 @@ function getRowActionItems(row: EvaluationCriteriaSetRecord): DropdownMenuItem[]
             </th>
             <th v-if="isColVisible('use')">
               <button type="button" class="th-sort-btn" @click="toggleColumnSort('use')">
-                <span>Use</span>
+                <span>Purpose</span>
                 <ArrowUp
                   v-if="sortKey === 'use' && sortOrder === 'asc'"
                   :size="16"
@@ -903,27 +968,23 @@ function getRowActionItems(row: EvaluationCriteriaSetRecord): DropdownMenuItem[]
         </thead>
         <tbody>
           <tr v-if="paginatedRows.length === 0">
-            <td :colspan="visibleColCount" class="empty-cell">
+            <td :colspan="visibleColCount + 2" class="empty-cell">
               No evaluation criteria sets match the active filters.
             </td>
           </tr>
           <tr
-            v-for="row in paginatedRows"
+            v-for="(row, rowIndex) in paginatedRows"
             :key="row.id"
             class="clickable-row"
             :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
             @click="openView(row)"
           >
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox :modelValue="selectedRowIds.includes(row.id)" size="sm" :aria-label="`Select ${row.code}`" @update:modelValue="(v) => toggleSelectRow(row.id, Boolean(v))" />
+            </td>
+            <td class="td-row-num tabular-nums">{{ (currentPage - 1) * perPage + rowIndex + 1 }}</td>
             <td v-if="isColVisible('set')" class="td-lead">
               <div class="lead-cell-wrap">
-                <span class="lead-check-wrap" @click.stop>
-                  <FormCheckbox
-                    :modelValue="selectedRowIds.includes(row.id)"
-                    size="sm"
-                    :aria-label="`Select ${row.code}`"
-                    @update:modelValue="(v) => toggleSelectRow(row.id, Boolean(v))"
-                  />
-                </span>
                 <div class="lead-text-stack">
                   <span class="cell-primary">{{ row.name }}</span>
                   <span class="cell-subtext tabular-nums">{{ row.code }}</span>
@@ -1053,8 +1114,8 @@ function getRowActionItems(row: EvaluationCriteriaSetRecord): DropdownMenuItem[]
           />
           <FormSelect
             v-model="quickForm.use_lookup_value_id"
-            label="Use"
-            placeholder="Select Use"
+            label="Purpose"
+            placeholder="Select Purpose"
             :options="evaluationCriteriaUseOptions"
             required
             :error="quickErrors.use"
@@ -1191,9 +1252,10 @@ function getRowActionItems(row: EvaluationCriteriaSetRecord): DropdownMenuItem[]
   transition: background-color 0.12s ease;
 }
 
+.erp-table thead th.th-lead,
+.erp-table tbody td.td-lead,
 .th-lead,
 .td-lead {
-  padding-left: 24px !important;
   min-width: 240px;
 }
 
@@ -1204,13 +1266,7 @@ function getRowActionItems(row: EvaluationCriteriaSetRecord): DropdownMenuItem[]
 .lead-cell-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.lead-check-wrap {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
+  gap: 12px;
 }
 
 .lead-text-stack {

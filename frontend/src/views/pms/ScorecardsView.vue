@@ -18,10 +18,13 @@ import {
   ArrowDown,
   Layers,
   ClipboardList,
+  ListPlus,
+  ListChecks,
   ListTodo,
   Share2
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
+import { getScorecardEvaluationSummaryForScorecard } from './pmsReferenceGuards';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
@@ -30,11 +33,13 @@ import AppDataTable, { type ColumnDef, type SortOption } from '../../components/
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { performancePeriodsStore } from './performancePeriodData';
 import { plannableScorecards } from './actionPlanData';
+import { readingScorecardStates } from './measureActualData';
 import {
   scorecardsStore,
   scorecardStateOptions,
@@ -54,6 +59,9 @@ import {
 } from './scorecardData';
 import { scorecardWeightLabel } from './scorecardWeights';
 import { canShareMeasures, sharePath } from './measureShares';
+import ActivityPopups from './ActivityPopups.vue';
+
+const activityPopups = ref<InstanceType<typeof ActivityPopups> | null>(null);
 
 const router = useRouter();
 const { toast } = useToast();
@@ -345,6 +353,11 @@ const handleDelete = async (s: ScorecardRecord) => {
     toast.error('Only Draft scorecards can be deleted.');
     return;
   }
+  const used = getScorecardEvaluationSummaryForScorecard(s.id);
+  if (used) {
+    toast.error(`Cannot Delete ${s.code}`, used);
+    return;
+  }
   const ok = await confirmDelete({
     entityType: 'Scorecard',
     entityName: `${s.name} (${s.code})`
@@ -385,6 +398,11 @@ const handleBulkDelete = async () => {
     return;
   }
   if (targets.length === 0) return;
+  const evaluated = targets.filter((s) => getScorecardEvaluationSummaryForScorecard(s.id));
+  if (evaluated.length > 0) {
+    toast.error('Cannot Delete Selected Scorecards', `${evaluated.map((s) => s.code).join(', ')} already has a scorecard evaluation.`);
+    return;
+  }
   const ok = await confirmDelete({
     entityType: targets.length === 1 ? 'Scorecard' : 'Scorecards',
     entityName: targets.length === 1 ? targets[0].code : `${targets.length} draft scorecards`,
@@ -433,12 +451,27 @@ const getRowActionItems = (s: ScorecardRecord): DropdownMenuItem[] => {
     );
   }
 
+  if (s.state === 'active' && readingScorecardStates.includes(s.scorecard_state)) {
+    items.push({
+      key: 'create-result',
+      label: 'Create Result',
+      icon: ListChecks,
+      onClick: () => router.push(`/pms/scorecards/${s.id}`)
+    });
+  }
+
   if (plannableScorecards().includes(s)) {
+    items.push({
+      key: 'action-plan',
+      label: 'View Action Plan',
+      icon: ListTodo,
+      onClick: () => router.push(`/pms/scorecards/${s.id}?tab=plan`)
+    });
     items.push({
       key: 'create-activity',
       label: 'Create Activity',
-      icon: ListTodo,
-      onClick: () => router.push(`/pms/action-plans/create?scorecardId=${s.id}`)
+      icon: ListPlus,
+      onClick: () => activityPopups.value?.create({ scorecardId: s.id })
     });
   }
 
@@ -726,7 +759,7 @@ const getRowActionItems = (s: ScorecardRecord): DropdownMenuItem[] => {
             </td>
             <td v-if="isColVisible('realignment')">
               <div class="inline-bool-cell">
-                <FormCheckbox
+                <FormToggle
                   size="sm"
                   :modelValue="hasScorecardRealignmentFlag(row.id)"
                   disabled
@@ -785,6 +818,8 @@ const getRowActionItems = (s: ScorecardRecord): DropdownMenuItem[] => {
       @delete="handleBulkDelete"
       @clear="selectedRowIds = []"
     />
+
+    <ActivityPopups ref="activityPopups" />
   </div>
 </template>
 
@@ -921,12 +956,6 @@ const getRowActionItems = (s: ScorecardRecord): DropdownMenuItem[] => {
   line-height: 20px;
   color: var(--alias-color-text-secondary, #404040);
   white-space: nowrap;
-}
-
-.inline-bool-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .tabular-nums {

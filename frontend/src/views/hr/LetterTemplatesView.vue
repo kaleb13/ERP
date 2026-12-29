@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import {
@@ -374,7 +375,7 @@ const handleInspectTemplate = (tmpl: LetterTemplateRecord) => {
 
                 <!-- Approval Required (Plain text: Yes / No) -->
                 <td v-if="isColVisible('approval_required')" class="td-tertiary">
-                  <span class="cell-plain-text">{{ tmpl.requires_approval ? 'Yes' : 'No' }}</span>
+                  <FormToggle :model-value="Boolean(tmpl.requires_approval)" size="sm" disabled :label="tmpl.requires_approval ? 'Yes' : 'No'" />
                 </td>
 
                 <!-- Owning Entity -->

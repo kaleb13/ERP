@@ -10,7 +10,7 @@ import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common
 import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
-import FormFileUpload, { type SelectedSingleFilePayload } from '../../components/common/forms/FormFileUpload.vue';
+import PhotoUpload from '../../components/common/forms/PhotoUpload.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
@@ -136,27 +136,6 @@ const tabs = computed<BaseTabItem<'identity' | 'configuration'>[]>(() => [
 ]);
 
 const logoFileName = ref('');
-const resolvedLogoFileRef = computed<string>({
-  get: () => {
-    if (logoFileName.value) return logoFileName.value;
-    if (!form.value.logo_url) return '';
-    return form.value.logo_url.startsWith('data:')
-      ? 'entity-logo.png'
-      : form.value.logo_url.split('/').pop() || 'entity-logo.png';
-  },
-  set: (val) => {
-    logoFileName.value = val;
-    if (!val) form.value.logo_url = '';
-  }
-});
-
-const handleLogoSelected = (payload: SelectedSingleFilePayload) => {
-  logoFileName.value = payload.fileName;
-  if (payload.dataUrl) {
-    form.value.logo_url = payload.dataUrl;
-  }
-};
-
 const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   isEditMode,
   isSaved,
@@ -550,18 +529,11 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           </div>
 
           <div class="upload-logo-panel">
-            <FormFileUpload
-              v-model:file-ref="resolvedLogoFileRef"
-              :preview-url="form.logo_url"
-              label="Entity Logo"
-              optional
-              size="sm"
-              single
-              show-image-preview
-              accept="image/*"
-              formats="PNG, JPG, or SVG up to 10 MB"
-              @file-selected="handleLogoSelected"
-              @remove-file="form.logo_url = ''; logoFileName = ''"
+            <PhotoUpload
+              v-model="form.logo_url"
+              button-label="Upload New Logo"
+              alt="Entity logo"
+              @selected="logoFileName = $event"
             />
           </div>
         </div>
@@ -715,73 +687,6 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-}
-
-.upload-logo-panel {
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 12px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.upload-panel-title {
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-}
-
-.upload-logo-dropzone {
-  position: relative;
-  height: 156px;
-  border: 1px dashed var(--alias-color-border-primary, #d4d4d4);
-  border-radius: 10px;
-  background-color: var(--alias-color-background-primary, #fafafa);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  overflow: hidden;
-  transition: border-color 140ms ease;
-}
-
-.upload-logo-dropzone:hover {
-  border-color: var(--alias-color-brand-blue-primary, #0b529c);
-}
-
-.uploaded-logo-preview {
-  max-width: 80%;
-  max-height: 80%;
-  object-fit: contain;
-}
-
-.logo-remove-btn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  color: var(--alias-color-icon-tertiary, #737373);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.logo-remove-btn:hover {
-  color: var(--alias-color-icon-error, #e7000b);
-}
-
-.upload-empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
 }
 
 .upload-icon-circle {

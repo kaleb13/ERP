@@ -35,6 +35,7 @@ export { default as FormColorPicker } from './forms/FormColorPicker.vue';
 export { default as FormCombobox } from './forms/FormCombobox.vue';
 export { default as FormEntitySelect } from './forms/FormEntitySelect.vue';
 export { default as FormFileUpload } from './forms/FormFileUpload.vue';
+export { default as PhotoUpload } from './forms/PhotoUpload.vue';
 export { default as FormInput } from './forms/FormInput.vue';
 export { default as FormRadio } from './forms/FormRadio.vue';
 export { default as FormRichText } from './forms/FormRichText.vue';
@@ -76,6 +77,7 @@ export { default as HierarchyLeadCell } from './tables/HierarchyLeadCell.vue';
 export { default as TableFloatingBar } from './tables/TableFloatingBar.vue';
 
 // UI
+export { default as ActivityLogSection } from './ui/ActivityLogSection.vue';
 export { default as AppButton } from './ui/AppButton.vue';
 export { default as AvatarGroup } from './ui/AvatarGroup.vue';
 export { default as BadgeGroup } from './ui/BadgeGroup.vue';

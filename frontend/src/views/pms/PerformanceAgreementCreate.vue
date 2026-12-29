@@ -20,10 +20,11 @@ import {
   pmsEntitiesCatalog
 } from './performancePeriodData';
 import {
+  employeeOption,
   scorecardsStore,
   pmsEmployeesCatalog,
   pmsCommitteesCatalog,
-  pmsFormTemplatesCatalog,
+  getUsableFormTemplates,
   getEmployeeRefById,
   getPeriodRefById
 } from './scorecardData';
@@ -121,10 +122,7 @@ const employeeOptions = computed(() => {
   const entId = Number(form.entity_id);
   return pmsEmployeesCatalog
     .filter((e) => !entId || e.entity_id === entId)
-    .map((e) => ({
-      value: String(e.id),
-      label: `${e.name} (${e.title})`
-    }));
+    .map(employeeOption);
 });
 
 const committeeOptions = computed(() => {
@@ -140,8 +138,8 @@ const committeeOptions = computed(() => {
 const formTemplateOptions = computed(() => {
   const period = getPeriodRefById(Number(form.performance_period_id));
   const fwId = period?.performance_framework_id;
-  return pmsFormTemplatesCatalog
-    .filter((t) => !fwId || t.performance_framework_id === fwId)
+  // Some forms, such as Form 10, are the plan and its agreement on one sheet
+  return getUsableFormTemplates(['agreement', 'plan'], fwId, Number(form.performance_form_template_id) || null)
     .map((t) => ({
       value: String(t.id),
       label: `${t.name} (${t.code})`

@@ -13,7 +13,7 @@ This document codifies the mandatory architectural distinction between **Admin M
 Schema tables in Haleta ERP feature two distinct categories of `status_lookup_id` (or status enums):
 
 ### Category A: Admin Multi-Entity Governance Status
-- **Lookup Enum Values**: `acceptForAll` (Approved for All), `acceptForThis` (Approved for This), `pending` (Pending Admin Review), `reject` (Rejected by Admin).
+- **Lookup Enum Values**: `acceptForAll` (Accept for All), `acceptForThis` (Accept for This), `pending` (Pending Admin Review), `reject` (Rejected by Admin).
 - **Entities**: Global catalogs, master classifications, and organizational taxonomies shared across tenants/entities (e.g. `JobLevel`, `JobTitle`, `FieldOfStudy`, `Institution`, `IndustrySector`).
 - **Authority**: Central System Administrator.
 - **UI Architecture**:
@@ -83,3 +83,7 @@ When implementing or refining an Operational Lifecycle Status page:
 ## Figma metric card component
 
 **Figma metric cards:** use the library `Metric card` (linked instance, `Size=Small`, trailing icon tile), never the old `ERP Metric Card`. Four cards use icon tones `Brand`, `Info`, `Orange`, `Purple`, left to right (the component has no green or amber). Show only the parts the web card has (label, value, supporting text, icon); library key `e0b60846cdd37ffccaa24407136019aac93167f8`.
+
+- **Status popup shows only the next possible statuses:** never an earlier one (`Submitted` does not go back to `Draft`). A decision made on the record page keeps the `openPage` option. A finished record has no popup. Example: `nextStatuses` in `ProgressReportsView.vue`.
+
+**Activities:** open the popup through `useActivityStatus()`. Activities are the exception to the rule above: people move their own work freely, forwards and back (`possibleActivityStates`), also from Done to Planned, in the popup and by dragging. Only these limits stay: Done needs its evidence when the activity requires it, Delayed and Dropped ask for a reason, only open work can be carried over, and an activity whose copy already runs on a later scorecard stays Carried Over.

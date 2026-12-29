@@ -21,6 +21,7 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import ProgressBar from '../../components/common/ui/ProgressBar.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
 import { matchesEntityFilterSelection } from '../../components/common/forms/treeSelectModel';
@@ -850,7 +851,7 @@ const frameworkFilterOptions = computed(() =>
             </td>
             <td v-if="isColVisible('evaluation_window')">
               <div class="inline-bool-cell">
-                <FormCheckbox
+                <FormToggle
                   size="sm"
                   :modelValue="isEvaluationWindow(row)"
                   disabled

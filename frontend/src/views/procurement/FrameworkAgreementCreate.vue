@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { FileText, ListChecks, MoreVertical } from 'lucide-vue-next';
+import {
+  FileText,
+  ListChecks,
+  MoreVertical,
+  Save
+} from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseAlert from '../../components/common/ui/BaseAlert.vue';
@@ -296,6 +301,7 @@ const draftMenuItems: DropdownMenuItem[] = [
   {
     key: 'save-draft',
     label: 'Save as Draft',
+    icon: Save,
     onClick: () => handleSave(true)
   }
 ];

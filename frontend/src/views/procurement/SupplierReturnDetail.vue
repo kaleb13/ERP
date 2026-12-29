@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import { ref, computed, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
@@ -1202,7 +1203,7 @@ const activityMoreMenuItems = computed<DropdownMenuItem[]>(() => [
               </div>
               <div class="meta-cell">
                 <span class="meta-label">Expects Credit Note</span>
-                <span class="meta-value">{{ rtv.expects_credit_note ? 'Yes' : 'No' }}</span>
+                <span class="meta-value"><FormToggle :model-value="Boolean(rtv.expects_credit_note)" size="sm" disabled :label="rtv.expects_credit_note ? 'Yes' : 'No'" /></span>
               </div>
               <div class="meta-cell">
                 <span class="meta-label">Linked Supplier Claim</span>

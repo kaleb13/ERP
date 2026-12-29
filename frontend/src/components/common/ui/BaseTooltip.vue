@@ -20,7 +20,7 @@
   - DO NOT put forms or complex menus inside tooltips (use popover or modal instead).
 -->
 <script setup lang="ts">
-import { computed, ref, nextTick, onBeforeUnmount } from 'vue';
+import { computed, ref, nextTick, onBeforeUnmount, watch } from 'vue';
 import { ExternalLink } from 'lucide-vue-next';
 import BaseButton from './BaseButton.vue';
 
@@ -52,6 +52,8 @@ interface Props {
   disabled?: boolean;
   /** Render trigger wrapper as full-width block flex (e.g. listbox options) */
   block?: boolean;
+  /** Holds the tooltip open from code, for moments without hover such as dragging */
+  open?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -66,7 +68,8 @@ const props = withDefaults(defineProps<Props>(), {
   delay: 100,
   clickToOpen: false,
   disabled: false,
-  block: false
+  block: false,
+  open: false
 });
 
 const emit = defineEmits<{
@@ -284,6 +287,18 @@ const handleActionClick = () => {
   emit('action');
   hideImmediate();
 };
+
+watch(
+  () => props.open,
+  (open) => {
+    if (!open) return hideImmediate();
+    clearTimers();
+    resolvedPlacement.value = props.placement;
+    isVisible.value = true;
+    attachListeners();
+    nextTick(() => updatePosition());
+  }
+);
 
 onBeforeUnmount(() => {
   clearTimers();

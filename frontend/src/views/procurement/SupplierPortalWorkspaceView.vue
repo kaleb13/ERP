@@ -34,6 +34,7 @@ import UnderlineTabs, { type UnderlineTabItem } from '../../components/common/na
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import { BarChart } from '../../components/common/charts';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import FormFileUpload from '../../components/common/forms/FormFileUpload.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
@@ -3123,8 +3124,8 @@ const claimStatusLabel = (s: string) => (s === 'under_review' ? 'Under Review' :
                 <tr v-for="doc in shipmentDetail.documents" :key="doc.id" class="erp-row--static">
                   <td class="td-single">{{ doc.doc_type }}</td>
                   <td class="td-single">{{ doc.reference }}</td>
-                  <td><FormCheckbox size="sm" :model-value="doc.scan_uploaded" :label="doc.scan_uploaded ? 'Yes' : 'No'" @update:model-value="() => toggleImportDocFlag(doc, 'scan_uploaded')" /></td>
-                  <td><FormCheckbox size="sm" :model-value="doc.original_received" :label="doc.original_received ? 'Yes' : 'No'" @update:model-value="() => toggleImportDocFlag(doc, 'original_received')" /></td>
+                  <td><FormToggle size="sm" :model-value="doc.scan_uploaded" :label="doc.scan_uploaded ? 'Yes' : 'No'" @update:model-value="() => toggleImportDocFlag(doc, 'scan_uploaded')" /></td>
+                  <td><FormToggle size="sm" :model-value="doc.original_received" :label="doc.original_received ? 'Yes' : 'No'" @update:model-value="() => toggleImportDocFlag(doc, 'original_received')" /></td>
                   <td class="td-single">{{ doc.courier_tracking || 'Not dispatched' }}</td>
                   <td class="td-actions">
                     <button type="button" class="btn-dots" aria-label="Edit courier reference" @click="openCourierModal(doc)"><Edit2 :size="15" /></button>

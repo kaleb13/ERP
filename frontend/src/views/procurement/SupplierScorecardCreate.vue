@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Award, ListChecks, MoreVertical, FileText, ChevronDown, ChevronRight, RefreshCw, Link2 } from 'lucide-vue-next';
+import {
+  Award,
+  ListChecks,
+  MoreVertical,
+  ChevronDown,
+  ChevronRight,
+  RefreshCw,
+  Link2,
+  Save
+} from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseAlert from '../../components/common/ui/BaseAlert.vue';
@@ -669,7 +678,7 @@ const topMoreMenu: DropdownMenuItem[] = [
   {
     key: 'draft',
     label: 'Save as Draft',
-    icon: FileText,
+    icon: Save,
     onClick: () => persistScorecard('draft')
   }
 ];

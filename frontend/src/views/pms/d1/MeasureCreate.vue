@@ -765,7 +765,7 @@ function save(asInactive: boolean) {
               <FormSelect v-model="row.state" label="State" placeholder="Select State" :options="stateFilterOptions" :teleport="true" />
               <FormInput v-model="row.effective_from" type="date" label="Effective From" />
               <FormInput v-model="row.effective_to" type="date" label="Effective To" />
-              <FormCheckbox v-model="row.requires_signoff" label="Requires Sign-off" description="Must sign reading before it counts" />
+              <FormCheckbox v-model="row.requires_signoff" label="Requires Sign-off" description="Must sign the result before it counts" />
               <FormCheckbox v-model="row.is_required" label="Required Holder" description="Missing holder blocks finalization" />
             </div>
           </template>

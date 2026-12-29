@@ -44,8 +44,16 @@ const onBackdropClick = () => {
   if (props.closeOnBackdrop) close();
 };
 
+// Menus and popups can open above this one; Escape closes those first
+const Z_INDEX = 9998;
+const isCovered = () =>
+  Array.from(document.querySelectorAll('[role="dialog"], [role="menu"]')).some((el) => {
+    const layer = el.closest('body > *');
+    return Boolean(layer) && Number(getComputedStyle(layer!).zIndex) > Z_INDEX;
+  });
+
 const onKeydown = (e: KeyboardEvent) => {
-  if (e.key === 'Escape' && isVisible.value) close();
+  if (e.key === 'Escape' && isVisible.value && !isCovered()) close();
 };
 
 onMounted(() => window.addEventListener('keydown', onKeydown));

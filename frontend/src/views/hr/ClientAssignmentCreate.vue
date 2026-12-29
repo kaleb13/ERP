@@ -3,10 +3,21 @@ import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  Building2, Briefcase, Users,
-  Calendar, DollarSign, FileText, MoreVertical,
-  CheckCircle2, AlertCircle, Plus, Trash2,
-  Maximize2, Percent, Layers
+  Building2,
+  Briefcase,
+  Users,
+  Calendar,
+  DollarSign,
+  FileText,
+  MoreVertical,
+  CheckCircle2,
+  AlertCircle,
+  Plus,
+  Trash2,
+  Maximize2,
+  Percent,
+  Layers,
+  Save
 } from 'lucide-vue-next';
 
 import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
@@ -761,7 +772,7 @@ const handleClear = () => {
               class="dropdown-action-btn"
               @click="handleSaveDraft"
             >
-              <FileText :size="14" />
+              <Save :size="14" />
               <span>Save as Draft</span>
             </button>
           </div>

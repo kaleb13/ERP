@@ -1481,7 +1481,7 @@ onBeforeUnmount(() => {
                 </slot>
               </span>
 
-              <!-- Type Badge (QMT Gray Pill) -->
+              <!-- Type Badge -->
               <span
                 v-if="props.showTypeBadges && row.node.type"
                 class="qmt-tree-select__type-badge"
@@ -2152,24 +2152,21 @@ onBeforeUnmount(() => {
   font-weight: 500;
 }
 
+/* Same look as the number badge on the primary tabs (`BaseTabs`) */
 .qmt-tree-select__type-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 8px;
+  flex-shrink: 0;
+  padding: 1px 7px;
   border-radius: 9999px;
-  background-color: var(--qmt-badge-gray-bg, var(--alias-color-background-tertiary, #e5e5e5));
-  color: var(--qmt-badge-gray-fg, var(--alias-color-text-secondary, #404040));
+  background-color: rgba(115, 115, 115, 0.12);
   font-size: var(--qmt-font-size-xs, 11px);
   font-weight: 600;
   line-height: 16px;
   white-space: nowrap;
-  flex-shrink: 0;
-  mix-blend-mode: multiply;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
 :global([data-theme="dark"]) .qmt-tree-select__type-badge {
-  mix-blend-mode: normal;
+  background-color: rgba(255, 255, 255, 0.1);
 }
 
 .qmt-tree-select__count {

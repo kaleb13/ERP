@@ -39,6 +39,7 @@ import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import {
   suppliersStore,
@@ -64,6 +65,20 @@ import { supplierScorecardsStore, supplierImprovementActionsStore } from './supp
 
 const router = useRouter();
 const { toast } = useToast();
+const { openStatusModal } = useStatusTransitionModal();
+
+const openEligibilityMenu = (supplier: (typeof suppliersStore.value)[number]) =>
+  openStatusModal({
+    preset: 'supplier_eligibility',
+    entityType: 'Supplier',
+    entityName: supplier.legal_name,
+    current: supplier.eligibility_status,
+    currentLabel: getEligibilityLabel(supplier.eligibility_status),
+    currentColor: getEligibilityBadgeColor(supplier.eligibility_status),
+    onApply: (next) => {
+      supplier.eligibility_status = next as typeof supplier.eligibility_status;
+    }
+  });
 const { confirmDeactivate } = useConfirmDelete();
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Supplier Portal' }];
@@ -827,7 +842,14 @@ const getCardActionItems = (item: SupplierPortalSummary): DropdownMenuItem[] => 
               {{ item.supplier.price_lists.length }}
             </td>
             <td v-if="isColVisible('eligibility_state')">
-              <BaseBadge :color="getEligibilityBadgeColor(item.supplier.eligibility_status)" size="sm" type="pill-color">
+              <BaseBadge
+                clickable
+                title="Click to change status"
+                :color="getEligibilityBadgeColor(item.supplier.eligibility_status)"
+                size="sm"
+                type="pill-color"
+                @click.stop="openEligibilityMenu(item.supplier)"
+              >
                 {{ getEligibilityLabel(item.supplier.eligibility_status) }}
               </BaseBadge>
             </td>

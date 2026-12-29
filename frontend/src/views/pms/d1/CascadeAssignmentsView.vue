@@ -648,11 +648,12 @@ function getActions(row: StrategicObjectiveAssignmentRecord): DropdownMenuItem[]
         <table class="d1-table">
           <thead>
             <tr>
+              <th class="th-checkbox">
+                <FormCheckbox :modelValue="isAllSelected" :indeterminate="isPartialSelected" size="sm" @update:modelValue="(v) => toggleSelectAll(Boolean(v))" />
+              </th>
+              <th class="th-row-num">#</th>
               <th class="d1-th-lead d1-th-sortable" @click="handleSort('objective')">
                 <div class="d1-lead-wrap">
-                  <div @click.stop>
-                    <FormCheckbox :modelValue="isAllSelected" :indeterminate="isPartialSelected" size="sm" @update:modelValue="(v) => toggleSelectAll(Boolean(v))" />
-                  </div>
                   <span class="d1-th-inner">
                     Objective
                     <ArrowUp v-if="sortKey === 'objective' && sortOrder === 'asc'" :size="16" class="d1-sort-icon" />
@@ -707,11 +708,14 @@ function getActions(row: StrategicObjectiveAssignmentRecord): DropdownMenuItem[]
             </tr>
           </thead>
           <tbody>
-            <tr v-if="!pagedRows.length"><td :colspan="visibleColCount" class="d1-empty-row">No cascade assignments match the current filters.</td></tr>
-            <tr v-for="row in pagedRows" :key="row.id" class="d1-row-clickable" @click="drawerItem = row">
+            <tr v-if="!pagedRows.length"><td :colspan="visibleColCount + 2" class="d1-empty-row">No cascade assignments match the current filters.</td></tr>
+            <tr v-for="(row, rowIndex) in pagedRows" :key="row.id" class="d1-row-clickable" @click="drawerItem = row">
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox :modelValue="selectedRowIds.includes(row.id)" size="sm" @update:modelValue="(v) => toggleRow(row.id, Boolean(v))" />
+              </td>
+              <td class="td-row-num tabular-nums">{{ (currentPage - 1) * perPage + rowIndex + 1 }}</td>
               <td class="d1-td-lead" @click.stop>
                 <div class="d1-lead-wrap">
-                  <FormCheckbox :modelValue="selectedRowIds.includes(row.id)" size="sm" @update:modelValue="(v) => toggleRow(row.id, Boolean(v))" />
                   <div class="d1-cell-stack">
                     <span class="d1-cell-primary d1-cell-primary--link" @click="drawerItem = row">{{ getObjectiveLabel(row.strategic_objective_id) }}</span>
                     <span class="d1-cell-sub">{{ getObjectiveById(row.strategic_objective_id)?.code }} · {{ getD1EntityName(row.entity_id) }}</span>

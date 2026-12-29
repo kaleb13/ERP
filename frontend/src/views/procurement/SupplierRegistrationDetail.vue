@@ -33,7 +33,7 @@ import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
-import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import MoneyValue from '../../components/common/ui/MoneyValue.vue';
@@ -1766,7 +1766,7 @@ const stage1HeaderBadgeLabel = computed(() => {
                       <span class="cell-primary">{{ getCategoryLabel(cat.procurement_category_id) }}</span>
                     </td>
                     <td>
-                      <FormCheckbox
+                      <FormToggle
                         size="sm"
                         :modelValue="Boolean(cat.is_preferred)"
                         :label="cat.is_preferred ? 'Yes' : 'No'"

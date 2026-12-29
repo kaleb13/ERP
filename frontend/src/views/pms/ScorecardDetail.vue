@@ -5,8 +5,11 @@ import { useRoute, useRouter } from 'vue-router';
 import {
   Target,
   Layers,
+  ListPlus,
   ListTodo,
   ClipboardList,
+  BarChart3,
+  FileText,
   Award,
   ListChecks,
   ChevronDown,
@@ -39,7 +42,8 @@ import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
 import BaseDrawer from '../../components/common/overlays/BaseDrawer.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
-import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import UnderlineTabs from '../../components/common/navigation/UnderlineTabs.vue';
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
@@ -55,6 +59,7 @@ import {
   getLatestAgreementForScorecard
 } from './performanceAgreementData';
 import {
+  employeeOption,
   scorecardsStore,
   scorecardObjectivesStore,
   scorecardObjectiveLinksStore,
@@ -115,12 +120,18 @@ import {
   scorecardWeightLabel,
   scorecardWeightRules
 } from './scorecardWeights';
+import { getSignoffHolder, getSignoffRules } from './measureActualData';
+import ScorecardActionPlan from './ScorecardActionPlan.vue';
+import ScorecardProgress from './ScorecardProgress.vue';
 import ScorecardRealignModal from './ScorecardRealignModal.vue';
 import MeasureShareModal from './MeasureShareModal.vue';
 import { approveShare, canShareMeasures, rejectShare, sharePath } from './measureShares';
 import { buildObjectiveRows, orderMeasures } from './scorecardObjectiveTree';
 import { strategicObjectivesStore } from './d1/strategyData';
 import { ratingScalesStore } from './ratingScaleData';
+import ActivityPopups from './ActivityPopups.vue';
+
+const activityPopups = ref<InstanceType<typeof ActivityPopups> | null>(null);
 
 const route = useRoute();
 const router = useRouter();
@@ -456,7 +467,31 @@ const measureShareGroups = computed(() => {
   ].filter((g) => g.shares.length > 0);
 });
 
-// ─── Primary Rounded Pill Tabs ───────────────────────────────────────────────
+// ─── Progress | Scorecard Details, as on the RFQ page ───────────────────────
+
+/** Results are followed once the plan is approved; before that the page is only the plan and its approval. */
+const trackedStates = ['approved', 'agreed', 'locked', 'in_progress', 'evaluated', 'closed'];
+const canTrack = computed(() => trackedStates.includes(scorecard.value?.scorecard_state ?? ''));
+
+type PageTab = 'progress' | 'details' | 'plan';
+const pageTab = ref<PageTab>('details');
+const activityCount = computed(() => (scorecard.value ? countActivities(scorecard.value.id) : 0));
+const pageTabs = computed<TabItem<PageTab>[]>(() => [
+  ...(canTrack.value ? [{ id: 'progress' as const, label: 'Progress', icon: BarChart3 }] : []),
+  { id: 'details', label: 'Scorecard Details', icon: FileText },
+  { id: 'plan', label: 'Action Plan', icon: ListTodo, count: activityCount.value }
+]);
+// Links from an activity open its plan here
+watch(
+  [scorecardId, () => route.query.tab],
+  () => {
+    if (route.query.tab === 'plan') pageTab.value = 'plan';
+    else pageTab.value = canTrack.value ? 'progress' : 'details';
+  },
+  { immediate: true }
+);
+
+// ─── Tabs inside Scorecard Details ───────────────────────────────────────────────
 
 // The create form's tabs, in the same order and with the same icons
 type ScorecardDetailTab = 'details' | 'perspectives' | 'objectives' | 'measures' | 'standards';
@@ -492,6 +527,7 @@ watch(scorecardId, () => {
 // Share Measure on a plan already in effect opens the popup here; a draft opens its form
 onMounted(() => {
   if (route.query.action !== 'share' || !canShare.value) return;
+  pageTab.value = 'details';
   detailTab.value = 'measures';
   router.replace({ path: route.path }).then(() => openShares(null));
 });
@@ -525,8 +561,6 @@ const realignmentAdvice = computed(() => {
   return '';
 });
 
-const activityCount = computed(() => (scorecard.value ? countActivities(scorecard.value.id) : 0));
-
 const moreMenuItems = computed<DropdownMenuItem[]>(() => {
   if (!scorecard.value) return [];
   const items: DropdownMenuItem[] = [];
@@ -550,8 +584,8 @@ const moreMenuItems = computed<DropdownMenuItem[]>(() => {
     items.push({
       key: 'create-activity',
       label: 'Create Activity',
-      icon: ListTodo,
-      onClick: () => router.push(`/pms/action-plans/create?scorecardId=${scorecard.value?.id}`)
+      icon: ListPlus,
+      onClick: () => activityPopups.value?.create({ scorecardId: scorecard.value?.id })
     });
   }
   items.push({
@@ -1197,7 +1231,7 @@ const drawerEmployeeOptions = computed(() => {
   const entId = scorecard.value?.entity_id;
   return pmsEmployeesCatalog
     .filter((e) => !entId || e.entity_id === entId)
-    .map((e) => ({ value: String(e.id), label: `${e.name} (${e.title})` }));
+    .map(employeeOption);
 });
 
 const drawerCommitteeOptions = computed(() => {
@@ -1458,182 +1492,173 @@ const filteredActivityLogs = computed(() => {
       </div>
     </div>
 
+    <!-- CARD 1: Compact Hero Dossier Card -->
+    <section class="detail-card">
+      <div class="hero-top">
+        <BaseAvatar
+          v-if="level.subject === 'employee'"
+          :src="subjectDisplay.avatar"
+          :name="subjectDisplay.subjectName"
+          size="lg"
+          bordered
+        />
+        <div class="hero-block">
+          <div class="hero-title-row">
+            <h1 class="hero-title">{{ scorecard.name }}</h1>
+            <BaseBadge :color="getSubjectTypeBadgeColor(level.subject)" size="sm">
+              {{ level.name }}
+            </BaseBadge>
+          </div>
+          <div class="hero-meta-row">
+            <span class="tabular-nums">{{ scorecard.code }}</span>
+            <span class="tabular-nums">v{{ scorecard.version }}</span>
+            <span>{{ subjectDisplay.subjectName }}</span>
+            <span v-if="period">{{ period.name }}</span>
+          </div>
+        </div>
+        <BaseTabs v-model="pageTab" :tabs="pageTabs" type="rounded" size="sm" class="hero-tabs" />
+      </div>
+
+      <!-- Nested Alert 1: Returned for Revision -->
+      <BaseAlert
+        v-if="scorecard.returned_reason"
+        type="subtle"
+        status="warning"
+        title="Returned for Revision"
+        :description="scorecard.returned_reason"
+      >
+        <template #title-badge>
+          <BaseBadge color="warning" size="sm">Action Required</BaseBadge>
+        </template>
+        <template #button>
+          <AppButton
+            variant="secondary-gray"
+            size="md"
+            @click="router.push(`/pms/scorecards/${scorecard.id}/edit`)"
+          >
+            Edit Scorecard
+            <template #icon-right><ExternalLink :size="14" /></template>
+          </AppButton>
+        </template>
+      </BaseAlert>
+
+      <BaseAlert
+        v-if="weightIssue"
+        type="subtle"
+        status="warning"
+        title="Weights Incomplete"
+        :description="weightIssue"
+      />
+
+      <!-- Nested Alert 2: a goal above changed -->
+      <BaseAlert
+        v-if="hasRealignment"
+        type="subtle"
+        status="warning"
+        title="Parent Target Changed"
+        :description="`${realignmentNote} ${realignmentAdvice}`"
+      >
+        <template #title-badge>
+          <BaseBadge color="warning" size="sm">Action Required</BaseBadge>
+        </template>
+        <template v-if="canRealignHere || canReviseVersion" #button>
+          <AppButton
+            variant="secondary-gray"
+            size="md"
+            @click="
+              canRealignHere
+                ? (showRealignModal = true)
+                : router.push(`/pms/scorecards/create?reviseId=${scorecard.id}`)
+            "
+          >
+            {{ canRealignHere ? 'Update Targets' : 'Create Version' }}
+            <template #icon-right><ExternalLink :size="14" /></template>
+          </AppButton>
+        </template>
+      </BaseAlert>
+
+      <!-- Nested Alert 3: Mid-Period Revision Lineage -->
+      <BaseAlert
+        v-if="scorecard.revised_from_id && revisedFromScorecard"
+        type="subtle"
+        status="info"
+        :title="`Revision v${scorecard.version}`"
+        :description="
+          scorecard.revision_reason
+            ? stripHtml(scorecard.revision_reason)
+            : `Supersedes locked scorecard ${revisedFromScorecard.code} (v${revisedFromScorecard.version}).`
+        "
+      >
+        <template #title-badge>
+          <BaseBadge color="blue" size="sm">Revised</BaseBadge>
+        </template>
+        <template #button>
+          <AppButton
+            variant="secondary-gray"
+            size="md"
+            @click="showVersionCompareModal = true"
+          >
+            Compare
+            <template #icon-right><ExternalLink :size="14" /></template>
+          </AppButton>
+        </template>
+      </BaseAlert>
+
+      <!-- Nested Alert 4: Bilateral Performance Agreement Requirement / Link -->
+      <BaseAlert
+        v-if="level.requires_agreement && scorecard.scorecard_state === 'approved'"
+        type="subtle"
+        status="info"
+        :title="
+          linkedAgreement
+            ? 'Agreement Linked'
+            : 'Agreement Required'
+        "
+        :description="
+          linkedAgreement
+            ? isAgreementSigned
+              ? `Agreement ${linkedAgreement.code} is signed by both parties.`
+              : `Agreement ${linkedAgreement.code} still needs both signatures before this plan can be agreed.`
+            : 'Create an agreement so both sides can sign it before the plan is locked.'
+        "
+      >
+        <template #title-badge>
+          <BaseBadge color="blue" size="sm">
+            {{ linkedAgreement ? linkedAgreement.code : 'Agreement' }}
+          </BaseBadge>
+        </template>
+        <template #button>
+          <AppButton
+            v-if="linkedAgreement"
+            variant="secondary-gray"
+            size="md"
+            @click="router.push(`/pms/agreements/${linkedAgreement.id}`)"
+          >
+            Open {{ linkedAgreement.code }}
+            <template #icon-right><ExternalLink :size="14" /></template>
+          </AppButton>
+          <AppButton
+            v-else
+            variant="secondary-gray"
+            size="md"
+            @click="openCreateAgreementDrawer"
+          >
+            <template #icon-left><Plus :size="14" /></template>
+            Create Agreement
+          </AppButton>
+        </template>
+      </BaseAlert>
+
+    </section>
+
+    <ScorecardProgress v-if="canTrack && pageTab === 'progress'" :scorecard="scorecard" />
+    <ScorecardActionPlan v-else-if="pageTab === 'plan'" :scorecard="scorecard" />
+
     <!-- ARCHETYPE 1 TWO-COLUMN SPLIT WORKFLOW GRID -->
-    <div class="detail-layout" :class="{ 'rail-collapsed': isRailCollapsed }">
+    <div v-else class="detail-layout" :class="{ 'rail-collapsed': isRailCollapsed }">
       <!-- LEFT DOSSIER COLUMN -->
       <div class="dossier-column">
-        <!-- CARD 1: Compact Hero Dossier Card -->
-        <section class="detail-card">
-          <div class="hero-top">
-            <BaseAvatar
-              v-if="level.subject === 'employee'"
-              :src="subjectDisplay.avatar"
-              :name="subjectDisplay.subjectName"
-              size="lg"
-              bordered
-            />
-            <div class="hero-block">
-              <div class="hero-title-row">
-                <h1 class="hero-title">{{ scorecard.name }}</h1>
-                <BaseBadge :color="getSubjectTypeBadgeColor(level.subject)" size="sm">
-                  {{ level.name }}
-                </BaseBadge>
-              </div>
-              <div class="hero-meta-row">
-                <span class="tabular-nums">{{ scorecard.code }}</span>
-                <span class="tabular-nums">v{{ scorecard.version }}</span>
-                <span>{{ subjectDisplay.subjectName }}</span>
-                <span v-if="period">{{ period.name }}</span>
-                <router-link
-                  v-if="activityCount"
-                  :to="`/pms/action-plans?scorecardId=${scorecard.id}`"
-                  class="inline-entity-link"
-                >
-                  {{ activityCount }} {{ activityCount === 1 ? 'activity' : 'activities' }} in the action plan
-                </router-link>
-              </div>
-            </div>
-          </div>
-
-          <!-- Nested Alert 1: Returned for Revision -->
-          <BaseAlert
-            v-if="scorecard.returned_reason"
-            type="subtle"
-            status="warning"
-            title="Returned for Revision"
-            :description="scorecard.returned_reason"
-          >
-            <template #title-badge>
-              <BaseBadge color="warning" size="sm">Action Required</BaseBadge>
-            </template>
-            <template #button>
-              <AppButton
-                variant="secondary-gray"
-                size="md"
-                @click="router.push(`/pms/scorecards/${scorecard.id}/edit`)"
-              >
-                Edit Scorecard
-                <template #icon-right><ExternalLink :size="14" /></template>
-              </AppButton>
-            </template>
-          </BaseAlert>
-
-          <BaseAlert
-            v-if="weightIssue"
-            type="subtle"
-            status="warning"
-            title="Weights Incomplete"
-            :description="weightIssue"
-          />
-
-          <!-- Nested Alert 2: a goal above changed -->
-          <BaseAlert
-            v-if="hasRealignment"
-            type="subtle"
-            status="warning"
-            title="Parent Target Changed"
-            :description="`${realignmentNote} ${realignmentAdvice}`"
-          >
-            <template #title-badge>
-              <BaseBadge color="warning" size="sm">Action Required</BaseBadge>
-            </template>
-            <template v-if="canRealignHere || canReviseVersion" #button>
-              <AppButton
-                variant="secondary-gray"
-                size="md"
-                @click="
-                  canRealignHere
-                    ? (showRealignModal = true)
-                    : router.push(`/pms/scorecards/create?reviseId=${scorecard.id}`)
-                "
-              >
-                {{ canRealignHere ? 'Update Targets' : 'Create Version' }}
-                <template #icon-right><ExternalLink :size="14" /></template>
-              </AppButton>
-            </template>
-          </BaseAlert>
-
-          <!-- Nested Alert 3: Mid-Period Revision Lineage -->
-          <BaseAlert
-            v-if="scorecard.revised_from_id && revisedFromScorecard"
-            type="subtle"
-            status="info"
-            :title="`Revision v${scorecard.version}`"
-            :description="
-              scorecard.revision_reason
-                ? stripHtml(scorecard.revision_reason)
-                : `Supersedes locked scorecard ${revisedFromScorecard.code} (v${revisedFromScorecard.version}).`
-            "
-          >
-            <template #title-badge>
-              <BaseBadge color="blue" size="sm">Revised</BaseBadge>
-            </template>
-            <template #button>
-              <AppButton
-                variant="secondary-gray"
-                size="md"
-                @click="showVersionCompareModal = true"
-              >
-                Compare
-                <template #icon-right><ExternalLink :size="14" /></template>
-              </AppButton>
-            </template>
-          </BaseAlert>
-
-          <!-- Nested Alert 4: Bilateral Performance Agreement Requirement / Link -->
-          <BaseAlert
-            v-if="level.requires_agreement && scorecard.scorecard_state === 'approved'"
-            type="subtle"
-            status="info"
-            :title="
-              linkedAgreement
-                ? 'Agreement Linked'
-                : 'Agreement Required'
-            "
-            :description="
-              linkedAgreement
-                ? isAgreementSigned
-                  ? `Agreement ${linkedAgreement.code} is signed by both parties.`
-                  : `Agreement ${linkedAgreement.code} still needs both signatures before this plan can be agreed.`
-                : 'Create an agreement so both sides can sign it before the plan is locked.'
-            "
-          >
-            <template #title-badge>
-              <BaseBadge color="blue" size="sm">
-                {{ linkedAgreement ? linkedAgreement.code : 'Agreement' }}
-              </BaseBadge>
-            </template>
-            <template #button>
-              <AppButton
-                v-if="linkedAgreement"
-                variant="secondary-gray"
-                size="md"
-                @click="router.push(`/pms/agreements/${linkedAgreement.id}`)"
-              >
-                Open {{ linkedAgreement.code }}
-                <template #icon-right><ExternalLink :size="14" /></template>
-              </AppButton>
-              <AppButton
-                v-else
-                variant="secondary-gray"
-                size="md"
-                @click="openCreateAgreementDrawer"
-              >
-                <template #icon-left><Plus :size="14" /></template>
-                Create Agreement
-              </AppButton>
-            </template>
-          </BaseAlert>
-
-        </section>
-
-        <!-- PRIMARY ROUNDED PILL TABS -->
-        <BaseTabs
-          v-model="detailTab"
-          :tabs="detailTabs"
-          type="rounded"
-          :showCount="true"
-        />
+        <UnderlineTabs v-model="detailTab" :tabs="detailTabs" />
 
         <!-- DETAILS -->
         <template v-if="detailTab === 'details'">
@@ -1683,7 +1708,7 @@ const filteredActivityLogs = computed(() => {
               </router-link>
             </div>
             <div class="kv-item">
-              <span class="kv-label">Scheme</span>
+              <span class="kv-label">Evaluation Scheme</span>
               <span class="kv-value">{{ evaluationSchemeRef ? evaluationSchemeRef.name : 'Default' }}</span>
             </div>
             <div class="kv-item">
@@ -1727,7 +1752,7 @@ const filteredActivityLogs = computed(() => {
             </div>
             <div class="kv-item">
               <span class="kv-label">Agreement Needed</span>
-              <span class="kv-value">{{ level.requires_agreement ? 'Yes' : 'No' }}</span>
+              <span class="kv-value"><FormToggle :model-value="Boolean(level.requires_agreement)" size="sm" disabled :label="level.requires_agreement ? 'Yes' : 'No'" /></span>
             </div>
             <div class="kv-item">
               <span class="kv-label">Locked On</span>
@@ -1828,10 +1853,7 @@ const filteredActivityLogs = computed(() => {
                     </div>
                   </td>
                   <td class="cell-nowrap">
-                    <div class="bool-cell">
-                      <FormCheckbox :model-value="objective.is_mandatory" size="sm" disabled />
-                      <span>{{ objective.is_mandatory ? 'Yes' : 'No' }}</span>
-                    </div>
+                    <FormToggle :model-value="objective.is_mandatory" size="sm" disabled :label="objective.is_mandatory ? 'Yes' : 'No'" />
                   </td>
                   <td v-if="hasParentGoals">
                     {{ firstAndMore(parentGoals(objective.id).map((l) => l.other.name)) }}
@@ -2009,10 +2031,7 @@ const filteredActivityLogs = computed(() => {
                     <td class="cell-nowrap">{{ formatDisplayDateRange(target.bucket_start, target.bucket_end) }}</td>
                     <td class="cell-nowrap tabular-nums">{{ formatMeasureNumericValue(measure, target.target_value) }}</td>
                     <td class="cell-nowrap">
-                      <div class="bool-cell">
-                        <FormCheckbox :model-value="target.is_cumulative" size="sm" disabled />
-                        <span>{{ target.is_cumulative ? 'Yes' : 'No' }}</span>
-                      </div>
+                      <FormToggle :model-value="target.is_cumulative" size="sm" disabled :label="target.is_cumulative ? 'Yes' : 'No'" />
                     </td>
                   </tr>
                 </tbody>
@@ -2189,40 +2208,39 @@ const filteredActivityLogs = computed(() => {
             </span>
           </div>
 
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Interval</th>
-                <th>Dates</th>
-                <th>Target</th>
-                <th>Running Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="selectedMeasureTargets.length === 0">
-                <td colspan="4" class="empty-table-cell">
-                  One target for the whole period
-                </td>
-              </tr>
-              <tr v-for="tgt in selectedMeasureTargets" :key="tgt.id">
-                <td class="td-lead">
-                  <span class="cell-primary">{{ formatBucketLabel(tgt.bucket) }}</span>
-                </td>
-                <td class="cell-nowrap">
-                  {{ formatDisplayDateRange(tgt.bucket_start, tgt.bucket_end) }}
-                </td>
-                <td class="cell-nowrap tabular-nums">
-                  {{ formatMeasureNumericValue(selectedMeasure, tgt.target_value) }}
-                </td>
-                <td class="cell-nowrap">
-                  <div class="bool-cell">
-                    <FormCheckbox :model-value="tgt.is_cumulative" size="sm" disabled />
-                    <span>{{ tgt.is_cumulative ? 'Yes' : 'No' }}</span>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Interval</th>
+                  <th>Dates</th>
+                  <th>Target</th>
+                  <th>Running Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="selectedMeasureTargets.length === 0">
+                  <td colspan="4" class="empty-table-cell">
+                    One target for the whole period
+                  </td>
+                </tr>
+                <tr v-for="tgt in selectedMeasureTargets" :key="tgt.id">
+                  <td class="td-lead">
+                    <span class="cell-primary">{{ formatBucketLabel(tgt.bucket) }}</span>
+                  </td>
+                  <td class="cell-nowrap">
+                    {{ formatDisplayDateRange(tgt.bucket_start, tgt.bucket_end) }}
+                  </td>
+                  <td class="cell-nowrap tabular-nums">
+                    {{ formatMeasureNumericValue(selectedMeasure, tgt.target_value) }}
+                  </td>
+                  <td class="cell-nowrap">
+                    <FormToggle :model-value="Boolean(tgt.is_cumulative)" size="sm" disabled :label="tgt.is_cumulative ? 'Yes' : 'No'" />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <!-- 2. Rating Standards (ScorecardMeasureStandard) when present -->
@@ -2237,28 +2255,30 @@ const filteredActivityLogs = computed(() => {
             </span>
           </div>
 
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Level</th>
-                <th>Points</th>
-                <th>Range</th>
-                <th>Criteria</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="std in selectedMeasureStandards" :key="std.id">
-                <td class="td-lead">
-                  <span class="cell-primary">{{ std.level_label }}</span>
-                </td>
-                <td class="cell-nowrap tabular-nums">{{ std.level_points }} pts</td>
-                <td class="cell-nowrap tabular-nums">
-                  {{ formatStandardRange(std.min_value, std.max_value) }}
-                </td>
-                <td>{{ std.standard_text || '—' }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Level</th>
+                  <th>Points</th>
+                  <th>Range</th>
+                  <th>Criteria</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="std in selectedMeasureStandards" :key="std.id">
+                  <td class="td-lead">
+                    <span class="cell-primary">{{ std.level_label }}</span>
+                  </td>
+                  <td class="cell-nowrap tabular-nums">{{ std.level_points }} pts</td>
+                  <td class="cell-nowrap tabular-nums">
+                    {{ formatStandardRange(std.min_value, std.max_value) }}
+                  </td>
+                  <td>{{ std.standard_text || '—' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <!-- 3. Rollup Sources (ScorecardMeasureRollupSource) when present -->
@@ -2273,37 +2293,39 @@ const filteredActivityLogs = computed(() => {
             </span>
           </div>
 
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Source</th>
-                <th>Interval</th>
-                <th>Share</th>
-                <th>Value</th>
-                <th>Contributed</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="src in selectedMeasureRollupSources" :key="src.id">
-                <td class="td-lead">
-                  <div class="cell-stack">
-                    <span class="cell-primary">
-                      {{ resolveMeasureNameById(src.source_scorecard_measure_id).name }}
-                    </span>
-                    <span class="cell-sub tabular-nums">
-                      {{ resolveMeasureNameById(src.source_scorecard_measure_id).ownerSub }}
-                    </span>
-                  </div>
-                </td>
-                <td class="cell-nowrap">
-                  {{ formatBucketLabel(src.bucket) }} ({{ formatDisplayDate(src.bucket_start) }})
-                </td>
-                <td class="cell-nowrap tabular-nums">{{ src.contribution_percent }}%</td>
-                <td class="cell-nowrap tabular-nums">{{ src.source_value }}</td>
-                <td class="cell-nowrap tabular-nums">{{ src.contributed_value }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Source</th>
+                  <th>Interval</th>
+                  <th>Share</th>
+                  <th>Value</th>
+                  <th>Contributed</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="src in selectedMeasureRollupSources" :key="src.id">
+                  <td class="td-lead">
+                    <div class="cell-stack">
+                      <span class="cell-primary">
+                        {{ resolveMeasureNameById(src.source_scorecard_measure_id).name }}
+                      </span>
+                      <span class="cell-sub tabular-nums">
+                        {{ resolveMeasureNameById(src.source_scorecard_measure_id).ownerSub }}
+                      </span>
+                    </div>
+                  </td>
+                  <td class="cell-nowrap">
+                    {{ formatBucketLabel(src.bucket) }} ({{ formatDisplayDate(src.bucket_start) }})
+                  </td>
+                  <td class="cell-nowrap tabular-nums">{{ src.contribution_percent }}%</td>
+                  <td class="cell-nowrap tabular-nums">{{ src.source_value }}</td>
+                  <td class="cell-nowrap tabular-nums">{{ src.contributed_value }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section
@@ -2315,40 +2337,42 @@ const filteredActivityLogs = computed(() => {
             <h3 class="section-title">{{ group.title }}</h3>
             <span class="table-count-note">{{ group.note }}</span>
           </div>
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Name</th>
-                <th>Share</th>
-                <th>Target</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="share in group.shares" :key="share.id">
-                <td class="td-lead">
-                  <div class="cell-stack">
-                    <span class="cell-primary">{{ share.name }}</span>
-                    <span class="cell-sub tabular-nums">{{ share.note }}</span>
-                  </div>
-                </td>
-                <td class="cell-nowrap tabular-nums">
-                  {{ share.contribution_percent !== null ? `${share.contribution_percent}%` : '—' }}
-                </td>
-                <td class="cell-nowrap tabular-nums">
-                  {{ share.target_value !== null ? share.target_value.toLocaleString() : '—' }}
-                </td>
-                <td class="cell-nowrap">
-                  <BaseBadge :color="getAssignmentStateColor(share.assignment_state)" size="sm">
-                    {{ formatAssignmentStateLabel(share.assignment_state) }}
-                  </BaseBadge>
-                  <span v-if="share.assignment_state === 'rejected' && share.remark" class="cell-sub share-remark">
-                    {{ share.remark }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Name</th>
+                  <th>Share</th>
+                  <th>Target</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="share in group.shares" :key="share.id">
+                  <td class="td-lead">
+                    <div class="cell-stack">
+                      <span class="cell-primary">{{ share.name }}</span>
+                      <span class="cell-sub tabular-nums">{{ share.note }}</span>
+                    </div>
+                  </td>
+                  <td class="cell-nowrap tabular-nums">
+                    {{ share.contribution_percent !== null ? `${share.contribution_percent}%` : '—' }}
+                  </td>
+                  <td class="cell-nowrap tabular-nums">
+                    {{ share.target_value !== null ? share.target_value.toLocaleString() : '—' }}
+                  </td>
+                  <td class="cell-nowrap">
+                    <BaseBadge :color="getAssignmentStateColor(share.assignment_state)" size="sm">
+                      {{ formatAssignmentStateLabel(share.assignment_state) }}
+                    </BaseBadge>
+                    <span v-if="share.assignment_state === 'rejected' && share.remark" class="cell-sub share-remark">
+                      {{ share.remark }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <!-- 4. How the measure is scored -->
@@ -2376,6 +2400,10 @@ const filteredActivityLogs = computed(() => {
             <div class="kv-item">
               <span class="kv-label">Frequency</span>
               <span class="kv-value">{{ getFrequencyLabel(selectedMeasure.frequency) }}</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Signed By</span>
+              <span class="kv-value">{{ getSignoffRules(selectedMeasure).map(getSignoffHolder).join(', ') || 'Nobody' }}</span>
             </div>
             <div class="kv-item">
               <span class="kv-label">Baseline</span>
@@ -2411,17 +2439,11 @@ const filteredActivityLogs = computed(() => {
             </div>
             <div class="kv-item">
               <span class="kv-label">Evidence</span>
-              <div class="bool-cell">
-                <FormCheckbox :model-value="selectedMeasure.requires_evidence" size="sm" disabled />
-                <span>{{ selectedMeasure.requires_evidence ? 'Yes' : 'No' }}</span>
-              </div>
+              <FormToggle :model-value="Boolean(selectedMeasure.requires_evidence)" size="sm" disabled :label="selectedMeasure.requires_evidence ? 'Yes' : 'No'" />
             </div>
             <div class="kv-item">
               <span class="kv-label">Bonus</span>
-              <div class="bool-cell">
-                <FormCheckbox :model-value="selectedMeasure.is_bonus" size="sm" disabled />
-                <span>{{ selectedMeasure.is_bonus ? 'Yes' : 'No' }}</span>
-              </div>
+              <FormToggle :model-value="Boolean(selectedMeasure.is_bonus)" size="sm" disabled :label="selectedMeasure.is_bonus ? 'Yes' : 'No'" />
             </div>
             <div v-if="selectedMeasure.description" class="kv-item kv-span-full">
               <span class="kv-label">Description</span>
@@ -2467,40 +2489,42 @@ const filteredActivityLogs = computed(() => {
             <h3 class="section-title">{{ group.title }}</h3>
             <span class="table-count-note">{{ group.note }}</span>
           </div>
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-lead">Objective Name</th>
-                <th>Alignment</th>
-                <th>Share</th>
-                <th>Rollup Method</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="link in group.links" :key="link.id">
-                <td class="td-lead">
-                  <div class="cell-stack">
-                    <span class="cell-primary">{{ link.other.name }}</span>
-                    <span class="cell-sub tabular-nums">
-                      {{ link.other.code }} ·
-                      <router-link :to="`/pms/scorecards/${link.other.scorecardId}`" class="inline-entity-link">
-                        {{ link.other.scorecardCode }}
-                      </router-link>
-                    </span>
-                  </div>
-                </td>
-                <td class="cell-nowrap">
-                  <BaseBadge :color="getAlignmentBadgeColor(link.alignment)" size="sm">
-                    {{ getAlignmentLabel(link.alignment) }}
-                  </BaseBadge>
-                </td>
-                <td class="cell-nowrap tabular-nums">
-                  {{ link.contribution_percent !== null ? `${link.contribution_percent}%` : 'Not set' }}
-                </td>
-                <td class="cell-nowrap">{{ formatRollupMethodLabel(link.rollup_method) }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-lead">Objective Name</th>
+                  <th>Alignment</th>
+                  <th>Share</th>
+                  <th>Rollup Method</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="link in group.links" :key="link.id">
+                  <td class="td-lead">
+                    <div class="cell-stack">
+                      <span class="cell-primary">{{ link.other.name }}</span>
+                      <span class="cell-sub tabular-nums">
+                        {{ link.other.code }} ·
+                        <router-link :to="`/pms/scorecards/${link.other.scorecardId}`" class="inline-entity-link">
+                          {{ link.other.scorecardCode }}
+                        </router-link>
+                      </span>
+                    </div>
+                  </td>
+                  <td class="cell-nowrap">
+                    <BaseBadge :color="getAlignmentBadgeColor(link.alignment)" size="sm">
+                      {{ getAlignmentLabel(link.alignment) }}
+                    </BaseBadge>
+                  </td>
+                  <td class="cell-nowrap tabular-nums">
+                    {{ link.contribution_percent !== null ? `${link.contribution_percent}%` : 'Not set' }}
+                  </td>
+                  <td class="cell-nowrap">{{ formatRollupMethodLabel(link.rollup_method) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
       </div>
     </BaseDrawer>
@@ -2712,6 +2736,8 @@ const filteredActivityLogs = computed(() => {
         </AppButton>
       </template>
     </BaseDrawer>
+
+    <ActivityPopups ref="activityPopups" />
   </div>
 
   <div v-else class="detail-page">
@@ -2831,7 +2857,6 @@ const filteredActivityLogs = computed(() => {
 .share-remark {
   display: block;
   margin-top: 4px;
-  white-space: normal;
 }
 
 .table-count-note {
@@ -2841,6 +2866,7 @@ const filteredActivityLogs = computed(() => {
 
 .hero-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
 }
@@ -2850,6 +2876,11 @@ const filteredActivityLogs = computed(() => {
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+}
+
+.hero-tabs {
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .hero-title-row {
@@ -3035,14 +3066,6 @@ const filteredActivityLogs = computed(() => {
 .cell-muted {
   font-size: var(--qmt-font-size-sm, 13px);
   color: var(--alias-color-text-secondary, #404040);
-}
-
-.bool-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--qmt-font-size-sm, 13px);
-  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .empty-table-cell {

@@ -293,4 +293,21 @@ const onChange = (event: Event) => {
 .qmt-toggle-wrapper.is-disabled .qmt-toggle-desc {
   color: var(--qmt-toggle-label-disabled, #a1a1a1);
 }
+
+/* Read-only Yes keeps the brand track, so it never looks like No */
+.qmt-toggle-wrapper.is-disabled.is-on .qmt-toggle-track {
+  background-color: var(--qmt-toggle-track-bg-on, #0b529c);
+}
+
+.qmt-toggle-wrapper.is-disabled.is-on .qmt-toggle-thumb {
+  background-color: var(--qmt-toggle-thumb-bg, #ffffff);
+}
+
+.qmt-toggle-wrapper.is-disabled.is-on .qmt-toggle-label {
+  color: var(--qmt-toggle-label, #404040);
+}
+
+.qmt-toggle-wrapper.is-disabled:not(.is-on) .qmt-toggle-label {
+  color: var(--qmt-toggle-supporting, #737373);
+}
 </style>

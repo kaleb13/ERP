@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
@@ -685,7 +686,7 @@ const getRowActionItems = (fa: FrameworkAgreementRecord): DropdownMenuItem[] => 
               <span class="cell-muted">{{ fa.category_name }}</span>
             </td>
             <td v-if="isColVisible('auto_renew')" class="cell-nowrap">
-              <span class="cell-muted">{{ fa.auto_renew ? 'Yes' : 'No' }}</span>
+              <FormToggle :model-value="Boolean(fa.auto_renew)" size="sm" disabled :label="fa.auto_renew ? 'Yes' : 'No'" />
             </td>
             <td v-if="isColVisible('status')" class="cell-nowrap">
               <BaseBadge

@@ -22,15 +22,16 @@ import BaseAlert from '../../../components/common/ui/BaseAlert.vue';
 import BaseBadge from '../../../components/common/ui/BaseBadge.vue';
 import BaseDrawer from '../../../components/common/overlays/BaseDrawer.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../../components/common/overlays/BaseDropdownMenu.vue';
-import FormCheckbox from '../../../components/common/forms/FormCheckbox.vue';
+import FormToggle from '../../../components/common/forms/FormToggle.vue';
 import FormEntitySelect from '../../../components/common/forms/FormEntitySelect.vue';
 import FormInput from '../../../components/common/forms/FormInput.vue';
 import FormSelect from '../../../components/common/forms/FormSelect.vue';
+import FormTextarea from '../../../components/common/forms/FormTextarea.vue';
 import MetricCard from '../../../components/common/ui/MetricCard.vue';
 import QuickCreateModal from '../../../components/common/overlays/QuickCreateModal.vue';
 import { useToast } from '../../../composables/useToast';
 import { useStatusTransitionModal } from '../../../composables/useStatusTransitionModal';
-import { formatDisplayDate } from '../../../utils/dateFormat';
+import { formatDisplayDate, todayIso } from '../../../utils/dateFormat';
 import { performancePeriodsStore } from '../performancePeriodData';
 import {
   d1CommitteesCatalog,
@@ -230,7 +231,7 @@ function handleStatusTransition(row: IntegrityCheckRecord) {
     ],
     onApply: (next, reason) => {
       const nextState = next as IntegrityState;
-      const today = new Date().toISOString().slice(0, 10);
+      const today = todayIso();
       row.check_state = nextState;
       if (reason) row.resolution = reason;
       if (nextState === 'dismissed' || nextState === 'corrected') {
@@ -255,7 +256,7 @@ function handleStateToggle(row: IntegrityCheckRecord) {
 }
 
 function returnEvaluation(row: IntegrityCheckRecord) {
-  row.returned_evaluation_at = new Date().toISOString().slice(0, 10);
+  row.returned_evaluation_at = todayIso();
   if (row.check_state === 'open') row.check_state = 'under_review';
   toast.success(`Returned evaluation for correction (${row.code}).`);
 }
@@ -268,7 +269,7 @@ const isDrawerOpen = computed({
 });
 
 const showModal = ref(false);
-const modalError = ref('');
+const formErrors = reactive<Record<string, string>>({});
 const form = reactive({
   entity_id: '',
   performance_period_id: '',
@@ -282,8 +283,12 @@ const form = reactive({
   evidence: ''
 });
 
+function clearFormErrors() {
+  Object.keys(formErrors).forEach((key) => delete formErrors[key]);
+}
+
 function openCreate() {
-  modalError.value = '';
+  clearFormErrors();
   Object.assign(form, {
     entity_id: '',
     performance_period_id: '',
@@ -300,23 +305,16 @@ function openCreate() {
 }
 
 function saveModal() {
-  modalError.value = '';
-  if (!form.entity_id || !form.performance_period_id) {
-    modalError.value = 'Entity and performance period are required.';
-    return;
-  }
-  if (!form.check_type || !form.severity) {
-    modalError.value = 'Check type and severity are required.';
-    return;
-  }
+  clearFormErrors();
+  if (!form.entity_id) formErrors.entity_id = 'Entity is required.';
+  if (!form.performance_period_id) formErrors.performance_period_id = 'Period is required.';
+  if (!form.check_type) formErrors.check_type = 'Check type is required.';
+  if (!form.severity) formErrors.severity = 'Severity is required.';
   if (!form.organization_unit_id && !form.employee_id && !form.scorecard_code.trim()) {
-    modalError.value = 'Specify at least one subject: unit, employee, or scorecard code.';
-    return;
+    formErrors.subject = 'Select a unit or employee, or enter a reference.';
   }
-  if (!form.finding.trim()) {
-    modalError.value = 'Finding summary is required.';
-    return;
-  }
+  if (!form.finding.trim()) formErrors.finding = 'Finding is required.';
+  if (Object.keys(formErrors).length > 0) return;
   const nextId = nextNumericId(integrityChecksStore.value);
   integrityChecksStore.value.unshift({
     id: nextId,
@@ -331,7 +329,7 @@ function saveModal() {
     scorecard_code: form.scorecard_code.trim(),
     finding: form.finding.trim(),
     evidence: form.evidence.trim(),
-    detected_at: new Date().toISOString().slice(0, 10),
+    detected_at: todayIso(),
     detected_by_employee_id: 201,
     is_automatic: false,
     raised_by_committee_id: form.raised_by_committee_id ? Number(form.raised_by_committee_id) : null,
@@ -415,11 +413,11 @@ function getActions(row: IntegrityCheckRecord): DropdownMenuItem[] {
       @update:perPage="perPage = $event"
     >
       <template #actions>
-        <AppButton variant="secondary-gray" size="md" @click="runConsistencyScan">
+        <AppButton variant="secondary-gray" size="sm" @click="runConsistencyScan">
           <template #icon-left><RefreshCw :size="15" /></template>
           Run Scan
         </AppButton>
-        <AppButton variant="primary" size="md" @click="openCreate">
+        <AppButton variant="primary" size="sm" @click="openCreate">
           <template #icon-left><Plus :size="15" /></template>
           Create Finding
         </AppButton>
@@ -434,6 +432,9 @@ function getActions(row: IntegrityCheckRecord): DropdownMenuItem[] {
           <FormSelect v-model="filterStatus" label="Status" placeholder="Select Status" :options="integrityStateOptions" :teleport="true" clearable />
           <FormSelect v-model="filterDetection" label="Detection" placeholder="Select Source" :options="detectionOptions" :teleport="true" clearable />
           <FormSelect v-model="filterState" label="State" placeholder="Select State" :options="stateFilterOptions" :teleport="true" clearable />
+        </div>
+        <div v-if="activeFilterCount > 0" class="filter-panel-footer">
+          <AppButton variant="secondary-gray" size="sm" @click="resetFilters">Reset Filters</AppButton>
         </div>
       </template>
 
@@ -487,7 +488,7 @@ function getActions(row: IntegrityCheckRecord): DropdownMenuItem[] {
             <tr v-for="row in pagedRows" :key="row.id" class="d1-row-clickable" @click="drawerItem = row">
               <td class="d1-td-lead">
                 <div class="d1-cell-stack">
-                  <span class="d1-cell-primary d1-cell-primary--link">{{ humanizeCode(row.check_type) }}</span>
+                  <span class="d1-cell-primary">{{ humanizeCode(row.check_type) }}</span>
                   <span class="d1-cell-sub">{{ row.code }} · {{ row.finding }}</span>
                 </div>
               </td>
@@ -495,10 +496,7 @@ function getActions(row: IntegrityCheckRecord): DropdownMenuItem[] {
               <td v-if="isColVisible('subject')">{{ getSubjectLabel(row) }}</td>
               <td v-if="isColVisible('severity')"><BaseBadge :color="getSeverityColor(row.severity)" size="sm">{{ humanizeCode(row.severity) }}</BaseBadge></td>
               <td v-if="isColVisible('auto')">
-                <div class="d1-lead-wrap" style="gap: 8px">
-                  <FormCheckbox :modelValue="row.is_automatic" size="sm" disabled :aria-label="`Automatic for ${row.code}`" />
-                  <span>{{ row.is_automatic ? 'Yes' : 'No' }}</span>
-                </div>
+                <FormToggle :modelValue="row.is_automatic" size="sm" disabled :aria-label="`Automatic for ${row.code}`" :label="row.is_automatic ? 'Yes' : 'No'" />
               </td>
               <td v-if="isColVisible('detected')" class="d1-tabular">{{ formatDisplayDate(row.detected_at) }}</td>
               <td v-if="isColVisible('status')" @click.stop>
@@ -532,7 +530,7 @@ function getActions(row: IntegrityCheckRecord): DropdownMenuItem[] {
       </div>
     </AppDataTable>
 
-    <BaseDrawer v-model:show="isDrawerOpen" position="right" width="640px" :title="drawerItem ? humanizeCode(drawerItem.check_type) : ''">
+    <BaseDrawer v-model:show="isDrawerOpen" position="right" width="680px" :title="drawerItem ? humanizeCode(drawerItem.check_type) : ''" :subtitle="drawerItem?.code">
       <div v-if="drawerItem" class="d1-drawer-stack">
         <div class="d1-kv-grid">
           <div class="d1-kv-item"><span class="d1-kv-label">Entity</span><span class="d1-kv-value">{{ getD1EntityName(drawerItem.entity_id) }}</span></div>
@@ -554,7 +552,7 @@ function getActions(row: IntegrityCheckRecord): DropdownMenuItem[] {
           <p class="d1-hero-sub" style="margin: 0">{{ drawerItem.finding }}</p>
         </div>
         <div v-if="drawerItem.evidence" class="d1-subcard">
-          <span class="d1-kv-label">Evidence Comparison</span>
+          <span class="d1-kv-label">Evidence</span>
           <p class="d1-hero-sub" style="margin: 0">{{ drawerItem.evidence }}</p>
         </div>
         <div v-if="drawerItem.resolution" class="d1-subcard">
@@ -580,18 +578,17 @@ function getActions(row: IntegrityCheckRecord): DropdownMenuItem[] {
       @cancel="showModal = false"
     >
       <div class="d1-modal-stack">
-        <BaseAlert v-if="modalError" type="subtle" status="error" :title="modalError" />
         <div class="d1-modal-grid">
-          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="getD1EntityOptions()" :ignore-permission-lock="true" :teleport="true" required />
-          <FormSelect v-model="form.performance_period_id" label="Period" placeholder="Select Period" :options="periodOptions" :teleport="true" required />
-          <FormSelect v-model="form.check_type" label="Check Type" placeholder="Select Type" :options="integrityCheckTypeOptions" :teleport="true" required />
-          <FormSelect v-model="form.severity" label="Severity" placeholder="Select Severity" :options="integritySeverityOptions" :teleport="true" required />
-          <FormSelect v-model="form.organization_unit_id" label="Unit" placeholder="Select Unit" :options="unitOptions" :teleport="true" clearable />
+          <FormEntitySelect v-model="form.entity_id" label="Entity" placeholder="Select Entity" :options="getD1EntityOptions()" :ignore-permission-lock="true" :teleport="true" required :error="formErrors.entity_id" />
+          <FormSelect v-model="form.performance_period_id" label="Period" placeholder="Select Period" :options="periodOptions" :teleport="true" required :error="formErrors.performance_period_id" />
+          <FormSelect v-model="form.check_type" label="Check Type" placeholder="Select Type" :options="integrityCheckTypeOptions" :teleport="true" required :error="formErrors.check_type" />
+          <FormSelect v-model="form.severity" label="Severity" placeholder="Select Severity" :options="integritySeverityOptions" :teleport="true" required :error="formErrors.severity" />
+          <FormSelect v-model="form.organization_unit_id" label="Unit" placeholder="Select Unit" :options="unitOptions" :teleport="true" clearable :error="formErrors.subject" />
           <FormSelect v-model="form.employee_id" label="Employee" placeholder="Select Employee" :options="employeeOptions" :teleport="true" clearable />
-          <FormInput v-model="form.scorecard_code" label="Scorecard / Record Ref" />
+          <FormInput v-model="form.scorecard_code" label="Reference" />
           <FormSelect v-model="form.raised_by_committee_id" label="Committee" placeholder="Select Committee" :options="committeeOptions" :teleport="true" clearable />
-          <FormInput v-model="form.finding" label="Finding Summary" required class="d1-span-2" />
-          <FormInput v-model="form.evidence" label="Evidence Comparison" class="d1-span-2" />
+          <FormTextarea v-model="form.finding" label="Finding" required :rows="2" :error="formErrors.finding" class="d1-span-2" />
+          <FormTextarea v-model="form.evidence" label="Evidence" :rows="2" class="d1-span-2" />
         </div>
       </div>
     </QuickCreateModal>
@@ -599,3 +596,14 @@ function getActions(row: IntegrityCheckRecord): DropdownMenuItem[] {
 </template>
 
 <style scoped src="./d1Styles.css"></style>
+<style scoped>
+.d1-table .d1-tabular {
+  white-space: nowrap;
+}
+
+.filter-panel-footer {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+</style>

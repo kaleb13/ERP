@@ -25,6 +25,8 @@ export type { ColumnDef, SortOption, TableCellDensity, TableHeaderColor };
 interface Props {
   view?: 'table' | 'cards';
   viewStorageKey?: string;
+  cardsOnPage?: boolean;
+  filterIconOnly?: boolean;
   activeFilters?: { key: string; label: string }[];
   title?: string;
   subtitle?: string;
@@ -96,6 +98,8 @@ const emit = defineEmits<{
   <BaseTable
     :view="props.view"
     :viewStorageKey="props.viewStorageKey"
+    :cardsOnPage="props.cardsOnPage"
+    :filterIconOnly="props.filterIconOnly"
     :activeFilters="props.activeFilters"
     @update:view="(v) => emit('update:view', v)"
     @removeFilter="(k) => emit('removeFilter', k)"
@@ -132,6 +136,7 @@ const emit = defineEmits<{
   >
     <template v-if="$slots.header" #header><slot name="header" /></template>
     <template v-if="$slots['header-extra']" #header-extra><slot name="header-extra" /></template>
+    <template v-if="$slots['before-filter']" #before-filter><slot name="before-filter" /></template>
     <template v-if="$slots['toolbar-left']" #toolbar-left><slot name="toolbar-left" /></template>
     <template v-if="$slots['toolbar-right']" #toolbar-right><slot name="toolbar-right" /></template>
     <template v-if="$slots.actions" #actions><slot name="actions" /></template>

@@ -19,7 +19,7 @@ import {
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
-import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+import { useStatusTransitionModal, type StatusTransitionOption } from '../../composables/useStatusTransitionModal';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/common/tables/AppDataTable.vue';
@@ -29,15 +29,13 @@ import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
-import { formatDisplayDate, formatDisplayDateRange, todayIso } from '../../utils/dateFormat';
+import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import {
   scorecardsStore,
   pmsCommitteesCatalog,
-  getEmployeeRefById
 } from './scorecardData';
 import {
   progressReportsStore,
-  progressReportApprovalsStore,
   progressReportStateOptions,
   reportBucketOptions,
   reportScopeOptions,
@@ -49,8 +47,13 @@ import {
   getReportScopeLabel,
   getReportScopeColor,
   getReportTemplateById,
-  getReportSources,
+  canChangeReport,
+  releaseReportResults,
+  startReportReview,
+  type ProgressReportState,
   getCompiledActualsForReport,
+  getReportSubmitBlocker,
+  submitReport,
   getCompiledActivityTargetsForReport,
   resolveReportDisplayMeta,
   type ProgressReportRecord
@@ -61,6 +64,26 @@ const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 const { openStatusModal, openStateModal } = useStatusTransitionModal();
 
+const canMoveStatus = (row: ProgressReportRecord) =>
+  row.state === 'active' && row.report_state !== 'accepted';
+
+/** Offers only the next possible moves. Managers accept or reject on the report's page. */
+const nextStatuses = (row: ProgressReportRecord): StatusTransitionOption[] => {
+  const option = (value: ProgressReportState, extra = {}) => ({
+    value,
+    label: getReportStateLabel(value),
+    color: getReportStateColor(value),
+    ...extra
+  });
+  if (canChangeReport(row)) return [option('submitted')];
+  const decide = { openPage: () => openDetail(row) };
+  return [
+    ...(row.report_state === 'submitted' ? [option('in_review')] : []),
+    option('accepted', decide),
+    option('rejected', decide)
+  ];
+};
+
 const handleOpenReportStatusTransition = (row: ProgressReportRecord) => {
   openStatusModal({
     entityType: 'Progress Report',
@@ -68,20 +91,8 @@ const handleOpenReportStatusTransition = (row: ProgressReportRecord) => {
     current: row.report_state,
     currentLabel: getReportStateLabel(row.report_state),
     currentColor: getReportStateColor(row.report_state),
-    options: progressReportStateOptions.map((opt) => ({
-      value: opt.value,
-      label: opt.label,
-      color: getReportStateColor(opt.value),
-      requiresReason: opt.value === 'rejected',
-      reasonLabel: 'Rejection Reason',
-      reasonPlaceholder: `Explain why progress report ${row.code} is rejected...`
-    })),
-    onApply: (nextStatus, reason) => {
-      row.report_state = nextStatus as ProgressReportRecord['report_state'];
-      toast.success(
-        `Progress Report ${row.code} updated to ${getReportStateLabel(row.report_state)}${reason ? ` (${reason})` : ''}.`
-      );
-    }
+    options: nextStatuses(row),
+    onApply: (next) => (next === 'in_review' ? startReportReview(row) : submitReportFromRow(row))
   });
 };
 
@@ -144,11 +155,11 @@ watch([searchQuery, filterScorecard, filterBucket, filterScope, filterStatus, fi
 
 const columns = ref<ColumnDef[]>([
   { key: 'report', label: 'Report', visible: true, hideable: false },
-  { key: 'window', label: 'Window', visible: true },
-  { key: 'bucket', label: 'Bucket', visible: true },
+  { key: 'window', label: 'Dates', visible: true },
+  { key: 'bucket', label: 'Interval', visible: true },
   { key: 'scope', label: 'Scope', visible: true },
   { key: 'sender', label: 'Sender', visible: true },
-  { key: 'compiled', label: 'Compiled', visible: true },
+  { key: 'compiled', label: 'Results', visible: true },
   { key: 'status', label: 'Status', visible: true },
   { key: 'committee', label: 'Committee', visible: false },
   { key: 'template', label: 'Template', visible: false },
@@ -159,7 +170,7 @@ const columns = ref<ColumnDef[]>([
 
 const sortOptions: SortOption[] = [
   { key: 'report', label: 'Report' },
-  { key: 'window', label: 'Window' },
+  { key: 'window', label: 'Dates' },
   { key: 'submitted_at', label: 'Submitted' },
   { key: 'status', label: 'Status' }
 ];
@@ -200,7 +211,7 @@ const scorecardFilterOptions = computed(() =>
 
 const bucketFilterOptions = [
   ...reportBucketOptions,
-  { value: 'ad_hoc', label: 'Ad-Hoc' }
+  { value: 'ad_hoc', label: 'Own Dates' }
 ];
 
 const stateFilterOptions = [
@@ -307,7 +318,7 @@ function handleToggleColumn(key: string) {
 function getCompiledSummary(report: ProgressReportRecord): string {
   const actualsCount = getCompiledActualsForReport(report).length;
   const targetsCount = getCompiledActivityTargetsForReport(report).length;
-  return `${actualsCount} actuals · ${targetsCount} tasks`;
+  return `${actualsCount} ${actualsCount === 1 ? 'measure' : 'measures'} · ${targetsCount} ${targetsCount === 1 ? 'activity' : 'activities'}`;
 }
 
 function getCommitteeName(committeeId: number | null): string {
@@ -320,58 +331,13 @@ function openDetail(row: ProgressReportRecord) {
 }
 
 function submitReportFromRow(row: ProgressReportRecord) {
-  if (row.is_integrated) {
-    const sources = getReportSources(row.id);
-    if (sources.length === 0) {
-      toast.warning(`Add accepted source reports to ${row.code} before submitting.`);
-      router.push(`/pms/progress-reports/${row.id}/edit`);
-      return;
-    }
-    const unaccepted = sources.filter((src) => {
-      const target = progressReportsStore.value.find((p) => p.id === src.source_progress_report_id);
-      return !target || target.report_state !== 'accepted';
-    });
-    if (unaccepted.length > 0) {
-      toast.warning(
-        `Cannot submit ${row.code}: ${unaccepted.length} source report(s) are not yet accepted.`
-      );
-      return;
-    }
+  const blocker = getReportSubmitBlocker(row);
+  if (blocker) {
+    toast.warning(blocker);
+    return;
   }
-
-  const stamp = todayIso();
-  row.report_state = 'submitted';
-  row.submitted_at = stamp;
-  const meta = resolveReportDisplayMeta(row);
-  const existingPending = progressReportApprovalsStore.value.some(
-    (a) => a.progress_report_id === row.id && a.approval_state === 'pending'
-  );
-  if (!existingPending) {
-    const sup = getEmployeeRefById(meta.scorecard?.supervisor_employee_id);
-    progressReportApprovalsStore.value.push({
-      id: Date.now(),
-      entity_id: row.entity_id,
-      progress_report_id: row.id,
-      step_order:
-        progressReportApprovalsStore.value.filter((a) => a.progress_report_id === row.id).length + 1,
-      step_name: 'Closest Manager',
-      approver_employee_id: sup?.id || 202,
-      approver_name: sup?.name || 'Tigist Alemu',
-      approver_role: sup?.title || 'Director',
-      approval_state: 'pending',
-      comments: null,
-      seen_at: null,
-      approved_at: null,
-      state: 'active'
-    });
-  }
-  row.logs.unshift({
-    id: Date.now(),
-    actor: meta.senderName,
-    action: `submitted progress report ${row.code} for sign-off.`,
-    changed_at: stamp
-  });
-  toast.success(`${row.code} submitted for review.`);
+  submitReport(row);
+  toast.success(`${row.code} submitted for sign-off.`);
 }
 
 async function toggleState(row: ProgressReportRecord) {
@@ -400,23 +366,30 @@ async function deleteRow(row: ProgressReportRecord) {
     entityName: row.code
   });
   if (!ok) return;
+  releaseReportResults(row.id);
   progressReportsStore.value = progressReportsStore.value.filter((r) => r.id !== row.id);
   selectedRowIds.value = selectedRowIds.value.filter((id) => id !== row.id);
   toast.success(`${row.code} deleted.`);
 }
 
 async function handleBulkDelete() {
-  const count = selectedRowIds.value.length;
-  if (count === 0) return;
+  const deletable = progressReportsStore.value.filter((r) => selectedRowIds.value.includes(r.id) && canChangeReport(r));
+  const kept = selectedRowIds.value.length - deletable.length;
+  const count = deletable.length;
+  if (count === 0) {
+    if (kept > 0) toast.warning('Sent and accepted reports cannot be deleted.');
+    return;
+  }
   const ok = await confirmDelete({
     entityType: 'Progress Report',
     count
   });
   if (!ok) return;
-  const idSet = new Set(selectedRowIds.value);
+  deletable.forEach((r) => releaseReportResults(r.id));
+  const idSet = new Set(deletable.map((r) => r.id));
   progressReportsStore.value = progressReportsStore.value.filter((r) => !idSet.has(r.id));
   selectedRowIds.value = [];
-  toast.success(`${count} progress report(s) deleted.`);
+  toast.success(`${count} ${count === 1 ? 'report' : 'reports'} deleted.${kept ? ` ${kept} sent or accepted kept.` : ''}`);
 }
 
 function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
@@ -429,7 +402,7 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
     }
   ];
 
-  if (row.state === 'active' && (row.report_state === 'draft' || row.report_state === 'rejected')) {
+  if (canChangeReport(row)) {
     items.push({
       key: 'edit',
       label: 'Edit',
@@ -453,13 +426,15 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
     onClick: () => toggleState(row)
   });
 
-  items.push({
-    key: 'delete',
-    label: 'Delete',
-    icon: Trash2,
-    destructive: true,
-    onClick: () => deleteRow(row)
-  });
+  if (canChangeReport(row)) {
+    items.push({
+      key: 'delete',
+      label: 'Delete',
+      icon: Trash2,
+      destructive: true,
+      onClick: () => deleteRow(row)
+    });
+  }
 
   return items;
 }
@@ -505,7 +480,7 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
     <!-- Single-Table Directory -->
     <AppDataTable
       title="Progress Reports"
-      subtitle="Periodic and ad-hoc plan reports consolidating measure readings, action tasks, and sign-off chains."
+      subtitle="What each scorecard achieved in a week, month or quarter, sent up for managers to accept."
       v-model:searchQuery="searchQuery"
       searchPlaceholder="Search report..."
       :columns="columns"
@@ -543,8 +518,8 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
           />
           <FormSelect
             v-model="filterBucket"
-            label="Bucket"
-            placeholder="Select Bucket"
+            label="Interval"
+            placeholder="Select Interval"
             :options="bucketFilterOptions"
             :clearable="true"
             :teleport="true"
@@ -597,17 +572,17 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
                 </span>
               </div>
             </th>
-            <th v-if="isColVisible('window')" class="sortable-th" @click="toggleColumnSort('window')">
+            <th v-if="isColVisible('window')" class="th-dates sortable-th" @click="toggleColumnSort('window')">
               <span class="th-sort-btn">
-                <span>Window</span>
+                <span>Dates</span>
                 <ArrowUp v-if="sortKey === 'window' && sortOrder === 'asc'" :size="16" class="sort-icon" />
                 <ArrowDown v-else-if="sortKey === 'window' && sortOrder === 'desc'" :size="16" class="sort-icon" />
               </span>
             </th>
-            <th v-if="isColVisible('bucket')">Bucket</th>
+            <th v-if="isColVisible('bucket')">Interval</th>
             <th v-if="isColVisible('scope')">Scope</th>
             <th v-if="isColVisible('sender')">Sender</th>
-            <th v-if="isColVisible('compiled')">Compiled</th>
+            <th v-if="isColVisible('compiled')">Results</th>
             <th v-if="isColVisible('status')" class="sortable-th" @click="toggleColumnSort('status')">
               <span class="th-sort-btn">
                 <span>Status</span>
@@ -655,7 +630,7 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
                 </div>
               </div>
             </td>
-            <td v-if="isColVisible('window')">
+            <td v-if="isColVisible('window')" class="td-dates">
               <span class="tabular-nums">{{ formatDisplayDateRange(row.period_from, row.period_to) }}</span>
             </td>
             <td v-if="isColVisible('bucket')">
@@ -676,11 +651,10 @@ function getRowActionItems(row: ProgressReportRecord): DropdownMenuItem[] {
             </td>
             <td v-if="isColVisible('status')">
               <BaseBadge
-                clickable
+                :clickable="canMoveStatus(row)"
                 :color="getReportStateColor(row.report_state)"
                 size="sm"
-                title="Click to change report status"
-                @click="handleOpenReportStatusTransition(row)"
+                @click="canMoveStatus(row) && handleOpenReportStatusTransition(row)"
               >
                 {{ getReportStateLabel(row.report_state) }}
               </BaseBadge>

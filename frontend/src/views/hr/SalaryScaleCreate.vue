@@ -510,57 +510,59 @@ const breadcrumbItems = [
 
               <!-- Inline Steps Sub-Table (Rule 11) -->
               <div class="grade-steps-table-wrapper">
-                <table class="repeater-steps-table">
-                  <thead>
-                    <tr>
-                      <th class="th-no" style="width: 50px;">No.</th>
-                      <th class="th-amount">Monthly Amount</th>
-                      <th class="th-wait">Wait Year to Qualify</th>
-                      <th class="th-actions" style="width: 44px; text-align: right;">
-                        <IconColumnSolid :size="14" class="header-col-icon" />
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="(step, sIdx) in row.steps" :key="step.step_number">
-                      <td class="td-no">{{ sIdx + 1 }}</td>
-                      <td class="td-amount">
-                        <div class="step-amount-cell">
-                          <input 
-                            type="number" 
-                            v-model.number="step.amount" 
-                            class="step-amount-input tabular-nums"
-                          />
-                          <span class="step-currency-label">{{ form.currency_code }}</span>
-                        </div>
-                      </td>
-                      <td class="td-wait">
-                        <span v-if="step.step_number === 1" class="step-baseline-text">
-                          Entry Baseline
-                        </span>
-                        <div v-else class="step-wait-input-wrap">
-                          <input 
-                            type="number" 
-                            v-model.number="step.increment_years" 
-                            class="step-wait-input tabular-nums"
-                            min="1"
-                            max="10"
-                          />
-                        </div>
-                      </td>
-                      <td class="td-actions" style="text-align: right;">
-                        <button 
-                          type="button" 
-                          class="btn-step-expand" 
-                          @click="openStepModal(step, row)" 
-                          title="Expand Step Details"
-                        >
-                          <Maximize2 :size="13" />
-                        </button>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                <div class="table-scroll-x">
+                  <table class="repeater-steps-table">
+                    <thead>
+                      <tr>
+                        <th class="th-no" style="width: 50px;">No.</th>
+                        <th class="th-amount">Monthly Amount</th>
+                        <th class="th-wait">Wait Year to Qualify</th>
+                        <th class="th-actions" style="width: 44px; text-align: right;">
+                          <IconColumnSolid :size="14" class="header-col-icon" />
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="(step, sIdx) in row.steps" :key="step.step_number">
+                        <td class="td-no">{{ sIdx + 1 }}</td>
+                        <td class="td-amount">
+                          <div class="step-amount-cell">
+                            <input 
+                              type="number" 
+                              v-model.number="step.amount" 
+                              class="step-amount-input tabular-nums"
+                            />
+                            <span class="step-currency-label">{{ form.currency_code }}</span>
+                          </div>
+                        </td>
+                        <td class="td-wait">
+                          <span v-if="step.step_number === 1" class="step-baseline-text">
+                            Entry Baseline
+                          </span>
+                          <div v-else class="step-wait-input-wrap">
+                            <input 
+                              type="number" 
+                              v-model.number="step.increment_years" 
+                              class="step-wait-input tabular-nums"
+                              min="1"
+                              max="10"
+                            />
+                          </div>
+                        </td>
+                        <td class="td-actions" style="text-align: right;">
+                          <button 
+                            type="button" 
+                            class="btn-step-expand" 
+                            @click="openStepModal(step, row)" 
+                            title="Expand Step Details"
+                          >
+                            <Maximize2 :size="13" />
+                          </button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
                 <div class="table-progress-note">
                   Automatic Progress Path Configuration for this Grade.
                 </div>

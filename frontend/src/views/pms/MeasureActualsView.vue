@@ -1,22 +1,22 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, nextTick, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus,
   Eye,
   Edit2,
   Send,
-  Lock,
+  PenLine,
   Check,
   X,
   Trash2,
   MoreVertical,
   Activity,
   Clock,
-  CheckCircle2,
   AlertTriangle,
   ArrowUp,
-  ArrowDown
+  ArrowDown,
+  ExternalLink
 } from 'lucide-vue-next';
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
@@ -30,11 +30,17 @@ import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
-import { formatDisplayDateRange, todayIso } from '../../utils/dateFormat';
-import { scorecardsStore } from './scorecardData';
-import { activityBucketOptions, getBucketLabel } from './actionPlanData';
+import { formatDisplayDate, formatDisplayDateRange, todayIso } from '../../utils/dateFormat';
+import { currentEmployeeId } from './evaluationSharedData';
+import { getEmployeeRefById, scorecardsStore, type TargetBucket } from './scorecardData';
+import { getBucketLabel } from './actionPlanData';
+import { frequencyBucket } from './targetWindows';
+import ReadingModal from './ReadingModal.vue';
 import {
   scorecardMeasureActualsStore,
+  actualEvidenceStore,
+  evidenceBlocker,
+  startSignoff,
   actualDataStateOptions,
   actualAssuranceStateOptions,
   bandFilterOptions,
@@ -44,80 +50,37 @@ import {
   getAssuranceColor,
   getSourceLabel,
   getStatusBandById,
+  formatAchievement,
   formatMeasureNumeric,
   resolveActualMeasureMeta,
+  getReadingTarget,
+  getSignoffStepHolder,
+  getWaitingStep,
+  listResultsToEnter,
+  type ResultToEnter,
   type ScorecardMeasureActualRecord
 } from './measureActualData';
 
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
-const { openStatusModal, openStateModal } = useStatusTransitionModal();
-
-const handleOpenAssuranceTransition = (row: ScorecardMeasureActualRecord) => {
-  const reasonRequired = new Set(['returned', 'rejected']);
-  openStatusModal({
-    entityType: 'Assurance Status',
-    entityName: resolveActualMeasureMeta(row).measureName,
-    current: row.assurance_state,
-    currentLabel: getAssuranceLabel(row.assurance_state),
-    currentColor: getAssuranceColor(row.assurance_state),
-    options: actualAssuranceStateOptions.map((opt) => ({
-      value: opt.value,
-      label: opt.label,
-      color: getAssuranceColor(opt.value),
-      requiresReason: reasonRequired.has(opt.value),
-      reasonLabel: `${opt.label} Reason`,
-      reasonPlaceholder: `Enter assurance note for marking actual as ${opt.label}...`
-    })),
-    onApply: (nextStatus, reason) => {
-      row.assurance_state = nextStatus as ScorecardMeasureActualRecord['assurance_state'];
-      toast.success(
-        `Assurance status updated to ${getAssuranceLabel(row.assurance_state)}${reason ? ` (${reason})` : ''}.`
-      );
-    }
-  });
-};
-
-const handleOpenDataStateTransition = (row: ScorecardMeasureActualRecord) => {
-  openStatusModal({
-    entityType: 'Actual Data State',
-    entityName: resolveActualMeasureMeta(row).measureName,
-    current: row.data_state,
-    currentLabel: getDataStateLabel(row.data_state),
-    currentColor: getDataStateColor(row.data_state),
-    options: actualDataStateOptions.map((opt) => ({
-      value: opt.value,
-      label: opt.label,
-      color: getDataStateColor(opt.value),
-      requiresReason: opt.value === 'corrected',
-      reasonLabel: 'Correction Reason',
-      reasonPlaceholder: 'Explain what changed in this corrected actual...'
-    })),
-    onApply: (nextStatus, reason) => {
-      row.data_state = nextStatus as ScorecardMeasureActualRecord['data_state'];
-      toast.success(
-        `Data state updated to ${getDataStateLabel(row.data_state)}${reason ? ` (${reason})` : ''}.`
-      );
-    }
-  });
-};
+const { openStateModal, openStatusModal } = useStatusTransitionModal();
 
 const handleOpenActualRecordStateTransition = (row: ScorecardMeasureActualRecord) => {
   openStateModal({
-    entityType: 'Measure Actual',
+    entityType: 'Measure Result',
     entityName: resolveActualMeasureMeta(row).measureName,
     current: row.state,
     onApply: (nextState, reason) => {
       row.state = nextState;
       toast.success(
-        `Measure actual record is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
+        `Measure result record is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
       );
     }
   });
 };
 
-const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Measure Actuals' }];
+const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Measure Results' }];
 
 // ─── 4 Mandatory Operational KPI Cards (Bare on #FAFAFA Canvas) ──────────────
 
@@ -125,28 +88,56 @@ const activeActuals = computed(() =>
   scorecardMeasureActualsStore.value.filter((r) => r.state === 'active')
 );
 
-const kpiTotalReadings = computed(() => activeActuals.value.length);
+const kpiPendingSignoff = computed(() => activeActuals.value.filter(awaitsSignature).length);
 
-const kpiPendingSignoff = computed(
-  () =>
-    activeActuals.value.filter(
-      (r) => r.assurance_state === 'pending' || r.assurance_state === 'in_progress'
-    ).length
-);
+const resultsToEnter = computed(listResultsToEnter);
+const lateCount = computed(() => resultsToEnter.value.filter((r) => r.late).length);
+const isReturned = (r: ScorecardMeasureActualRecord) => r.state === 'active' && r.assurance_state === 'returned';
 
-const kpiOnTarget = computed(
-  () =>
-    activeActuals.value.filter((r) => {
-      const band = getStatusBandById(r.status_band_id);
-      return band?.code === 'GREEN';
-    }).length
-);
+// ─── Quick views: what still needs someone ───────────────────────────────────
 
-const kpiMissingOrReturned = computed(
+type ResultView = 'all' | 'enter' | 'sign' | 'returned';
+const resultView = ref<ResultView>('all');
+const viewCards = computed(() => [
+  {
+    id: 'all' as const,
+    label: 'All Results',
+    value: scorecardMeasureActualsStore.value.length,
+    subtext: 'On every scorecard',
+    icon: Activity
+  },
+  {
+    id: 'enter' as const,
+    label: 'To Enter',
+    value: resultsToEnter.value.length,
+    subtext: `${lateCount.value} late`,
+    icon: Clock
+  },
+  {
+    id: 'sign' as const,
+    label: 'To Sign Off',
+    value: kpiPendingSignoff.value,
+    subtext: 'Waiting for a signature',
+    icon: PenLine
+  },
+  {
+    id: 'returned' as const,
+    label: 'Returned',
+    value: activeActuals.value.filter(isReturned).length,
+    subtext: 'Sent back to be fixed',
+    icon: AlertTriangle
+  }
+]);
+/** A second click on the open card goes back to every result. */
+const showView = (id: ResultView) => (resultView.value = resultView.value === id ? 'all' : id);
+const emptyText = computed(
   () =>
-    activeActuals.value.filter(
-      (r) => r.data_state === 'missing' || r.assurance_state === 'returned'
-    ).length
+    ({
+      all: 'No measure results match the active search or filters.',
+      enter: 'No results to enter.',
+      sign: 'No results are waiting for sign-off.',
+      returned: 'No results have been returned.'
+    })[resultView.value]
 );
 
 // ─── Directory State ─────────────────────────────────────────────────────────
@@ -163,20 +154,27 @@ const currentPage = ref(1);
 const perPage = ref(10);
 const selectedRowIds = ref<number[]>([]);
 
-watch([searchQuery, filterScorecard, filterBucket, filterBand, filterStatus, filterDataState], () => {
+watch([resultView, searchQuery, filterScorecard, filterBucket, filterBand, filterStatus, filterDataState], () => {
   currentPage.value = 1;
 });
+// A tick made in one view must not delete rows that another view hides
+watch(resultView, () => (selectedRowIds.value = []));
+
+const intervalOptions = (['year', 'half_year', 'quarter', 'month', 'week', 'day'] as TargetBucket[]).map((value) => ({
+  value,
+  label: getBucketLabel(value)
+}));
 
 const columns = ref<ColumnDef[]>([
   { key: 'measure', label: 'Measure', visible: true, hideable: false },
-  { key: 'window', label: 'Window', visible: true },
+  { key: 'window', label: 'Dates', visible: true },
   { key: 'target', label: 'Target', visible: true },
-  { key: 'actual', label: 'Actual', visible: true },
+  { key: 'actual', label: 'Result', visible: true },
   { key: 'achievement', label: 'Achievement', visible: true },
-  { key: 'band', label: 'Band', visible: true },
+  { key: 'band', label: 'Target Status', visible: true },
   { key: 'status', label: 'Status', visible: true },
-  { key: 'data_state', label: 'Data', visible: false },
-  { key: 'bucket', label: 'Bucket', visible: false },
+  { key: 'data_state', label: 'Data State', visible: false },
+  { key: 'bucket', label: 'Interval', visible: false },
   { key: 'source', label: 'Source', visible: false },
   { key: 'collector', label: 'Collector', visible: false },
   { key: 'state', label: 'State', visible: false },
@@ -185,7 +183,7 @@ const columns = ref<ColumnDef[]>([
 
 const sortOptions: SortOption[] = [
   { key: 'measure', label: 'Measure' },
-  { key: 'window', label: 'Window' },
+  { key: 'window', label: 'Dates' },
   { key: 'achievement', label: 'Achievement' },
   { key: 'status', label: 'Status' }
 ];
@@ -201,13 +199,13 @@ const toggleColumnSort = (key: string) => {
 
 const activeFilterCount = computed(
   () =>
-    [
+    (resultView.value === 'enter' ? [filterScorecard.value, filterBucket.value] : [
       filterScorecard.value,
       filterBucket.value,
       filterBand.value,
       filterStatus.value,
       filterDataState.value
-    ].filter(Boolean).length
+    ]).filter(Boolean).length
 );
 
 const resetFilters = () => {
@@ -230,6 +228,8 @@ const isColVisible = (key: string) => columns.value.find((c) => c.key === key)?.
 
 const filteredActuals = computed(() => {
   let list = [...scorecardMeasureActualsStore.value];
+  if (resultView.value === 'sign') list = list.filter(awaitsSignature);
+  if (resultView.value === 'returned') list = list.filter(isReturned);
 
   if (searchQuery.value.trim()) {
     const q = searchQuery.value.toLowerCase().trim();
@@ -285,6 +285,52 @@ const paginatedActuals = computed(() => {
   return filteredActuals.value.slice(start, start + perPage.value);
 });
 
+const filteredToEnter = computed(() => {
+  const q = searchQuery.value.toLowerCase().trim();
+  return resultsToEnter.value.filter(
+    (r) =>
+      (!q || [r.measure.name, r.scorecard.name, r.scorecard.code].some((t) => t.toLowerCase().includes(q))) &&
+      (!filterScorecard.value || String(r.scorecard.id) === filterScorecard.value) &&
+      (!filterBucket.value || frequencyBucket[r.measure.frequency] === filterBucket.value)
+  );
+});
+const paginatedToEnter = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return filteredToEnter.value.slice(start, start + perPage.value);
+});
+
+const targetOf = (r: ResultToEnter) => {
+  const show = (value: number | null) => formatMeasureNumeric(value, r.measure.unit, r.measure.currency_id);
+  if (r.measure.polarity === 'within_range') {
+    return `${show(r.measure.range_min ?? null)} to ${show(r.measure.range_max ?? null)}`;
+  }
+  return show(r.record ? r.record.target_value : getReadingTarget(r.measure, r));
+};
+
+const waitingFor = (row: ScorecardMeasureActualRecord) => {
+  const step = awaitsSignature(row) ? getWaitingStep(row.id) : null;
+  return step ? getSignoffStepHolder(step) : '—';
+};
+
+// ─── Result popup ────────────────────────────────────────────────────────────
+
+const readingModal = ref<InstanceType<typeof ReadingModal> | null>(null);
+const modalScorecardId = ref(0);
+
+async function enterResult(r: ResultToEnter) {
+  modalScorecardId.value = r.scorecard.id;
+  await nextTick();
+  readingModal.value?.open(r.measure, r.period, r.record, r.start);
+}
+
+async function editReturned(row: ScorecardMeasureActualRecord) {
+  const { measure } = resolveActualMeasureMeta(row);
+  if (!measure) return;
+  modalScorecardId.value = row.scorecard_id;
+  await nextTick();
+  readingModal.value?.open(measure, { start: row.bucket_start, end: row.bucket_end }, row);
+}
+
 const allSelectedOnPage = computed(
   () =>
     paginatedActuals.value.length > 0 &&
@@ -320,36 +366,59 @@ const openDetail = (row: ScorecardMeasureActualRecord) => {
   router.push(`/pms/measure-actuals/${row.id}`);
 };
 
-const handleSubmitReading = (row: ScorecardMeasureActualRecord) => {
-  row.data_state = 'provisional';
-  row.assurance_state = 'pending';
+const submitReading = (row: ScorecardMeasureActualRecord) => {
+  if (evidenceBlocker(resolveActualMeasureMeta(row).measure, actualEvidenceStore.value[row.id] ?? [])) {
+    openReading(row);
+    return;
+  }
+  startSignoff(row);
   row.activity_log.unshift({
     id: Date.now(),
-    actor: 'Tigist Alemu',
-    action: `submitted ${row.code} for assurance sign-off.`,
+    actor: getEmployeeRefById(currentEmployeeId.value)?.name || 'Collector',
+    action: `submitted ${row.code} for sign-off.`,
     changed_at: todayIso()
   });
-  toast.success(`${row.code} submitted for sign-off.`);
+  toast.success(`${row.code} submitted.`);
 };
 
-const handleLockReading = (row: ScorecardMeasureActualRecord) => {
-  row.locked_at = todayIso();
-  row.locked_by_employee_id = 201;
-  row.data_state = 'final';
-  row.activity_log.unshift({
-    id: Date.now(),
-    actor: 'Girma Bekele',
-    action: `locked ${row.code} at ${row.actual_value}.`,
-    changed_at: todayIso()
+const openReading = (row: ScorecardMeasureActualRecord) =>
+  router.push(`/pms/measure-actuals/${row.id}?record=1`);
+
+const awaitsSignature = (row: ScorecardMeasureActualRecord) =>
+  row.state === 'active' &&
+  row.actual_value !== null &&
+  (row.assurance_state === 'pending' || row.assurance_state === 'in_progress');
+
+const canMoveStatus = (row: ScorecardMeasureActualRecord) =>
+  awaitsSignature(row) || canSubmitReading(row);
+
+/** Signatures are given on the result's page; only sending it back in happens here. */
+const openStatusMenu = (row: ScorecardMeasureActualRecord) => {
+  const openPage = () => openDetail(row);
+  openStatusModal({
+    entityType: 'Status',
+    entityName: resolveActualMeasureMeta(row).measureName,
+    current: row.assurance_state,
+    currentLabel: getAssuranceLabel(row.assurance_state),
+    currentColor: getAssuranceColor(row.assurance_state),
+    options:
+      row.assurance_state === 'returned'
+        ? [{ value: 'pending', label: 'Pending', color: 'warning', description: 'Send it for sign-off again' }]
+        : (['accepted', 'returned', 'rejected'] as const).map((value) => ({
+            value,
+            label: getAssuranceLabel(value),
+            color: getAssuranceColor(value),
+            openPage
+          })),
+    onApply: () => submitReading(row)
   });
-  toast.success(`${row.code} locked.`);
 };
 
 const handleToggleState = async (row: ScorecardMeasureActualRecord) => {
   const meta = resolveActualMeasureMeta(row);
   if (row.state === 'active') {
     const ok = await confirmDeactivate({
-      entityType: 'Measure Actual',
+      entityType: 'Measure Result',
       entityName: `${row.code} — ${meta.measureName}`
     });
     if (!ok) return;
@@ -357,7 +426,7 @@ const handleToggleState = async (row: ScorecardMeasureActualRecord) => {
     toast.success(`${row.code} deactivated.`);
   } else {
     const ok = await confirmActivate({
-      entityType: 'Measure Actual',
+      entityType: 'Measure Result',
       entityName: `${row.code} — ${meta.measureName}`
     });
     if (!ok) return;
@@ -368,7 +437,7 @@ const handleToggleState = async (row: ScorecardMeasureActualRecord) => {
 
 const handleDeleteSingle = async (row: ScorecardMeasureActualRecord) => {
   const ok = await confirmDelete({
-    entityType: 'Measure Actual',
+    entityType: 'Measure Result',
     entityName: row.code
   });
   if (!ok) return;
@@ -381,8 +450,15 @@ const handleDeleteSingle = async (row: ScorecardMeasureActualRecord) => {
 
 const handleBulkDelete = async () => {
   if (selectedRowIds.value.length === 0) return;
+  const locked = scorecardMeasureActualsStore.value.filter(
+    (r) => r.locked_at && selectedRowIds.value.includes(r.id)
+  );
+  if (locked.length > 0) {
+    toast.error(`Locked results cannot be deleted: ${locked.map((r) => r.code).join(', ')}.`);
+    return;
+  }
   const ok = await confirmDelete({
-    entityType: 'Measure Actual',
+    entityType: 'Measure Result',
     entityName: `${selectedRowIds.value.length} selected`,
     count: selectedRowIds.value.length
   });
@@ -392,8 +468,12 @@ const handleBulkDelete = async () => {
     (r) => !ids.has(r.id)
   );
   selectedRowIds.value = [];
-  toast.success('Selected readings deleted.');
+  toast.success('Selected results deleted.');
 };
+
+// Same rule as the row menu's Submit action: the status badge is clickable only when Submit is allowed.
+const canSubmitReading = (row: ScorecardMeasureActualRecord) =>
+  !row.locked_at && row.state === 'active' && row.assurance_state === 'returned' && row.actual_value !== null;
 
 const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[] => {
   const items: DropdownMenuItem[] = [
@@ -417,29 +497,23 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
   if (
     !row.locked_at &&
     row.state === 'active' &&
-    (row.data_state === 'provisional' || row.assurance_state === 'returned') &&
+    row.assurance_state === 'returned' &&
     row.actual_value !== null
   ) {
     items.push({
       key: 'submit',
       label: 'Submit',
       icon: Send,
-      onClick: () => handleSubmitReading(row)
+      onClick: () => submitReading(row)
     });
   }
 
-  if (
-    !row.locked_at &&
-    row.state === 'active' &&
-    (row.assurance_state === 'accepted' ||
-      (row.assurance_state === 'not_required' && row.data_state === 'final'))
-  ) {
-    items.push({
-      key: 'lock',
-      label: 'Lock',
-      icon: Lock,
-      onClick: () => handleLockReading(row)
-    });
+  if (row.actual_value === null && row.state === 'active') {
+    items.push({ key: 'enter', label: 'Create Result', icon: Edit2, onClick: () => openReading(row) });
+  }
+
+  if (awaitsSignature(row)) {
+    items.push({ key: 'sign', label: 'Sign Off', icon: PenLine, onClick: () => openDetail(row) });
   }
 
   if (row.locked_at && row.state === 'active') {
@@ -458,13 +532,16 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
     icon: row.state === 'active' ? X : Check,
     onClick: () => handleToggleState(row)
   });
-  items.push({
-    key: 'delete',
-    label: 'Delete',
-    icon: Trash2,
-    destructive: true,
-    onClick: () => handleDeleteSingle(row)
-  });
+  // A locked result is only corrected, so its history stays
+  if (!row.locked_at) {
+    items.push({
+      key: 'delete',
+      label: 'Delete',
+      icon: Trash2,
+      destructive: true,
+      onClick: () => handleDeleteSingle(row)
+    });
+  }
 
   return items;
 };
@@ -474,59 +551,43 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
   <div class="list-page">
     <AppBreadcrumb :items="breadcrumbItems" :noMargin="true" />
 
-    <!-- 4 Operational KPI Cards (Bare on #FAFAFA Canvas) -->
+    <!-- Each card shows its own rows in the table below -->
     <div class="metrics-grid">
       <MetricCard
-        label="Total Readings"
-        :value="kpiTotalReadings"
-        subtext="Active bucket entries"
-        :icon="Activity"
+        v-for="card in viewCards"
+        :key="card.id"
+        :label="card.label"
+        :value="card.value"
+        :subtext="card.subtext"
+        :icon="card.icon"
         :show-menu="false"
-      />
-      <MetricCard
-        label="Pending Sign-Off"
-        :value="kpiPendingSignoff"
-        subtext="Awaiting validator or verifier"
-        :icon="Clock"
-        :show-menu="false"
-      />
-      <MetricCard
-        label="On Target"
-        :value="kpiOnTarget"
-        subtext="Meeting green band"
-        :icon="CheckCircle2"
-        :show-menu="false"
-      />
-      <MetricCard
-        label="Missing Readings"
-        :value="kpiMissingOrReturned"
-        subtext="Missing or returned"
-        :icon="AlertTriangle"
-        :show-menu="false"
+        :selected="resultView === card.id"
+        clickable
+        @click="showView(card.id)"
       />
     </div>
 
     <AppDataTable
-      title="Measure Actuals"
-      subtitle="Track periodic indicator readings, traffic-light achievement, and ordered data assurance sign-offs."
+      title="Measure Results"
+      subtitle="What each scorecard measure really achieved, compared with its target and signed off by the people named on the measure."
       v-model:searchQuery="searchQuery"
-      searchPlaceholder="Search actual..."
-      :columns="columns"
+      searchPlaceholder="Search result..."
+      :columns="resultView === 'enter' ? [] : columns"
       :sortOptions="sortOptions"
       v-model:currentSort="sortKey"
       v-model:sortOrder="sortOrder"
       v-model:currentPage="currentPage"
       v-model:perPage="perPage"
-      :totalEntries="filteredActuals.length"
+      :totalEntries="resultView === 'enter' ? filteredToEnter.length : filteredActuals.length"
       :filterCount="activeFilterCount"
-      :showSort="true"
+      :showSort="resultView !== 'enter'"
       @toggleColumn="(k) => { const c = columns.find((col) => col.key === k); if (c) c.visible = !c.visible; }"
       @resetFilter="resetFilters"
     >
       <template #actions>
         <AppButton variant="primary" size="md" @click="router.push('/pms/measure-actuals/create')">
           <Plus :size="16" />
-          <span>Create Actual</span>
+          <span>Create Result</span>
         </AppButton>
       </template>
 
@@ -542,19 +603,20 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
           />
           <FormSelect
             v-model="filterBucket"
-            label="Bucket"
-            placeholder="Select Bucket"
-            :options="activityBucketOptions"
+            label="Interval"
+            placeholder="Select Interval"
+            :options="intervalOptions"
             clearable
-            clearLabel="All Buckets"
+            clearLabel="All Intervals"
           />
+          <template v-if="resultView !== 'enter'">
           <FormSelect
             v-model="filterBand"
-            label="Band"
-            placeholder="Select Band"
+            label="Target Status"
+            placeholder="Select Status"
             :options="bandFilterOptions"
             clearable
-            clearLabel="All Bands"
+            clearLabel="All Statuses"
           />
           <FormSelect
             v-model="filterStatus"
@@ -566,16 +628,56 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
           />
           <FormSelect
             v-model="filterDataState"
-            label="Data"
-            placeholder="Select Data"
+            label="Data State"
+            placeholder="Select State"
             :options="actualDataStateOptions"
             clearable
-            clearLabel="All Readings"
+            clearLabel="All States"
           />
+          </template>
         </div>
       </template>
 
-      <table class="erp-table">
+      <table v-if="resultView === 'enter'" class="erp-table">
+        <thead>
+          <tr>
+            <th class="th-row-num">#</th>
+            <th class="th-lead">Measure</th>
+            <th class="th-dates">Dates</th>
+            <th>Target</th>
+            <th>Due</th>
+            <th class="th-actions has-button">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(r, idx) in paginatedToEnter" :key="r.key">
+            <td class="td-row-num tabular-nums">{{ (currentPage - 1) * perPage + idx + 1 }}</td>
+            <td class="td-lead">
+              <div class="lead-text-stack">
+                <span class="cell-primary">{{ r.measure.name }}</span>
+                <span class="cell-subtext">{{ r.scorecard.name }}</span>
+              </div>
+            </td>
+            <td class="td-dates tabular-nums">{{ formatDisplayDateRange(r.start, r.end) }}</td>
+            <td class="tabular-nums">{{ targetOf(r) }}</td>
+            <td class="tabular-nums">
+              <BaseBadge v-if="r.late" color="error" size="sm">Late</BaseBadge>
+              <template v-else>{{ formatDisplayDate(r.end) }}</template>
+            </td>
+            <td>
+              <AppButton variant="secondary-gray" size="sm" @click="enterResult(r)">
+                Create Result
+                <template #icon-right><ExternalLink :size="14" /></template>
+              </AppButton>
+            </td>
+          </tr>
+          <tr v-if="paginatedToEnter.length === 0">
+            <td colspan="6" class="empty-table-cell">{{ emptyText }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <table v-else class="erp-table">
         <thead>
           <tr>
             <th class="th-checkbox">
@@ -597,15 +699,15 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
                 </span>
               </div>
             </th>
-            <th v-if="isColVisible('window')" class="sortable-th" @click="toggleColumnSort('window')">
+            <th v-if="isColVisible('window')" class="th-dates sortable-th" @click="toggleColumnSort('window')">
               <span class="th-sort-btn">
-                <span>Window</span>
+                <span>Dates</span>
                 <ArrowUp v-if="sortKey === 'window' && sortOrder === 'asc'" :size="16" class="sort-icon" />
                 <ArrowDown v-else-if="sortKey === 'window' && sortOrder === 'desc'" :size="16" class="sort-icon" />
               </span>
             </th>
             <th v-if="isColVisible('target')">Target</th>
-            <th v-if="isColVisible('actual')">Actual</th>
+            <th v-if="isColVisible('actual')">Result</th>
             <th v-if="isColVisible('achievement')" class="sortable-th" @click="toggleColumnSort('achievement')">
               <span class="th-sort-btn">
                 <span>Achievement</span>
@@ -613,7 +715,7 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
                 <ArrowDown v-else-if="sortKey === 'achievement' && sortOrder === 'desc'" :size="16" class="sort-icon" />
               </span>
             </th>
-            <th v-if="isColVisible('band')">Band</th>
+            <th v-if="isColVisible('band')">Target Status</th>
             <th v-if="isColVisible('status')" class="sortable-th" @click="toggleColumnSort('status')">
               <span class="th-sort-btn">
                 <span>Status</span>
@@ -621,12 +723,13 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
                 <ArrowDown v-else-if="sortKey === 'status' && sortOrder === 'desc'" :size="16" class="sort-icon" />
               </span>
             </th>
-            <th v-if="isColVisible('data_state')">Data</th>
-            <th v-if="isColVisible('bucket')">Bucket</th>
+            <th v-if="resultView === 'sign'">Waiting For</th>
+            <th v-if="isColVisible('data_state')">Data State</th>
+            <th v-if="isColVisible('bucket')">Interval</th>
             <th v-if="isColVisible('source')">Source</th>
             <th v-if="isColVisible('collector')">Collector</th>
             <th v-if="isColVisible('state')">State</th>
-            <th class="th-actions">Actions</th>
+            <th class="th-actions" :class="{ 'has-button': resultView !== 'all' }">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -656,7 +759,7 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
                 </div>
               </div>
             </td>
-            <td v-if="isColVisible('window')">
+            <td v-if="isColVisible('window')" class="td-dates">
               <span class="tabular-nums">{{ formatDisplayDateRange(row.bucket_start, row.bucket_end) }}</span>
             </td>
             <td v-if="isColVisible('target')">
@@ -670,9 +773,7 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
               </span>
             </td>
             <td v-if="isColVisible('achievement')">
-              <span class="tabular-nums">
-                {{ row.achievement_percent !== null ? `${row.achievement_percent.toFixed(1)}%` : '—' }}
-              </span>
+              <span class="tabular-nums">{{ formatAchievement(row.achievement_percent) }}</span>
             </td>
             <td v-if="isColVisible('band')">
               <BaseBadge
@@ -686,22 +787,20 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
             </td>
             <td v-if="isColVisible('status')">
               <BaseBadge
-                clickable
+                :clickable="canMoveStatus(row)"
+                :title="canMoveStatus(row) ? 'Click to change status' : undefined"
                 :color="getAssuranceColor(row.assurance_state)"
                 size="sm"
-                title="Click to change assurance status"
-                @click="handleOpenAssuranceTransition(row)"
+                @click="canMoveStatus(row) && openStatusMenu(row)"
               >
                 {{ getAssuranceLabel(row.assurance_state) }}
               </BaseBadge>
             </td>
+            <td v-if="resultView === 'sign'">{{ waitingFor(row) }}</td>
             <td v-if="isColVisible('data_state')">
               <BaseBadge
-                clickable
                 :color="getDataStateColor(row.data_state)"
                 size="sm"
-                title="Click to change data state"
-                @click="handleOpenDataStateTransition(row)"
               >
                 {{ getDataStateLabel(row.data_state) }}
               </BaseBadge>
@@ -727,29 +826,41 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
               </BaseBadge>
             </td>
             <td class="td-actions" @click.stop>
-              <BaseDropdownMenu :items="getRowActionItems(row)" align="right">
-                <template #trigger="{ toggle }">
-                  <button
-                    type="button"
-                    class="btn-action-dots"
-                    aria-label="Row actions"
-                    @click="toggle"
-                  >
-                    <MoreVertical :size="18" />
-                  </button>
-                </template>
-              </BaseDropdownMenu>
+              <div class="row-actions">
+                <AppButton v-if="resultView === 'sign'" variant="secondary-gray" size="sm" @click="openDetail(row)">
+                  Sign Off
+                  <template #icon-right><ExternalLink :size="14" /></template>
+                </AppButton>
+                <AppButton v-else-if="resultView === 'returned' && !row.locked_at" variant="secondary-gray" size="sm" @click="editReturned(row)">
+                  Edit Result
+                  <template #icon-right><ExternalLink :size="14" /></template>
+                </AppButton>
+                <BaseDropdownMenu :items="getRowActionItems(row)" align="right">
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Row actions"
+                      @click="toggle"
+                    >
+                      <MoreVertical :size="18" />
+                    </button>
+                  </template>
+                </BaseDropdownMenu>
+              </div>
             </td>
           </tr>
 
           <tr v-if="paginatedActuals.length === 0">
-            <td :colspan="columns.filter((c) => c.visible).length + 2" class="empty-table-cell">
-              No measure actuals match the active search or filters.
+            <td :colspan="columns.filter((c) => c.visible).length + 3" class="empty-table-cell">
+              {{ emptyText }}
             </td>
           </tr>
         </tbody>
       </table>
     </AppDataTable>
+
+    <ReadingModal ref="readingModal" :scorecard-id="modalScorecardId" />
 
     <TableFloatingBar
       :show="selectedRowIds.length > 0"
@@ -806,7 +917,7 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
 }
 
 .erp-table th.th-lead {
-  width: 310px;
+  width: 260px;
   padding-left: 24px;
 }
 
@@ -814,6 +925,23 @@ const getRowActionItems = (row: ScorecardMeasureActualRecord): DropdownMenuItem[
   width: 80px;
   text-align: center;
   padding-right: 24px;
+}
+
+.erp-table th.th-actions.has-button {
+  width: 200px;
+  text-align: left;
+}
+
+/* The dots keep to the right edge, so they line up on rows without a button */
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.row-actions > :first-child:not(:last-child) {
+  margin-right: auto;
 }
 
 .sortable-th {

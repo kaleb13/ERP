@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
+import { isPickableReferenceRecord } from './ratingScaleData';
 import { useRouter } from 'vue-router';
 import {
   Plus,
@@ -8,25 +9,19 @@ import {
   MoreVertical,
   Eye,
   Edit2,
-  Lock,
   Power,
   Trash2
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/common/tables/AppDataTable.vue';
-import BaseAlert from '../../components/common/ui/BaseAlert.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
-import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
-import BaseDrawer from '../../components/common/overlays/BaseDrawer.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
-import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
-import FormColorPicker from '../../components/common/forms/FormColorPicker.vue';
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import FormEntitySelect from '../../components/common/forms/FormEntitySelect.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
-import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
@@ -42,7 +37,6 @@ import {
   lookupValueStatusOptions,
   getFrameworkBadgeColor,
   getFrameworkDisplayForSet,
-  getFrameworkScoreMaxForSet,
   getExistingDefaultSetForFramework,
   getShareStatusLabel,
   getShareStatusBadgeColor,
@@ -50,7 +44,6 @@ import {
   getGuideTotal,
   getSetScopeLabel,
   nextRatingLevelSetId,
-  nextRatingLevelId,
   type RatingLevelSetRecord,
   type LookupValueStatus
 } from './ratingLevelSetData';
@@ -62,10 +55,15 @@ import {
   getRatingLevelSetLockInfo,
   getRatingLevelSetReferenceSummary
 } from './pmsReferenceGuards';
+import RatingLevelModal from './RatingLevelModal.vue';
+import {
+  recordPmsActivityChange,
+  removePmsRecordActivityLogs
+} from './pmsActivityLogData';
 
 const router = useRouter();
 const { toast } = useToast();
-const { confirmDelete } = useConfirmDelete();
+const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 const { openStateModal, openStatusModal } = useStatusTransitionModal();
 
 const searchQuery = ref('');
@@ -80,69 +78,10 @@ const currentPage = ref(1);
 const perPage = ref(10);
 const selectedRowIds = ref<number[]>([]);
 
-const drawerSet = ref<RatingLevelSetRecord | null>(null);
-const showDrawer = computed({
-  get: () => drawerSet.value !== null,
-  set: (val: boolean) => {
-    if (!val) drawerSet.value = null;
-  }
-});
-
-const drawerLevels = computed(() =>
-  drawerSet.value ? getSetLevels(drawerSet.value.id) : []
-);
-
-const drawerGuideTotal = computed(() =>
-  drawerSet.value ? getGuideTotal(drawerSet.value.id) : null
-);
-
-const drawerLockInfo = computed(() => getRatingLevelSetLockInfo(drawerSet.value));
-const drawerReferenceSummary = computed(() =>
-  drawerSet.value ? getRatingLevelSetReferenceSummary(drawerSet.value.id) : null
-);
-
 function stripRichHtml(html: string | null | undefined): string {
   if (!html) return '';
   return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
-
-const drawerDescriptionText = computed(() =>
-  drawerSet.value ? stripRichHtml(drawerSet.value.description) : ''
-);
-
-const drawerBandsAlert = computed<{ title: string; description: string } | null>(() => {
-  if (!drawerSet.value) return null;
-  const lvls = drawerLevels.value;
-  if (lvls.length < 2) {
-    return {
-      title: 'Minimum Bands Required',
-      description: 'Add at least 2 rating level bands (including a 0.00 floor) before locking the framework version.'
-    };
-  }
-  if (!lvls.some((l) => l.min_score === 0)) {
-    return {
-      title: 'Missing 0.00 Floor',
-      description: 'Include one band with Min Score = 0.00 so every evaluation score resolves to a band.'
-    };
-  }
-  const withGuide = lvls.filter((l) => l.guide_percent !== null);
-  if (withGuide.length > 0 && withGuide.length < lvls.length) {
-    return {
-      title: 'Incomplete Guide Shares',
-      description: 'Guide (%) must be blank on every band or filled on all bands and sum to 100%.'
-    };
-  }
-  if (withGuide.length === lvls.length && withGuide.length > 0) {
-    const total = Math.round(withGuide.reduce((s, l) => s + (l.guide_percent ?? 0), 0) * 100) / 100;
-    if (total !== 100) {
-      return {
-        title: 'Guide Shares Must Total 100%',
-        description: `Current guide share total is ${formatNumber(total)}%. Adjust shares to equal 100% or clear all guide percentages.`
-      };
-    }
-  }
-  return null;
-});
 
 const columns = ref<ColumnDef[]>([
   { key: 'set', label: 'Level Set Name', visible: true, sortable: true, hideable: false },
@@ -172,9 +111,12 @@ const frameworkOptions = computed(() =>
     .map((f) => ({ value: String(f.id), label: `${f.name} (v${f.version})` }))
 );
 
+/** Quick Create: unlocked frameworks the chosen entity may use (platform seeds + its own lineage). */
 const editableFrameworkOptions = computed(() =>
   performanceFrameworksStore.value
-    .filter((f) => f.state === 'active' && !isFrameworkVersionLocked(f))
+    .filter(
+      (f) => !isFrameworkVersionLocked(f) && isPickableReferenceRecord(f, quickForm.entity_id || null)
+    )
     .map((f) => ({ value: String(f.id), label: `${f.name} (v${f.version})` }))
 );
 
@@ -365,7 +307,16 @@ function handleOpenStateTransition(row: RatingLevelSetRecord) {
     entityName: row.name,
     current: row.state,
     onApply: (nextState, reason) => {
+      const prev = row.state;
       row.state = nextState;
+      if (prev !== nextState) {
+        recordPmsActivityChange({
+          entityKind: 'rating_level_set',
+          recordId: row.id,
+          category: 'status',
+          action: `changed state to ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}`
+        });
+      }
       toast.success(
         `Rating level set "${row.name}" is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
       );
@@ -382,7 +333,17 @@ function handleOpenStatusTransition(row: RatingLevelSetRecord) {
     currentColor: getShareStatusBadgeColor(row.status_lookup_value_id),
     options: shareStatusTransitionOptions,
     onApply: (nextStatus, reason) => {
+      const prevLabel = getShareStatusLabel(row.status_lookup_value_id);
+      const prev = row.status_lookup_value_id;
       row.status_lookup_value_id = nextStatus as LookupValueStatus;
+      if (prev !== row.status_lookup_value_id) {
+        recordPmsActivityChange({
+          entityKind: 'rating_level_set',
+          recordId: row.id,
+          category: 'status',
+          action: `changed sharing status from ${prevLabel} to ${getShareStatusLabel(row.status_lookup_value_id)}${reason ? ` (${reason})` : ''}`
+        });
+      }
       toast.success(
         `Sharing status for "${row.name}" updated to ${getShareStatusLabel(row.status_lookup_value_id)}${reason ? ` (${reason})` : ''}.`
       );
@@ -391,11 +352,10 @@ function handleOpenStatusTransition(row: RatingLevelSetRecord) {
 }
 
 function openView(row: RatingLevelSetRecord) {
-  drawerSet.value = row;
+  router.push(`/pms/rating-level-sets/${row.id}`);
 }
 
 function openEdit(row: RatingLevelSetRecord) {
-  drawerSet.value = null;
   router.push(`/pms/rating-level-sets/${row.id}/edit`);
 }
 
@@ -408,6 +368,19 @@ const quickForm = reactive({
   is_default: false
 });
 const quickErrors = reactive<Record<string, string>>({});
+
+// A framework owned by another entity is dropped when the entity changes.
+watch(
+  () => quickForm.entity_id,
+  () => {
+    if (
+      quickForm.performance_framework_id &&
+      !editableFrameworkOptions.value.some((o) => o.value === String(quickForm.performance_framework_id))
+    ) {
+      quickForm.performance_framework_id = '';
+    }
+  }
+);
 
 function clearQuickError(key: string) {
   if (quickErrors[key]) delete quickErrors[key];
@@ -528,61 +501,13 @@ function handleExpandFullForm() {
   router.push({ path: '/pms/rating-level-sets/create', query });
 }
 
-// ─── Row `⋯` Action: `+ Add Rating Level` Dedicated Modal ────────────────────
+// ─── Row `⋯` Action: `Add Rating Level` (shared modal; bands are edited on the detail page) ──
 const addLevelTargetSet = ref<RatingLevelSetRecord | null>(null);
 const showAddLevelModal = computed({
   get: () => addLevelTargetSet.value !== null,
   set: (val: boolean) => {
     if (!val) addLevelTargetSet.value = null;
   }
-});
-const levelForm = reactive({
-  name: '',
-  min_score: '' as string | number,
-  guide_percent: '' as string | number,
-  colour: '',
-  is_reward_eligible: false,
-  is_underperformance: false,
-  description: ''
-});
-const levelErrors = reactive<Record<string, string>>({});
-
-function clearLevelError(key: string) {
-  if (levelErrors[key]) delete levelErrors[key];
-}
-
-function onToggleModalReward(checked: boolean) {
-  levelForm.is_reward_eligible = checked;
-  if (checked && levelForm.is_underperformance) {
-    levelForm.is_underperformance = false;
-  }
-}
-
-function onToggleModalUnderperformance(checked: boolean) {
-  levelForm.is_underperformance = checked;
-  if (checked && levelForm.is_reward_eligible) {
-    levelForm.is_reward_eligible = false;
-  }
-}
-
-const modalTargetScoreMax = computed(() =>
-  addLevelTargetSet.value
-    ? getFrameworkScoreMaxForSet(addLevelTargetSet.value.performance_framework_id)
-    : 100
-);
-
-/**
- * Checks the SQL all-or-nothing `guide_percent` rule (`hr_pms-v9.sql` L682) on the target set:
- * - If existing bands exist and all have `guide_percent === null`, hide/clear `Guide (%)` in quick add
- *   so adding one row cannot create an invalid partial-guide set.
- * - If existing bands use `guide_percent !== null`, require `Guide (%)` on the newly added band.
- */
-const modalGuideMode = computed<'disabled_by_null_set' | 'required_by_guide_set' | 'optional_first_row'>(() => {
-  if (!addLevelTargetSet.value) return 'optional_first_row';
-  const lvls = getSetLevels(addLevelTargetSet.value.id);
-  if (lvls.length === 0) return 'optional_first_row';
-  const withGuide = lvls.filter((l) => l.guide_percent !== null);
-  return withGuide.length > 0 ? 'required_by_guide_set' : 'disabled_by_null_set';
 });
 
 function openAddLevelModal(row: RatingLevelSetRecord) {
@@ -591,97 +516,29 @@ function openAddLevelModal(row: RatingLevelSetRecord) {
     toast.error(lockInfo.reason);
     return;
   }
-  levelForm.name = '';
-  levelForm.min_score = '';
-  levelForm.guide_percent = '';
-  levelForm.colour = '';
-  levelForm.is_reward_eligible = false;
-  levelForm.is_underperformance = false;
-  levelForm.description = '';
-  Object.keys(levelErrors).forEach((k) => delete levelErrors[k]);
   addLevelTargetSet.value = row;
 }
 
-function handleSaveRatingLevel() {
-  const target = addLevelTargetSet.value;
-  if (!target) return;
-  const lockInfo = getRatingLevelSetLockInfo(target);
-  if (lockInfo.locked) {
-    toast.error(lockInfo.reason);
-    return;
-  }
-  Object.keys(levelErrors).forEach((k) => delete levelErrors[k]);
-
-  const existingLvls = getSetLevels(target.id);
-  const cleanName = levelForm.name.trim();
-  if (!cleanName) {
-    levelErrors.name = 'Name is required.';
-  } else if (existingLvls.some((l) => l.name.trim().toLowerCase() === cleanName.toLowerCase())) {
-    levelErrors.name = 'Duplicate band name in set.';
-  }
-
-  const maxScore = modalTargetScoreMax.value;
-  const rawMin = String(levelForm.min_score ?? '').trim();
-  const numMin = Number(rawMin);
-  if (rawMin === '') {
-    levelErrors.min_score = 'Min score is required.';
-  } else if (!Number.isFinite(numMin) || numMin < 0 || numMin > maxScore) {
-    levelErrors.min_score = `Enter 0 to ${maxScore.toFixed(2)}.`;
-  } else if (
-    existingLvls.some((l) => Math.round(l.min_score * 100) / 100 === Math.round(numMin * 100) / 100)
-  ) {
-    levelErrors.min_score = 'Duplicate min score in set.';
-  }
-
-  if (modalGuideMode.value === 'disabled_by_null_set') {
-    levelForm.guide_percent = '';
-  }
-  const rawGuide = String(levelForm.guide_percent ?? '').trim();
-  const numGuide = Number(rawGuide);
-  if (modalGuideMode.value === 'required_by_guide_set' && rawGuide === '') {
-    levelErrors.guide_percent = 'Guide (%) is required because this set uses distribution guides.';
-  } else if (rawGuide !== '' && (!Number.isFinite(numGuide) || numGuide < 0 || numGuide > 100)) {
-    levelErrors.guide_percent = 'Must be between 0 and 100.';
-  }
-
-  if (Object.keys(levelErrors).length > 0) return;
-
-  const takenCodes = new Set(existingLvls.map((l) => l.code.toUpperCase()));
-  const newLvlId = nextRatingLevelId();
-  const bandCode = mintSlugCode(cleanName, `BAND_${newLvlId}`, takenCodes);
-  const roundedMin = Math.round(numMin * 100) / 100;
-  const roundedGuide = rawGuide === '' ? null : Math.round(numGuide * 100) / 100;
-
-  ratingLevelsStore.value.push({
-    id: newLvlId,
-    uuid: `rl-${target.id}-${newLvlId}`,
-    rating_level_set_id: target.id,
-    code: bandCode,
-    name: cleanName,
-    min_score: roundedMin,
-    guide_percent: roundedGuide,
-    is_reward_eligible: levelForm.is_reward_eligible,
-    is_underperformance: levelForm.is_underperformance,
-    description: levelForm.description.trim() || null,
-    colour: levelForm.colour.trim() || null,
-    order: existingLvls.length + 1,
-    state: 'active'
+async function handleToggleState(row: RatingLevelSetRecord) {
+  const ok =
+    row.state === 'active'
+      ? await confirmDeactivate({
+          entityType: 'Rating Level Set',
+          entityName: row.name
+        })
+      : await confirmActivate({
+          entityType: 'Rating Level Set',
+          entityName: row.name
+        });
+  if (!ok) return;
+  row.state = row.state === 'active' ? 'inactive' : 'active';
+  recordPmsActivityChange({
+    entityKind: 'rating_level_set',
+    recordId: row.id,
+    category: 'status',
+    action: `changed state to ${row.state === 'active' ? 'Active' : 'Inactive'}`
   });
-
-  // Auto-reindex `order` (`1 = best` / highest `min_score`) across this set
-  const setLvls = ratingLevelsStore.value
-    .filter((l) => l.rating_level_set_id === target.id)
-    .sort((a, b) => b.min_score - a.min_score);
-  setLvls.forEach((l, idx) => {
-    l.order = idx + 1;
-  });
-
-  addLevelTargetSet.value = null;
-  toast.success(`Rating level added to "${target.name}".`);
-}
-
-function handleToggleState(row: RatingLevelSetRecord) {
-  handleOpenStateTransition(row);
+  toast.info(`"${row.name}" marked ${row.state === 'active' ? 'Active' : 'Inactive'}.`);
 }
 
 async function handleDelete(row: RatingLevelSetRecord) {
@@ -704,8 +561,8 @@ async function handleDelete(row: RatingLevelSetRecord) {
   ratingLevelsStore.value = ratingLevelsStore.value.filter(
     (l) => l.rating_level_set_id !== row.id
   );
+  removePmsRecordActivityLogs('rating_level_set', [row.id]);
   selectedRowIds.value = selectedRowIds.value.filter((id) => id !== row.id);
-  if (drawerSet.value?.id === row.id) drawerSet.value = null;
   toast.success(`Deleted ${row.name}.`);
 }
 
@@ -718,7 +575,7 @@ async function handleBulkDelete() {
       !getRatingLevelSetReferenceSummary(s.id)
   );
   if (deletable.length === 0) {
-    toast.error('Selected rating level sets belong to locked framework versions or are referenced by active rules.');
+    toast.error('Selected rating level sets belong to locked framework versions or are still referenced by other records.');
     return;
   }
   const count = deletable.length;
@@ -732,7 +589,7 @@ async function handleBulkDelete() {
   ratingLevelsStore.value = ratingLevelsStore.value.filter(
     (l) => !ids.has(l.rating_level_set_id)
   );
-  if (drawerSet.value && ids.has(drawerSet.value.id)) drawerSet.value = null;
+  removePmsRecordActivityLogs('rating_level_set', ids);
   selectedRowIds.value = [];
   toast.success(`Deleted ${count} rating level set${count === 1 ? '' : 's'}.`);
 }
@@ -763,7 +620,7 @@ function getRowActionItems(row: RatingLevelSetRecord): DropdownMenuItem[] {
       label: 'Delete',
       icon: Trash2,
       destructive: true,
-      disabled: lockInfo.locked || Boolean(refSummary),
+      // Always clickable: on a locked or referenced record the handler says why it cannot be deleted.
       onClick: () => handleDelete(row)
     }
   ];
@@ -805,7 +662,7 @@ function formatGuideTotal(setId: number): string {
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="md" @click="openCreate">
+        <AppButton variant="primary" size="sm" @click="openCreate">
           <template #icon-left><Plus :size="15" /></template>
           Create Set
         </AppButton>
@@ -851,7 +708,7 @@ function formatGuideTotal(setId: number): string {
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="secondary-gray" size="md" @click="resetFilters">
+          <AppButton variant="secondary-gray" size="sm" @click="resetFilters">
             Reset Filters
           </AppButton>
         </div>
@@ -860,17 +717,12 @@ function formatGuideTotal(setId: number): string {
       <table class="erp-table">
         <thead>
           <tr>
+            <th class="th-checkbox">
+              <FormCheckbox :modelValue="isAllSelected" :indeterminate="isPartiallySelected" size="sm" aria-label="Select all rating level sets on page" @update:modelValue="(v) => toggleSelectAll(Boolean(v))" />
+            </th>
+            <th class="th-row-num">#</th>
             <th v-if="isColVisible('set')" class="th-lead">
               <div class="lead-cell-wrap">
-                <span class="lead-check-wrap" @click.stop>
-                  <FormCheckbox
-                    :modelValue="isAllSelected"
-                    :indeterminate="isPartiallySelected"
-                    size="sm"
-                    aria-label="Select all rating level sets on page"
-                    @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
-                  />
-                </span>
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
                   <span>Level Set Name</span>
                   <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
@@ -926,27 +778,23 @@ function formatGuideTotal(setId: number): string {
         </thead>
         <tbody>
           <tr v-if="paginatedRows.length === 0">
-            <td :colspan="visibleColCount" class="empty-cell">
+            <td :colspan="visibleColCount + 2" class="empty-cell">
               No rating level sets match the active filters.
             </td>
           </tr>
           <tr
-            v-for="row in paginatedRows"
+            v-for="(row, rowIndex) in paginatedRows"
             :key="row.id"
             class="clickable-row"
             :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
             @click="openView(row)"
           >
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox :modelValue="selectedRowIds.includes(row.id)" size="sm" :aria-label="`Select ${row.code}`" @update:modelValue="(v) => toggleSelectRow(row.id, Boolean(v))" />
+            </td>
+            <td class="td-row-num tabular-nums">{{ (currentPage - 1) * perPage + rowIndex + 1 }}</td>
             <td v-if="isColVisible('set')" class="td-lead">
               <div class="lead-cell-wrap">
-                <span class="lead-check-wrap" @click.stop>
-                  <FormCheckbox
-                    :modelValue="selectedRowIds.includes(row.id)"
-                    size="sm"
-                    :aria-label="`Select ${row.code}`"
-                    @update:modelValue="(v) => toggleSelectRow(row.id, Boolean(v))"
-                  />
-                </span>
                 <div class="lead-text-stack">
                   <span class="cell-primary">{{ row.name }}</span>
                   <span class="cell-subtext tabular-nums">{{ row.code }}</span>
@@ -959,15 +807,12 @@ function formatGuideTotal(setId: number): string {
               </BaseBadge>
             </td>
             <td v-if="isColVisible('default')">
-              <div class="inline-bool-cell">
-                <FormCheckbox
+              <FormToggle
                   :modelValue="row.is_default"
                   size="sm"
                   disabled
                   :aria-label="`Default set for ${row.code}`"
-                />
-                <span>{{ row.is_default ? 'Yes' : 'No' }}</span>
-              </div>
+                :label="row.is_default ? 'Yes' : 'No'" />
             </td>
             <td v-if="isColVisible('bands')" class="tabular-nums">
               {{ getSetLevels(row.id).length }}
@@ -1038,187 +883,6 @@ function formatGuideTotal(setId: number): string {
       @clear="selectedRowIds = []"
     />
 
-    <!-- Right Drawer: Rating Level Set Inspector -->
-    <BaseDrawer
-      v-model:show="showDrawer"
-      position="right"
-      width="760px"
-      :title="drawerSet?.name ?? ''"
-      :subtitle="drawerSet?.code ?? ''"
-    >
-      <template v-if="drawerSet" #badge>
-        <BaseTooltip
-          v-if="drawerLockInfo.locked"
-          text="Locked by Owning Framework Version"
-          :supporting-text="drawerLockInfo.reason"
-          placement="bottom"
-          arrow-align="end"
-          :click-to-open="true"
-        >
-          <BaseBadge color="blue" size="sm" rounded="pill" clickable>
-            <template #icon-left><Lock :size="12" /></template>
-            Locked Set
-          </BaseBadge>
-        </BaseTooltip>
-        <BaseBadge
-          v-else
-          clickable
-          :color="drawerSet.state === 'active' ? 'success' : 'gray'"
-          size="sm"
-          rounded="pill"
-          title="Click to change record state"
-          @click="handleOpenStateTransition(drawerSet)"
-        >
-          {{ drawerSet.state === 'active' ? 'Active' : 'Inactive' }}
-        </BaseBadge>
-      </template>
-
-      <div v-if="drawerSet" class="drawer-stack">
-        <section class="drawer-card drawer-flush">
-          <div class="table-card-header">
-            <h3 class="section-heading">Rating Levels</h3>
-            <span class="drawer-section-count tabular-nums">
-              {{ drawerLevels.length }} bands
-            </span>
-          </div>
-          <div v-if="drawerBandsAlert" class="drawer-alert-pad">
-            <BaseAlert
-              type="subtle"
-              status="warning"
-              :title="drawerBandsAlert.title"
-              :description="drawerBandsAlert.description"
-            />
-          </div>
-          <div class="drawer-table-wrap">
-            <table class="erp-table drawer-table">
-              <thead>
-                <tr>
-                  <th class="th-lead">Band</th>
-                  <th>Min Score</th>
-                  <th>Guide (%)</th>
-                  <th>Reward</th>
-                  <th>Underperf.</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-if="drawerLevels.length === 0">
-                  <td colspan="5" class="empty-cell">No result bands defined yet.</td>
-                </tr>
-                <tr v-for="lvl in drawerLevels" :key="lvl.id">
-                  <td class="td-lead">
-                    <div class="band-cell-wrap">
-                      <span
-                        v-if="lvl.colour"
-                        class="band-color-dot"
-                        :style="{ backgroundColor: lvl.colour }"
-                      />
-                      <div class="lead-text-stack">
-                        <span class="cell-primary">{{ lvl.name }}</span>
-                        <span v-if="lvl.description" class="cell-subtext band-desc-subtext">
-                          {{ lvl.description }}
-                        </span>
-                      </div>
-                    </div>
-                  </td>
-                  <td class="tabular-nums">{{ formatNumber(lvl.min_score) }}</td>
-                  <td class="tabular-nums">
-                    {{ lvl.guide_percent !== null ? `${formatNumber(lvl.guide_percent)}%` : '—' }}
-                  </td>
-                  <td>
-                    <div class="inline-bool-cell">
-                      <FormCheckbox :modelValue="lvl.is_reward_eligible" size="sm" disabled />
-                      <span>{{ lvl.is_reward_eligible ? 'Yes' : 'No' }}</span>
-                    </div>
-                  </td>
-                  <td>
-                    <div class="inline-bool-cell">
-                      <FormCheckbox :modelValue="lvl.is_underperformance" size="sm" disabled />
-                      <span>{{ lvl.is_underperformance ? 'Yes' : 'No' }}</span>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <BaseCollapsible title="Details" :default-open="false" radius="md" chevronPosition="inline">
-          <div class="kv-grid-3">
-            <div class="kv-item">
-              <span class="kv-label">Code</span>
-              <span class="kv-value kv-strong tabular-nums">{{ drawerSet.code }}</span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Framework</span>
-              <BaseBadge :color="getFrameworkBadgeColor(drawerSet.performance_framework_id)" size="sm" rounded="pill">
-                {{ getFrameworkDisplayForSet(drawerSet.performance_framework_id) }}
-              </BaseBadge>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Scope</span>
-              <span class="kv-value">{{ getSetScopeLabel(drawerSet.entity_id) }}</span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Default</span>
-              <span class="kv-value">{{ drawerSet.is_default ? 'Yes' : 'No' }}</span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Guide Total</span>
-              <span class="kv-value tabular-nums">
-                {{ drawerGuideTotal !== null ? `${formatNumber(drawerGuideTotal)}%` : 'None' }}
-              </span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Status</span>
-              <BaseBadge
-                clickable
-                :color="getShareStatusBadgeColor(drawerSet.status_lookup_value_id)"
-                size="sm"
-                rounded="pill"
-                title="Click to change sharing status"
-                @click="handleOpenStatusTransition(drawerSet)"
-              >
-                {{ getShareStatusLabel(drawerSet.status_lookup_value_id) }}
-              </BaseBadge>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">State</span>
-              <span class="kv-value">{{ drawerSet.state === 'active' ? 'Active' : 'Inactive' }}</span>
-            </div>
-            <div v-if="drawerReferenceSummary" class="kv-item kv-span-full">
-              <span class="kv-label">Active References</span>
-              <span class="kv-value">{{ drawerReferenceSummary }}</span>
-            </div>
-            <div class="kv-item kv-span-full">
-              <span class="kv-label">Description</span>
-              <span class="kv-value">{{ drawerDescriptionText || '—' }}</span>
-            </div>
-          </div>
-        </BaseCollapsible>
-      </div>
-
-      <template #footer>
-        <AppButton variant="secondary-gray" size="md" @click="showDrawer = false">
-          Close
-        </AppButton>
-        <BaseTooltip
-          v-if="drawerSet && drawerLockInfo.locked"
-          :text="drawerLockInfo.reason"
-          placement="top"
-          theme="dark"
-        >
-          <span>
-            <AppButton variant="primary" size="md" disabled>
-              Edit
-            </AppButton>
-          </span>
-        </BaseTooltip>
-        <AppButton v-else-if="drawerSet" variant="primary" size="md" @click="openEdit(drawerSet)">
-          Edit
-        </AppButton>
-      </template>
-    </BaseDrawer>
-
     <!-- Quick-Create Modal: Create Rating Level Set (`<= 10` Required Parent Fields + Expand Full Form) -->
     <QuickCreateModal
       v-model:show="showQuickCreateModal"
@@ -1267,82 +931,8 @@ function formatGuideTotal(setId: number): string {
       </div>
     </QuickCreateModal>
 
-    <!-- Dedicated Modal: `+ Add Rating Level` (Compact 6-Field Child Line Form) -->
-    <QuickCreateModal
-      v-model:show="showAddLevelModal"
-      :title="addLevelTargetSet ? `Add Rating Level — ${addLevelTargetSet.name}` : 'Add Rating Level'"
-      save-label="Save"
-      :show-expand-button="false"
-      width="md"
-      @save="handleSaveRatingLevel"
-    >
-      <div class="modal-form-stack">
-        <div class="modal-grid-2">
-          <FormInput
-            v-model="levelForm.name"
-            label="Name"
-            placeholder=""
-            required
-            :error="levelErrors.name"
-            @update:model-value="clearLevelError('name')"
-          />
-          <FormColorPicker
-            v-model="levelForm.colour"
-            label="Colour"
-            :clearable="true"
-            :teleport="true"
-          />
-          <FormInput
-            v-model="levelForm.min_score"
-            type="number"
-            :min="0"
-            :max="modalTargetScoreMax"
-            :step="1"
-            label="Min Score"
-            placeholder=""
-            required
-            :hint="`0.00 – ${modalTargetScoreMax.toFixed(2)}`"
-            :error="levelErrors.min_score"
-            @update:model-value="clearLevelError('min_score')"
-          />
-          <FormInput
-            v-if="modalGuideMode !== 'disabled_by_null_set'"
-            v-model="levelForm.guide_percent"
-            type="number"
-            :min="0"
-            :max="100"
-            :step="1"
-            label="Guide (%)"
-            placeholder=""
-            :required="modalGuideMode === 'required_by_guide_set'"
-            :error="levelErrors.guide_percent"
-            @update:model-value="clearLevelError('guide_percent')"
-          />
-        </div>
-        <div class="modal-checkbox-grid">
-          <FormCheckbox
-            :model-value="levelForm.is_reward_eligible"
-            size="sm"
-            label="Reward Eligible"
-            description="Qualifies evaluations in this band for rewards."
-            @update:model-value="(v) => onToggleModalReward(Boolean(v))"
-          />
-          <FormCheckbox
-            :model-value="levelForm.is_underperformance"
-            size="sm"
-            label="Underperformance"
-            description="Starts capacity-building and consequence counters."
-            @update:model-value="(v) => onToggleModalUnderperformance(Boolean(v))"
-          />
-        </div>
-        <FormTextarea
-          v-model="levelForm.description"
-          label="Description"
-          placeholder=""
-          :rows="3"
-        />
-      </div>
-    </QuickCreateModal>
+    <!-- Shared Modal: `Add Rating Level` -->
+    <RatingLevelModal v-model:show="showAddLevelModal" :level-set="addLevelTargetSet" />
   </div>
 </template>
 
@@ -1366,15 +956,8 @@ function formatGuideTotal(setId: number): string {
   gap: 20px;
 }
 
-.modal-checkbox-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
 @media (max-width: 640px) {
-  .modal-grid-2,
-  .modal-checkbox-grid {
+  .modal-grid-2 {
     grid-template-columns: 1fr;
   }
 }
@@ -1388,22 +971,17 @@ function formatGuideTotal(setId: number): string {
   transition: background-color 0.12s ease;
 }
 
+.erp-table thead th.th-lead,
+.erp-table tbody td.td-lead,
 .th-lead,
 .td-lead {
-  padding-left: 24px !important;
   min-width: 240px;
 }
 
 .lead-cell-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.lead-check-wrap {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
+  gap: 12px;
 }
 
 .lead-text-stack {
@@ -1487,147 +1065,4 @@ function formatGuideTotal(setId: number): string {
   color: var(--alias-color-icon-secondary);
 }
 
-/* Right Drawer */
-.drawer-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.drawer-card {
-  background: var(--alias-color-background-surface-elevated);
-  border: 1px solid var(--alias-color-border-subtle);
-  border-radius: var(--alias-radius-xl);
-  padding: 20px;
-}
-
-.drawer-flush {
-  padding: 0;
-  overflow: hidden;
-}
-
-.table-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 24px;
-}
-
-.drawer-alert-pad {
-  padding: 0 24px 14px;
-}
-
-.band-desc-subtext {
-  white-space: normal;
-  max-width: 260px;
-}
-
-.drawer-table-wrap {
-  width: 100%;
-  overflow-x: auto;
-}
-
-.drawer-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-family: var(--qmt-font-family-sans);
-}
-
-.drawer-table th {
-  height: 34px;
-  padding: 7px 14px;
-  font-size: var(--qmt-font-size-xs);
-  font-weight: 600;
-  line-height: 16px;
-  color: var(--alias-color-text-secondary);
-  border-top: 1px solid var(--alias-color-border-subtle);
-  border-bottom: 1px solid var(--alias-color-border-subtle);
-  background: var(--alias-color-background-primary);
-  white-space: nowrap;
-}
-
-.drawer-table td {
-  height: 38px;
-  padding: 7px 14px;
-  font-size: var(--qmt-font-size-sm);
-  font-weight: 400;
-  line-height: 18px;
-  color: var(--alias-color-text-secondary);
-  border-bottom: 1px solid var(--alias-color-border-subtle);
-  vertical-align: middle;
-}
-
-.drawer-table tbody tr {
-  height: auto !important;
-}
-
-.drawer-table tbody tr:hover td {
-  background: var(--alias-color-background-primary);
-}
-
-.section-heading {
-  margin: 0;
-  font-size: var(--qmt-font-size-md);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary);
-}
-
-.drawer-section-count {
-  font-size: var(--qmt-font-size-xs);
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary);
-}
-
-.band-cell-wrap {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.band-color-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.inline-bool-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.kv-grid-3 {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.kv-item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-
-.kv-span-full {
-  grid-column: 1 / -1;
-}
-
-.kv-label {
-  font-size: var(--qmt-font-size-xs);
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary);
-}
-
-.kv-value {
-  font-size: var(--qmt-font-size-sm);
-  font-weight: 400;
-  color: var(--alias-color-text-secondary);
-}
-
-.kv-strong {
-  font-weight: 600;
-}
 </style>

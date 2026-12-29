@@ -278,7 +278,10 @@ When the schema has more fields than a user should fill, simplify the form and l
 - **One input for overlapping fields:** show one choice and map it on save (`Linear` plus an optional score cap saves as capped).
 - **Keep old values:** a hidden field shows again on a row that already holds a value, so nothing is lost silently.
 
-Reference: Measures and Targets in `ScorecardCreate.vue`.
+- **Results are one number:** a form that records a result asks for the record, its dates (one pick, without dates already recorded) and the number. Target, achievement, signers, source and who entered it are filled or shown, never typed. Signers come from the measure's roles, and a changed number starts sign-off again.
+- **Signers on a scorecard measure:** `Signed By` is the last, optional column of the Measures table and an input in the row's expanded form. A picked measure fills its own signers; choosing someone else counts for that scorecard only. Empty means results are final once saved. Reference: `ScorecardCreate.vue`.
+
+Reference: Measures and Targets in `ScorecardCreate.vue`; results in `MeasureActualCreate.vue`.
 
 ## Links to a parent record
 
@@ -306,3 +309,31 @@ Reference: Measures and Targets in `ScorecardCreate.vue`.
 **Copying to another plan (Carry Over, Pass Down):** a popup asks for the scorecard, objective and target, fills in what can be worked out, and creates the linked record; it never only changes a status.
 
 **One record, one form:** a line with its own roles, targets or evidence (an action plan activity) is created and edited on its own tabbed form (`ActionPlanCreate.vue`), never in a second page that edits all lines in one table. The parent record's page and row menu open that form with only the parent filled. Dates and other values are not filled silently: show the parent's period as a hint.
+
+**Plans read by objective:** the Action Plans directory lists the logged-in employee's own activities (`isWorkOf`), each on its own, with its scorecard as a link. A scorecard's whole plan is the `Action Plan` tab of its detail page (`ScorecardActionPlan.vue`, opened with `?tab=plan`): each objective is a section with the things to do under it (steps indented), who does them, by when, progress and a `Report` button when a result is due. Objectives without activities stay visible with `Nothing planned yet` and `Create Activity`. Never list the parents in a child's own directory. Both places share one set of row actions (`useActivityActions.ts`). Saving returns to where the form was opened from. An activity that belongs to someone else opens on its scorecard instead, since the directory would not show it.
+
+**Codes, order and parents come from the table:** never ask for a row's code, order number or parent code. The code is made from the name (`makeFormCode`), the order is the row's place, and a sub-row belongs to the row above it (tree mode). A form that must be filled lists its rows as required when it means nothing without them.
+
+**New versions:** a prescribed record, or one already used, is read-only and offers `Create Version`. The new version keeps the code, takes the next number, starts after the older one, and ends the older one the day before.
+
+**Pickers offer what can be used:** a form template dropdown lists only accepted templates of the right purpose and framework whose dates include today (`getUsableFormTemplates`); the one a record already has always stays.
+
+## Records that are sent for sign-off
+
+- `Submit` appears on Create and on the record's page or row menu. In edit mode the button is `Save`, stores the changes and never sends the record.
+- Create, the detail page and the list send through one shared function, so the signers are always the same (`submitReport` in `progressReportData.ts`).
+- On a list, the status badge may send a record; `Accepted` and `Rejected` open its page (`openPage`), because only a signer decides.
+- **Reporting dates:** pick the `Interval`, then the `Dates` offered from the scorecard's period (already begun, not reported yet). `Day` uses the calendar input, never a list of days. Typed dates appear only for `Own Dates`.
+
+## A checkbox that asks for other records
+
+- The main tab (`Details`) is always visible, even alone. Ticking the box adds the second tab, named after the checkbox (`Integrated Report` → `Integrated Reports`); it never appears together with a new tab bar, and it does not switch tabs by itself.
+- When there is nothing to pick, the checkbox is disabled and its tooltip says why. Never let people tick it and find an empty tab. A ticked box can always be unticked.
+- Offer only records that can really be used (accepted reports), so the table needs no `Status` column. A saved record that stopped qualifying stays, with its reason on the line.
+- The checkbox description names the tab. The records are lines of a `DynamicSubTable` there, each with its `Note`. Reference: `ProgressReportCreate.vue`.
+
+- **Save as Draft icon:** the 3-dot item always uses the `Save` icon, on every form.
+
+**People and entity dropdowns:** every employee dropdown lists photo, name and email (`employeeOption` in PMS). When a Type choice decides what the next input lists, that input is named after the type (`Employee`, `Unit`, `Position`), never a general word like `Party`. The entity type in the entity dropdown looks like the number badge on the primary tabs: a soft grey pill with grey text, never solid blue.
+
+**Short form first, for work people add often** (reference `ActivityQuickCreate.vue`): `Create Activity` opens a popup with only what the person must decide: scorecard (chosen when there is one), objective, name, target, the owner only on a scorecard without a person, and dates (or `Continuous`) last. The system fills what it knows: the entity from the scorecard, unit, polarity and method from the measure (else number, higher is better, capped linear), the parent from `Create Step`, and one dated target from the total, so a result can be reported. Staff are never asked for scoring terms up front; the full form keeps them in a collapsed `Scoring` section, with rare links in `Links` and evidence in `Verification`. `Expand Full Form` carries everything typed. In a popup, an input alone in its row takes the full width; only short inputs (dates, numbers) share a row, and pickers with long names (scorecard, objective) never do. A board has one `Create` button, in the page's top section. The only other way in is one short dashed card with a plus (`Plan a New Activity`) after the last card of the first status, which is also that column's empty state; no other column has one, because new work always starts in the first status. Users who may not create see neither.

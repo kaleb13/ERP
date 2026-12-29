@@ -7,7 +7,7 @@ import { computed } from 'vue';
 
 const props = withDefaults(
   defineProps<{
-    /** 0 to 100 */
+    /** Fills the bar from 0 to 100; the text beside it still shows more than 100. */
     value: number;
     ariaLabel: string;
     caption?: string;
@@ -15,7 +15,8 @@ const props = withDefaults(
   { caption: '' }
 );
 
-const percent = computed(() => Math.round(Math.min(100, Math.max(0, props.value || 0))));
+const shown = computed(() => Math.round(Math.max(0, props.value || 0)));
+const percent = computed(() => Math.min(100, shown.value));
 </script>
 
 <template>
@@ -31,7 +32,7 @@ const percent = computed(() => Math.round(Math.min(100, Math.max(0, props.value 
       >
         <div class="qmt-progress__fill" :style="{ width: `${percent}%` }"></div>
       </div>
-      <span class="qmt-progress__value">{{ percent }}%</span>
+      <span class="qmt-progress__value">{{ shown }}%</span>
     </div>
     <span v-if="caption" class="qmt-progress__caption">{{ caption }}</span>
   </div>

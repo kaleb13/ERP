@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
+import { isPickableReferenceRecord } from './ratingScaleData';
 import { useRouter } from 'vue-router';
 import {
   Plus,
@@ -22,6 +23,7 @@ import BaseDropdownMenu, {
   type DropdownMenuItem
 } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import FormEntitySelect from '../../components/common/forms/FormEntitySelect.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
@@ -57,11 +59,16 @@ import {
   type EvaluationSubject,
   type LookupValueStatus
 } from './evaluationSchemeData';
+import { getEvaluationSchemeReferenceSummary } from './pmsReferenceGuards';
 import { isFrameworkVersionLocked } from './performanceFrameworkData';
+import {
+  recordPmsActivityChange,
+  removePmsRecordActivityLogs
+} from './pmsActivityLogData';
 
 const router = useRouter();
 const { toast } = useToast();
-const { confirmDelete } = useConfirmDelete();
+const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 const { openStateModal, openStatusModal } = useStatusTransitionModal();
 
 const searchQuery = ref('');
@@ -116,9 +123,12 @@ const frameworkOptions = computed(() =>
     .map((f) => ({ value: String(f.id), label: `${f.name} (v${f.version})` }))
 );
 
+/** Quick Create: unlocked frameworks the chosen entity may use (platform seeds + its own lineage). */
 const editableFrameworkOptions = computed(() =>
   performanceFrameworksStore.value
-    .filter((f) => f.state === 'active' && !isFrameworkVersionLocked(f))
+    .filter(
+      (f) => !isFrameworkVersionLocked(f) && isPickableReferenceRecord(f, quickForm.entity_id || null)
+    )
     .map((f) => ({ value: String(f.id), label: `${f.name} (v${f.version})` }))
 );
 
@@ -337,6 +347,19 @@ const quickForm = reactive({
 });
 const quickErrors = reactive<Record<string, string>>({});
 
+// A framework owned by another entity is dropped when the entity changes.
+watch(
+  () => quickForm.entity_id,
+  () => {
+    if (
+      quickForm.performance_framework_id &&
+      !editableFrameworkOptions.value.some((o) => o.value === String(quickForm.performance_framework_id))
+    ) {
+      quickForm.performance_framework_id = '';
+    }
+  }
+);
+
 const quickSupportsSignature = computed(() =>
   subjectSupportsPersonalSignature(quickForm.subject_lookup_value_id)
 );
@@ -352,15 +375,17 @@ watch(
 const quickExistingDefaultScheme = computed(() =>
   getExistingDefaultSchemeForSubject(
     quickForm.performance_framework_id,
-    quickForm.subject_lookup_value_id
+    quickForm.subject_lookup_value_id,
+    null,
+    quickForm.entity_id
   )
 );
 
 const quickDefaultSchemeDescription = computed(() => {
   if (quickForm.is_default && quickExistingDefaultScheme.value) {
-    return `Will replace "${quickExistingDefaultScheme.value.code}" as default scheme for this subject (EvaluationSchemeScope overrides non-default schemes).`;
+    return `Will replace "${quickExistingDefaultScheme.value.code}" as the default scheme for this subject and entity.`;
   }
-  return 'Used when no EvaluationSchemeScope rule matches the subject.';
+  return 'Used when no scheme scope rule in Monitoring Setup matches the subject.';
 });
 
 function clearQuickError(key: string) {
@@ -411,10 +436,13 @@ function handleQuickCreateSave() {
     subjectSupportsPersonalSignature(subj) && quickForm.requires_subject_signature;
 
   if (quickForm.is_default) {
+    const ownerId = quickForm.entity_id ? Number(quickForm.entity_id) : null;
     for (const other of evaluationSchemesStore.value) {
+      // One default per framework + subject + owner: an entity default leaves the platform default alone.
       if (
         other.performance_framework_id === fwId &&
-        other.subject_lookup_value_id === subj
+        other.subject_lookup_value_id === subj &&
+        other.entity_id === ownerId
       ) {
         other.is_default = false;
       }
@@ -464,7 +492,16 @@ function handleOpenStateTransition(row: EvaluationSchemeRecord) {
     entityName: row.name,
     current: row.state,
     onApply: (nextState, reason) => {
+      const prev = row.state;
       row.state = nextState;
+      if (prev !== nextState) {
+        recordPmsActivityChange({
+          entityKind: 'evaluation_scheme',
+          recordId: row.id,
+          category: 'status',
+          action: `changed state to ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}`
+        });
+      }
       toast.success(
         `"${row.name}" is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
       );
@@ -481,7 +518,17 @@ function handleOpenStatusTransition(row: EvaluationSchemeRecord) {
     currentColor: getShareStatusBadgeColor(row.status_lookup_value_id),
     options: shareStatusTransitionOptions,
     onApply: (nextStatus, reason) => {
+      const prevLabel = getShareStatusLabel(row.status_lookup_value_id);
+      const prev = row.status_lookup_value_id;
       row.status_lookup_value_id = nextStatus as LookupValueStatus;
+      if (prev !== row.status_lookup_value_id) {
+        recordPmsActivityChange({
+          entityKind: 'evaluation_scheme',
+          recordId: row.id,
+          category: 'status',
+          action: `changed sharing status from ${prevLabel} to ${getShareStatusLabel(row.status_lookup_value_id)}${reason ? ` (${reason})` : ''}`
+        });
+      }
       toast.success(
         `Sharing status for "${row.name}" updated to ${getShareStatusLabel(row.status_lookup_value_id)}${reason ? ` (${reason})` : ''}.`
       );
@@ -489,13 +536,36 @@ function handleOpenStatusTransition(row: EvaluationSchemeRecord) {
   });
 }
 
-function handleToggleState(row: EvaluationSchemeRecord) {
-  handleOpenStateTransition(row);
+async function handleToggleState(row: EvaluationSchemeRecord) {
+  const ok =
+    row.state === 'active'
+      ? await confirmDeactivate({
+          entityType: 'Evaluation Scheme',
+          entityName: row.name
+        })
+      : await confirmActivate({
+          entityType: 'Evaluation Scheme',
+          entityName: row.name
+        });
+  if (!ok) return;
+  row.state = row.state === 'active' ? 'inactive' : 'active';
+  recordPmsActivityChange({
+    entityKind: 'evaluation_scheme',
+    recordId: row.id,
+    category: 'status',
+    action: `changed state to ${row.state === 'active' ? 'Active' : 'Inactive'}`
+  });
+  toast.info(`"${row.name}" marked ${row.state === 'active' ? 'Active' : 'Inactive'}.`);
 }
 
 async function handleDelete(row: EvaluationSchemeRecord) {
   if (isEvaluationSchemeLocked(row)) {
     toast.error('Schemes owned by a locked framework version cannot be deleted.');
+    return;
+  }
+  const schemeRefs = getEvaluationSchemeReferenceSummary(row.id);
+  if (schemeRefs) {
+    toast.error(`Cannot delete "${row.name}". ${schemeRefs}`);
     return;
   }
   const ok = await confirmDelete({
@@ -507,6 +577,7 @@ async function handleDelete(row: EvaluationSchemeRecord) {
   evaluationSchemeComponentsStore.value = evaluationSchemeComponentsStore.value.filter(
     (c) => c.evaluation_scheme_id !== row.id
   );
+  removePmsRecordActivityLogs('evaluation_scheme', [row.id]);
   selectedRowIds.value = selectedRowIds.value.filter((id) => id !== row.id);
   toast.success(`Deleted ${row.name}.`);
 }
@@ -514,10 +585,13 @@ async function handleDelete(row: EvaluationSchemeRecord) {
 async function handleBulkDelete() {
   if (selectedRowIds.value.length === 0) return;
   const deletable = evaluationSchemesStore.value.filter(
-    (s) => selectedRowIds.value.includes(s.id) && !isEvaluationSchemeLocked(s)
+    (s) =>
+      selectedRowIds.value.includes(s.id) &&
+      !isEvaluationSchemeLocked(s) &&
+      !getEvaluationSchemeReferenceSummary(s.id)
   );
   if (deletable.length === 0) {
-    toast.error('Selected schemes belong to locked framework versions.');
+    toast.error('Selected schemes belong to locked framework versions or are still referenced by other records.');
     return;
   }
   const count = deletable.length;
@@ -531,6 +605,7 @@ async function handleBulkDelete() {
   evaluationSchemeComponentsStore.value = evaluationSchemeComponentsStore.value.filter(
     (c) => !ids.has(c.evaluation_scheme_id)
   );
+  removePmsRecordActivityLogs('evaluation_scheme', ids);
   selectedRowIds.value = [];
   toast.success(`Deleted ${count} evaluation scheme${count === 1 ? '' : 's'}.`);
 }
@@ -560,7 +635,7 @@ function getRowActionItems(row: EvaluationSchemeRecord): DropdownMenuItem[] {
       label: 'Delete',
       icon: Trash2,
       destructive: true,
-      disabled: locked,
+      // Always clickable: on a locked or referenced record the handler says why it cannot be deleted.
       onClick: () => handleDelete(row)
     }
   ];
@@ -591,7 +666,7 @@ function getRowActionItems(row: EvaluationSchemeRecord): DropdownMenuItem[] {
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="md" @click="openCreate">
+        <AppButton variant="primary" size="sm" @click="openCreate">
           <template #icon-left><Plus :size="15" /></template>
           Create Evaluation Scheme
         </AppButton>
@@ -646,7 +721,7 @@ function getRowActionItems(row: EvaluationSchemeRecord): DropdownMenuItem[] {
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="secondary-gray" size="md" @click="resetFilters">
+          <AppButton variant="secondary-gray" size="sm" @click="resetFilters">
             Reset Filters
           </AppButton>
         </div>
@@ -655,17 +730,12 @@ function getRowActionItems(row: EvaluationSchemeRecord): DropdownMenuItem[] {
       <table class="erp-table">
         <thead>
           <tr>
+            <th class="th-checkbox">
+              <FormCheckbox :modelValue="isAllSelected" :indeterminate="isPartiallySelected" size="sm" aria-label="Select all evaluation schemes on page" @update:modelValue="(v) => toggleSelectAll(Boolean(v))" />
+            </th>
+            <th class="th-row-num">#</th>
             <th v-if="isColVisible('scheme')" class="th-lead">
               <div class="lead-cell-wrap">
-                <span class="lead-check-wrap" @click.stop>
-                  <FormCheckbox
-                    :modelValue="isAllSelected"
-                    :indeterminate="isPartiallySelected"
-                    size="sm"
-                    aria-label="Select all evaluation schemes on page"
-                    @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
-                  />
-                </span>
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
                   <span>Scheme Name</span>
                   <ArrowUp
@@ -779,27 +849,23 @@ function getRowActionItems(row: EvaluationSchemeRecord): DropdownMenuItem[] {
         </thead>
         <tbody>
           <tr v-if="paginatedRows.length === 0">
-            <td :colspan="visibleColCount" class="empty-cell">
+            <td :colspan="visibleColCount + 2" class="empty-cell">
               No evaluation schemes match the active filters.
             </td>
           </tr>
           <tr
-            v-for="row in paginatedRows"
+            v-for="(row, rowIndex) in paginatedRows"
             :key="row.id"
             class="clickable-row"
             :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
             @click="openView(row)"
           >
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox :modelValue="selectedRowIds.includes(row.id)" size="sm" :aria-label="`Select ${row.code}`" @update:modelValue="(v) => toggleSelectRow(row.id, Boolean(v))" />
+            </td>
+            <td class="td-row-num tabular-nums">{{ (currentPage - 1) * perPage + rowIndex + 1 }}</td>
             <td v-if="isColVisible('scheme')" class="td-lead">
               <div class="lead-cell-wrap">
-                <span class="lead-check-wrap" @click.stop>
-                  <FormCheckbox
-                    :modelValue="selectedRowIds.includes(row.id)"
-                    size="sm"
-                    :aria-label="`Select ${row.code}`"
-                    @update:modelValue="(v) => toggleSelectRow(row.id, Boolean(v))"
-                  />
-                </span>
                 <div class="lead-text-stack">
                   <span class="cell-primary">{{ row.name }}</span>
                   <span class="cell-subtext tabular-nums">{{ row.code }}</span>
@@ -819,16 +885,10 @@ function getRowActionItems(row: EvaluationSchemeRecord): DropdownMenuItem[] {
               </BaseBadge>
             </td>
             <td v-if="isColVisible('default')">
-              <div class="inline-bool-cell">
-                <FormCheckbox :modelValue="row.is_default" size="sm" disabled />
-                <span>{{ row.is_default ? 'Yes' : 'No' }}</span>
-              </div>
+              <FormToggle :modelValue="row.is_default" size="sm" disabled :label="row.is_default ? 'Yes' : 'No'" />
             </td>
             <td v-if="isColVisible('signs')">
-              <div class="inline-bool-cell">
-                <FormCheckbox :modelValue="row.requires_subject_signature" size="sm" disabled />
-                <span>{{ row.requires_subject_signature ? 'Yes' : 'No' }}</span>
-              </div>
+              <FormToggle :modelValue="row.requires_subject_signature" size="sm" disabled :label="row.requires_subject_signature ? 'Yes' : 'No'" />
             </td>
             <td v-if="isColVisible('components')" class="tabular-nums">
               {{ getSchemeWeightStats(row.id).totalComponents }}
@@ -1019,9 +1079,10 @@ function getRowActionItems(row: EvaluationSchemeRecord): DropdownMenuItem[] {
   transition: background-color 0.12s ease;
 }
 
+.erp-table thead th.th-lead,
+.erp-table tbody td.td-lead,
 .th-lead,
 .td-lead {
-  padding-left: 24px !important;
   min-width: 240px;
 }
 
@@ -1032,13 +1093,7 @@ function getRowActionItems(row: EvaluationSchemeRecord): DropdownMenuItem[] {
 .lead-cell-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.lead-check-wrap {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
+  gap: 12px;
 }
 
 .lead-text-stack {
@@ -1046,12 +1101,6 @@ function getRowActionItems(row: EvaluationSchemeRecord): DropdownMenuItem[] {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-}
-
-.inline-bool-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .th-sort-btn {

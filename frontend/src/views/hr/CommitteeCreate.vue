@@ -495,94 +495,96 @@ const handleSaveCommittee = () => {
 
         <!-- Dynamic Child Sub-Table (Canonical Haleta ERP Standard: Rule 11) -->
         <div class="child-table-wrapper" data-problem="members">
-          <table class="child-table">
-            <thead>
-              <tr class="child-table-header">
-                <th class="child-th child-th-check">
-                  <FormCheckbox size="sm" :model-value="members.length > 0 && selectedMemberIds.length === members.length" @update:model-value="toggleSelectAllMembers" aria-label="Select all members" />
-                </th>
-                <th class="child-th child-th-no">No.</th>
-                <th class="child-th" style="min-width: 260px;">Appointed Staff Member</th>
-                <th class="child-th" style="min-width: 190px;">Committee Role</th>
-                <th class="child-th" style="min-width: 145px;">Appointment Date</th>
-                <th class="child-th" style="min-width: 145px;">Dissolution / End Date</th>
-                <th class="child-th child-th-col-icon">
-                  <IconColumnSolid :size="13" class="col-icon-solid" />
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="members.length === 0">
-                <td colspan="7" class="child-td-empty">No Row</td>
-              </tr>
-              <tr 
-                v-for="(row, idx) in members" 
-                :key="row.id"
-                :data-row-index="idx"
-                class="child-tr"
-                :class="{ 'child-row-selected': selectedMemberIds.includes(row.id) }"
-              >
-                <!-- Row Checkbox -->
-                <td class="child-td child-td-check">
-                  <FormCheckbox size="sm" :model-value="selectedMemberIds.includes(row.id)" @update:model-value="toggleSelectMember(row.id)" aria-label="Select row" />
-                </td>
+          <div class="table-scroll-x">
+            <table class="child-table">
+              <thead>
+                <tr class="child-table-header">
+                  <th class="child-th child-th-check">
+                    <FormCheckbox size="sm" :model-value="members.length > 0 && selectedMemberIds.length === members.length" @update:model-value="toggleSelectAllMembers" aria-label="Select all members" />
+                  </th>
+                  <th class="child-th child-th-no">No.</th>
+                  <th class="child-th" style="min-width: 260px;">Appointed Staff Member</th>
+                  <th class="child-th" style="min-width: 190px;">Committee Role</th>
+                  <th class="child-th" style="min-width: 145px;">Appointment Date</th>
+                  <th class="child-th" style="min-width: 145px;">Dissolution / End Date</th>
+                  <th class="child-th child-th-col-icon">
+                    <IconColumnSolid :size="13" class="col-icon-solid" />
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="members.length === 0">
+                  <td colspan="7" class="child-td-empty">No Row</td>
+                </tr>
+                <tr 
+                  v-for="(row, idx) in members" 
+                  :key="row.id"
+                  :data-row-index="idx"
+                  class="child-tr"
+                  :class="{ 'child-row-selected': selectedMemberIds.includes(row.id) }"
+                >
+                  <!-- Row Checkbox -->
+                  <td class="child-td child-td-check">
+                    <FormCheckbox size="sm" :model-value="selectedMemberIds.includes(row.id)" @update:model-value="toggleSelectMember(row.id)" aria-label="Select row" />
+                  </td>
 
-                <!-- Sequential No. -->
-                <td class="child-td child-td-no">{{ idx + 1 }}</td>
+                  <!-- Sequential No. -->
+                  <td class="child-td child-td-no">{{ idx + 1 }}</td>
 
-                <!-- Employee Inline Select -->
-                <td class="child-td" :data-cell-row="idx" data-cell-key="employee_id">
-                  <FormSelect
-                    v-model="row.employee_id"
-                    :options="employeeOptions"
-                    variant="cell"
-                    placeholder="Select Staff"
-                  />
-                </td>
+                  <!-- Employee Inline Select -->
+                  <td class="child-td" :data-cell-row="idx" data-cell-key="employee_id">
+                    <FormSelect
+                      v-model="row.employee_id"
+                      :options="employeeOptions"
+                      variant="cell"
+                      placeholder="Select Staff"
+                    />
+                  </td>
 
-                <!-- Committee Role Inline Select -->
-                <td class="child-td" :data-cell-row="idx" data-cell-key="role">
-                  <FormSelect
-                    v-model="row.role"
-                    :options="committeeRoleOptions"
-                    variant="cell"
-                    placeholder="Select Role"
-                  />
-                </td>
+                  <!-- Committee Role Inline Select -->
+                  <td class="child-td" :data-cell-row="idx" data-cell-key="role">
+                    <FormSelect
+                      v-model="row.role"
+                      :options="committeeRoleOptions"
+                      variant="cell"
+                      placeholder="Select Role"
+                    />
+                  </td>
 
-                <!-- Appointment Date Inline Input -->
-                <td class="child-td" :data-cell-row="idx" data-cell-key="start_date">
-                  <input 
-                    type="date" 
-                    v-model="row.start_date" 
-                    class="child-inline-input tabular-nums"
-                    required
-                  />
-                </td>
+                  <!-- Appointment Date Inline Input -->
+                  <td class="child-td" :data-cell-row="idx" data-cell-key="start_date">
+                    <input 
+                      type="date" 
+                      v-model="row.start_date" 
+                      class="child-inline-input tabular-nums"
+                      required
+                    />
+                  </td>
 
-                <!-- Dissolution / End Date Inline Input -->
-                <td class="child-td">
-                  <input 
-                    type="date" 
-                    v-model="row.end_date" 
-                    class="child-inline-input tabular-nums"
-                  />
-                </td>
+                  <!-- Dissolution / End Date Inline Input -->
+                  <td class="child-td">
+                    <input 
+                      type="date" 
+                      v-model="row.end_date" 
+                      class="child-inline-input tabular-nums"
+                    />
+                  </td>
 
-                <!-- Expand Row Action Column (Rule 11.2) -->
-                <td class="child-td child-td-col-icon">
-                  <button 
-                    type="button" 
-                    class="btn-row-expand" 
-                    @click="openRowModal(row, idx)" 
-                    title="Expand Row Details"
-                  >
-                    <Expand :size="14" />
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                  <!-- Expand Row Action Column (Rule 11.2) -->
+                  <td class="child-td child-td-col-icon">
+                    <button 
+                      type="button" 
+                      class="btn-row-expand" 
+                      @click="openRowModal(row, idx)" 
+                      title="Expand Row Details"
+                    >
+                      <Expand :size="14" />
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <!-- Add Row Button Directly Below Table (Rule 11.2 Standard) -->

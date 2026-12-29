@@ -549,16 +549,12 @@ const getFrameworkTypeColor = (type: FrameworkType) => {
       <table class="erp-table">
         <thead>
           <tr>
+            <th class="th-checkbox">
+              <FormCheckbox size="sm" :model-value="allVisibleSelected" :indeterminate="isSomeVisibleSelected" aria-label="Select all frameworks" @click.stop @update:model-value="toggleSelectAll" />
+            </th>
+            <th class="th-row-num">#</th>
             <th v-if="isColumnVisible('name')" class="th-lead" @click="handleSort('name')">
               <div class="lead-cell-wrap">
-                <FormCheckbox
-                  size="sm"
-                  :model-value="allVisibleSelected"
-                  :indeterminate="isSomeVisibleSelected"
-                  aria-label="Select all frameworks"
-                  @click.stop
-                  @update:model-value="toggleSelectAll"
-                />
                 <span class="th-sort-wrap">
                   Framework Name
                   <ArrowUp v-if="currentSort === 'name' && sortOrder === 'asc'" :size="14" />
@@ -617,24 +613,22 @@ const getFrameworkTypeColor = (type: FrameworkType) => {
         </thead>
         <tbody>
           <tr v-if="paginatedRows.length === 0">
-            <td :colspan="tableColumns.filter((c) => c.visible !== false).length" class="empty-cell">
+            <td :colspan="tableColumns.filter((c) => c.visible !== false).length + 2" class="empty-cell">
               No performance frameworks match the current filters.
             </td>
           </tr>
           <tr
-            v-for="row in paginatedRows"
+            v-for="(row, rowIndex) in paginatedRows"
             :key="row.id"
             class="clickable-row"
             @click="openDetail(row)"
           >
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox size="sm" :model-value="selectedRowIds.includes(row.id)" @click.stop @update:model-value="toggleRowSelection(row.id)" />
+            </td>
+            <td class="td-row-num tabular-nums">{{ (currentPage - 1) * perPage + rowIndex + 1 }}</td>
             <td v-if="isColumnVisible('name')" class="td-lead">
               <div class="lead-cell-wrap">
-                <FormCheckbox
-                  size="sm"
-                  :model-value="selectedRowIds.includes(row.id)"
-                  @click.stop
-                  @update:model-value="toggleRowSelection(row.id)"
-                />
                 <div class="cell-identity">
                   <button
                     type="button"

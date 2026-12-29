@@ -717,7 +717,7 @@ const confirmRevokeLetter = () => {
 
                 <!-- Review on Exit (Plain text: Yes / No) -->
                 <td v-if="isColVisible('review_on_exit')" class="td-tertiary">
-                  <span class="cell-plain-text">{{ letter.remind_on_separation ? 'Yes' : 'No' }}</span>
+                  <FormToggle :model-value="Boolean(letter.remind_on_separation)" size="sm" disabled :label="letter.remind_on_separation ? 'Yes' : 'No'" />
                 </td>
 
                 <!-- Addressed To -->

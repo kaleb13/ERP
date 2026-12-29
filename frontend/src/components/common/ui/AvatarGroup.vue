@@ -22,6 +22,8 @@ export interface AvatarItem {
   text?: string;
   role?: string;
   subtitle?: string;
+  /** Extra line in the roster menu. */
+  note?: string;
   status?: 'online' | 'company' | 'busy' | 'offline' | boolean;
 }
 
@@ -173,6 +175,9 @@ onUnmounted(() => {
       </div>
     </div>
 
+    <!-- Text beside the avatars, part of the same button -->
+    <slot name="label" />
+
     <Teleport to="body">
       <div
         v-if="showRosterMenu && isMenuOpen"
@@ -205,6 +210,7 @@ onUnmounted(() => {
               <span v-if="item.role || item.subtitle" class="qmt-avatar-roster-menu__role">
                 {{ item.role || item.subtitle }}
               </span>
+              <span v-if="item.note" class="qmt-avatar-roster-menu__role">{{ item.note }}</span>
             </div>
           </div>
         </div>

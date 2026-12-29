@@ -285,75 +285,77 @@ const worksheetMoreMenu = computed<DropdownMenuItem[]>(() => [
           </div>
         </div>
 
-        <table class="erp-table">
-          <thead>
-            <tr>
-              <th class="th-seq">No.</th>
-              <th>Item</th>
-              <th>Department</th>
-              <th>Required</th>
-              <th class="th-right">Qty</th>
-              <th class="th-right">Estimate</th>
-              <th>Status</th>
-              <th class="th-actions">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="resolvedLines.length === 0">
-              <td colspan="8" class="empty-lines-cell">No requisition lines gathered in this worksheet.</td>
-            </tr>
-            <tr
-              v-for="(item, idx) in resolvedLines"
-              :key="item.line.id"
-              class="erp-row"
-              :class="{ 'row-excluded': !!item.line.excluded_at }"
-            >
-              <td class="td-seq">{{ idx + 1 }}</td>
-              <td>
-                <div class="cell-stack">
-                  <span class="cell-primary">{{ item.item_description }}</span>
-                  <span class="cell-sub">{{ item.requisition_number }}</span>
-                  <span v-if="item.line.excluded_at && item.line.exclusion_reason" class="exclusion-note">
-                    Excluded: {{ item.line.exclusion_reason }}
+        <div class="table-scroll-x">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th class="th-seq">No.</th>
+                <th>Item</th>
+                <th>Department</th>
+                <th>Required</th>
+                <th class="th-right">Qty</th>
+                <th class="th-right">Estimate</th>
+                <th>Status</th>
+                <th class="th-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="resolvedLines.length === 0">
+                <td colspan="8" class="empty-lines-cell">No requisition lines gathered in this worksheet.</td>
+              </tr>
+              <tr
+                v-for="(item, idx) in resolvedLines"
+                :key="item.line.id"
+                class="erp-row"
+                :class="{ 'row-excluded': !!item.line.excluded_at }"
+              >
+                <td class="td-seq">{{ idx + 1 }}</td>
+                <td>
+                  <div class="cell-stack">
+                    <span class="cell-primary">{{ item.item_description }}</span>
+                    <span class="cell-sub">{{ item.requisition_number }}</span>
+                    <span v-if="item.line.excluded_at && item.line.exclusion_reason" class="exclusion-note">
+                      Excluded: {{ item.line.exclusion_reason }}
+                    </span>
+                  </div>
+                </td>
+                <td><span class="cell-muted">{{ item.department_name }}</span></td>
+                <td>
+                  <span class="cell-muted">
+                    {{ item.required_date ? formatDisplayDate(item.required_date) : '—' }}
                   </span>
-                </div>
-              </td>
-              <td><span class="cell-muted">{{ item.department_name }}</span></td>
-              <td>
-                <span class="cell-muted">
-                  {{ item.required_date ? formatDisplayDate(item.required_date) : '—' }}
-                </span>
-              </td>
-              <td class="td-right">
-                <span class="numeric-cell">{{ item.line.consolidated_quantity }} {{ item.uom }}</span>
-              </td>
-              <td class="td-right">
-                <span class="numeric-cell">
-                  <MoneyValue :value="formatMoney(item.estimated_amount, worksheet.currency_id)" />
-                </span>
-              </td>
-              <td>
-                <BaseBadge :color="item.line.excluded_at ? 'gray' : 'success'" size="sm">
-                  {{ item.line.excluded_at ? 'Excluded' : 'Included' }}
-                </BaseBadge>
-              </td>
-              <td class="td-actions">
-                <BaseDropdownMenu :items="getLineActions(item)" minWidth="188px">
-                  <template #trigger="{ toggle }">
-                    <button
-                      type="button"
-                      class="btn-action-dots"
-                      title="Line Actions"
-                      @click.stop="toggle"
-                    >
-                      <MoreVertical :size="18" />
-                    </button>
-                  </template>
-                </BaseDropdownMenu>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                </td>
+                <td class="td-right">
+                  <span class="numeric-cell">{{ item.line.consolidated_quantity }} {{ item.uom }}</span>
+                </td>
+                <td class="td-right">
+                  <span class="numeric-cell">
+                    <MoneyValue :value="formatMoney(item.estimated_amount, worksheet.currency_id)" />
+                  </span>
+                </td>
+                <td>
+                  <BaseBadge :color="item.line.excluded_at ? 'gray' : 'success'" size="sm">
+                    {{ item.line.excluded_at ? 'Excluded' : 'Included' }}
+                  </BaseBadge>
+                </td>
+                <td class="td-actions">
+                  <BaseDropdownMenu :items="getLineActions(item)" minWidth="188px">
+                    <template #trigger="{ toggle }">
+                      <button
+                        type="button"
+                        class="btn-action-dots"
+                        title="Line Actions"
+                        @click.stop="toggle"
+                      >
+                        <MoreVertical :size="18" />
+                      </button>
+                    </template>
+                  </BaseDropdownMenu>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Secondary (Collapsed): Worksheet Parameters -->

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
@@ -2030,7 +2031,7 @@ function handleConfirmCancel() {
             </div>
             <div class="kv-item">
               <span class="kv-label">Inspection Required</span>
-              <span class="kv-value">{{ order.requires_inspection ? 'Yes' : 'No' }}</span>
+              <span class="kv-value"><FormToggle :model-value="Boolean(order.requires_inspection)" size="sm" disabled :label="order.requires_inspection ? 'Yes' : 'No'" /></span>
             </div>
             <div class="kv-item">
               <span class="kv-label">Tax &amp; Discount Rate</span>

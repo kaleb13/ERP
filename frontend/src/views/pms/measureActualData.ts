@@ -1,14 +1,31 @@
 import { ref } from 'vue';
 import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
+import type { UploadedDocumentFile } from '../../components/common/forms/FormFileUpload.vue';
+import { todayIso } from '../../utils/dateFormat';
 import { getFrameworkById } from './performancePeriodData';
+import {
+  accountabilityRoleOptions,
+  holderRuleOptions,
+  measureAccountabilitiesStore,
+  type AccountabilityRole,
+  type MeasureAccountabilityRow
+} from './d1/measuresData';
+import { frequencyBucket, listTargetWindows, windowsOverlap, type TargetWindow } from './targetWindows';
 import {
   scorecardsStore,
   scorecardObjectivesStore,
   scorecardMeasuresStore,
+  scorecardMeasureTargetsStore,
+  pmsCommitteesCatalog,
+  pmsJobPositionsCatalog,
+  getOrgUnitRefById,
   getEmployeeRefById,
   getPeriodRefById,
+  getScorecardMeasures,
   type MeasurePolarity,
   type MeasureUnitType,
+  type ScorecardMeasureRecord,
+  type ScorecardRecord,
   type TargetBucket
 } from './scorecardData';
 
@@ -28,7 +45,7 @@ export type ActualAssuranceState =
   | 'returned'
   | 'rejected';
 
-export type MeasureSignoffRole = 'validator' | 'verifier' | 'approver';
+export type MeasureSignoffRole = AccountabilityRole;
 
 export type MeasureSignoffDecision =
   | 'pending'
@@ -102,7 +119,8 @@ export interface ScorecardMeasureActualApprovalRecord {
   scorecard_measure_actual_id: number;
   measure_accountability_id: number;
   role: MeasureSignoffRole;
-  assigned_employee_id: number;
+  /** Named holder; null when a position, unit or committee signs. */
+  assigned_employee_id: number | null;
   acted_by_employee_id: number | null;
   decision: MeasureSignoffDecision;
   outcome: SignoffOutcome | null;
@@ -232,12 +250,6 @@ export const actualSourceOptions: Array<{ value: ActualSourceType; label: string
   { value: 'ScorecardActivityTarget', label: 'Activity' }
 ];
 
-export const measureSignoffRoleOptions: Array<{ value: MeasureSignoffRole; label: string }> = [
-  { value: 'validator', label: 'Validator' },
-  { value: 'verifier', label: 'Verifier' },
-  { value: 'approver', label: 'Approver' }
-];
-
 export const bandFilterOptions: Array<{ value: string; label: string }> = [
   { value: 'GREEN', label: 'On Target' },
   { value: 'YELLOW', label: 'Within Range' },
@@ -301,12 +313,7 @@ export function getSourceLabel(src: ActualSourceType): string {
 }
 
 export function getSignoffRoleLabel(role: MeasureSignoffRole): string {
-  const map: Record<MeasureSignoffRole, string> = {
-    validator: 'Validator',
-    verifier: 'Verifier',
-    approver: 'Approver'
-  };
-  return map[role] || role;
+  return accountabilityRoleOptions.find((o) => o.value === role)?.label || role;
 }
 
 export function getSignoffDecisionLabel(d: MeasureSignoffDecision): string {
@@ -347,8 +354,15 @@ export function getStatusBandById(bandId: number | null | undefined): PmsStatusB
 export function computeMeasureAchievementPercent(
   actual: number | null,
   target: number | null,
-  polarity: MeasurePolarity
+  polarity: MeasurePolarity,
+  range?: { min?: number | null; max?: number | null }
 ): number | null {
+  if (polarity === 'within_range' && actual !== null && range && (range.min ?? range.max) != null) {
+    const bound = range.min != null && actual < range.min ? range.min : range.max != null && actual > range.max ? range.max : null;
+    if (bound === null) return 100;
+    if (bound === 0) return 0;
+    return Number((Math.max(0, 1 - Math.abs(actual - bound) / Math.abs(bound)) * 100).toFixed(2));
+  }
   if (actual === null || target === null || Number.isNaN(actual) || Number.isNaN(target)) {
     return null;
   }
@@ -406,6 +420,17 @@ export function formatMeasureNumeric(
   return formatted;
 }
 
+export function formatAchievement(percent: number | null | undefined): string {
+  return percent == null ? '—' : `${Math.round(percent)}%`;
+}
+
+/** Puts the unit people type in beside the label: `Result (%)`, `Result (days)`. A plain count needs none. */
+export function withUnit(label: string, unit?: MeasureUnitType, currency?: string | null): string {
+  if (unit === 'percent') return `${label} (%)`;
+  if (unit === 'currency') return `${label} (${currency || 'ETB'})`;
+  return unit && ['days', 'hours', 'ratio', 'index', 'rating'].includes(unit) ? `${label} (${unit})` : label;
+}
+
 export function resolveActualMeasureMeta(record: ScorecardMeasureActualRecord) {
   const measure = scorecardMeasuresStore.value.find((m) => m.id === record.scorecard_measure_id);
   const objective = measure
@@ -437,6 +462,381 @@ export function getActualApprovals(actualId: number): ScorecardMeasureActualAppr
   return scorecardMeasureActualApprovalsStore.value
     .filter((a) => a.scorecard_measure_actual_id === actualId && a.state === 'active')
     .sort((a, b) => a.order - b.order);
+}
+
+// ─── What the system fills on a reading ──────────────────────────────────────
+
+/** Scorecards whose measures take readings: agreed or running, not drafts or closed ones. */
+export const readingScorecardStates = ['approved', 'agreed', 'locked', 'in_progress'];
+
+/** Core DocumentAttachment rows of a result. */
+export const actualEvidenceStore = ref<Record<number, UploadedDocumentFile[]>>(
+  Object.fromEntries(
+    ([
+      [1, 'Licence Dispatch Register.pdf', 'Selamawit Kebede', '2026-08-07'],
+      [2, 'Nehase Turnaround Log.xlsx', 'Selamawit Kebede', '2026-09-06'],
+      [3, 'Quarter File Register.pdf', 'Tigist Alemu', '2026-10-12'],
+      [4, 'E-Licensing Export.xlsx', 'Tigist Alemu', '2026-09-07'],
+      [7, 'November Ledger Close.pdf', 'Rahel Desta', '2026-12-03']
+    ] as Array<[number, string, string, string]>).map(([id, file_name, uploaded_by, uploaded_at]) => [
+      id,
+      [
+        {
+          id,
+          file_name,
+          file_size: 184000,
+          mime_type: file_name.endsWith('.pdf')
+            ? 'application/pdf'
+            : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          uploaded_by,
+          uploaded_at,
+          status: 'success'
+        }
+      ]
+    ])
+  )
+);
+
+type SignoffRule = Omit<MeasureAccountabilityRow, 'measure_id'>;
+
+const placementRule = (
+  id: number,
+  scorecardMeasureId: number,
+  role: AccountabilityRole,
+  employeeId: number,
+  order: number,
+  effective_from = '2026-07-08'
+): SignoffRule & { scorecard_measure_id: number } => ({
+  id,
+  scorecard_measure_id: scorecardMeasureId,
+  role,
+  employee_id: employeeId,
+  job_position_id: null,
+  organization_unit_id: null,
+  committee_id: null,
+  holder_rule: null,
+  holder_scorecard_level_id: null,
+  requires_signoff: true,
+  order,
+  is_required: true,
+  effective_from,
+  effective_to: null,
+  state: 'active'
+});
+
+/** MeasureAccountability rows set on a placed measure; each replaces the measure's own row for that role. */
+export const placementAccountabilitiesStore = ref([
+  placementRule(11, 13, 'validator', 202, 3),
+  placementRule(12, 13, 'verifier', 201, 4),
+  placementRule(21, 12, 'validator', 202, 3),
+  placementRule(22, 12, 'verifier', 201, 4),
+  placementRule(31, 8, 'validator', 207, 3),
+  placementRule(32, 8, 'verifier', 201, 4),
+  placementRule(41, 3, 'validator', 207, 3),
+  placementRule(42, 3, 'verifier', 201, 4),
+  placementRule(51, 6, 'validator', 202, 3),
+  placementRule(61, 1, 'validator', 207, 3)
+]);
+
+/** The people who must sign a result of this measure, in order. */
+export function getSignoffRules(measure: Pick<ScorecardMeasureRecord, 'id' | 'measure_id'>): SignoffRule[] {
+  const today = todayIso();
+  const current = (r: SignoffRule) =>
+    r.state === 'active' && r.effective_from <= today && (!r.effective_to || r.effective_to >= today);
+  const placed = placementAccountabilitiesStore.value.filter(
+    (r) => r.scorecard_measure_id === measure.id && current(r)
+  );
+  const shared = measureAccountabilitiesStore.value.filter(
+    (r) =>
+      measure.measure_id !== null &&
+      r.measure_id === measure.measure_id &&
+      current(r) &&
+      !placed.some((p) => p.role === r.role)
+  );
+  return [...placed, ...shared].filter((r) => r.requires_signoff).sort((a, b) => a.order - b.order);
+}
+
+/** `Signed By` on a scorecard's measure: the measure's own signers apply. */
+export const MEASURE_SIGNERS = 'measure';
+
+const placedRules = (scorecardMeasureId: number | null) =>
+  placementAccountabilitiesStore.value
+    .filter((r) => r.scorecard_measure_id === scorecardMeasureId && r.state === 'active')
+    .sort((a, b) => a.order - b.order);
+
+/** Names of the people the Measures page sets for a measure, or an empty text. */
+export function sharedSigners(measureId: number | null): string {
+  return measureId === null
+    ? ''
+    : getSignoffRules({ id: -1, measure_id: measureId }).map(getSignoffHolder).join(', ');
+}
+
+/** The `Signed By` value of a placed measure: who signs last here, else the measure's own signers. */
+export function getPlacedSigner(measure: Pick<ScorecardMeasureRecord, 'id' | 'measure_id'>): string {
+  const last = placedRules(measure.id).at(-1);
+  if (last) return String(last.employee_id);
+  return sharedSigners(measure.measure_id) ? MEASURE_SIGNERS : '';
+}
+
+/**
+ * Saves `Signed By`. `fromId` is the placed measure it was loaded from: the same one when editing,
+ * the older version's when revising. Anyone set to sign before this person stays.
+ */
+export function savePlacedSigner(fromId: number | null, toId: number, signer: string) {
+  const before = placedRules(fromId);
+  const others = placementAccountabilitiesStore.value.filter((r) => r.scorecard_measure_id !== toId);
+  const nextId = () => Math.max(0, ...placementAccountabilitiesStore.value.map((r) => r.id)) + 1;
+  if (!signer || signer === MEASURE_SIGNERS) {
+    placementAccountabilitiesStore.value = others;
+    return;
+  }
+  const last = before.at(-1);
+  const kept = last
+    ? before.map((r) => ({ ...r, employee_id: r === last ? Number(signer) : r.employee_id }))
+    : [placementRule(0, toId, 'verifier', Number(signer), 4, todayIso())];
+  const firstId = nextId();
+  placementAccountabilitiesStore.value = [
+    ...others,
+    ...kept.map((r, i) => ({
+      ...r,
+      id: fromId === toId && last ? r.id : firstId + i,
+      scorecard_measure_id: toId
+    }))
+  ];
+}
+
+export function getSignoffHolder(rule: SignoffRule): string {
+  return (
+    getEmployeeRefById(rule.employee_id)?.name ||
+    pmsJobPositionsCatalog.find((p) => p.id === rule.job_position_id)?.name ||
+    getOrgUnitRefById(rule.organization_unit_id)?.name ||
+    pmsCommitteesCatalog.find((c) => c.id === rule.committee_id)?.name ||
+    holderRuleOptions.find((o) => o.value === rule.holder_rule)?.label ||
+    '—'
+  );
+}
+
+/** Who signed the step, else who should. */
+export function getSignoffStepHolder(step: ScorecardMeasureActualApprovalRecord): string {
+  const named = getEmployeeRefById(step.acted_by_employee_id ?? step.assigned_employee_id);
+  if (named) return named.name;
+  const rule = [...placementAccountabilitiesStore.value, ...measureAccountabilitiesStore.value].find(
+    (r) => r.id === step.measure_accountability_id
+  );
+  return rule ? getSignoffHolder(rule) : '—';
+}
+
+/** Raises a fresh sign-off chain, so nobody's earlier signature covers a new number. */
+export function startSignoff(actual: ScorecardMeasureActualRecord) {
+  const measure = scorecardMeasuresStore.value.find((m) => m.id === actual.scorecard_measure_id);
+  const rules = measure ? getSignoffRules(measure) : [];
+  const others = scorecardMeasureActualApprovalsStore.value.filter(
+    (a) => a.scorecard_measure_actual_id !== actual.id
+  );
+  const firstId = Math.max(0, ...scorecardMeasureActualApprovalsStore.value.map((a) => a.id)) + 1;
+  scorecardMeasureActualApprovalsStore.value = [
+    ...others,
+    ...rules.map((rule, i) => ({
+      id: firstId + i,
+      scorecard_measure_actual_id: actual.id,
+      measure_accountability_id: rule.id,
+      role: rule.role,
+      assigned_employee_id: rule.employee_id,
+      acted_by_employee_id: null,
+      decision: 'pending' as const,
+      outcome: null,
+      note: null,
+      acted_at: null,
+      order: rule.order,
+      state: 'active' as const
+    }))
+  ];
+  actual.data_state = rules.length > 0 ? 'provisional' : 'final';
+  actual.assurance_state = rules.length > 0 ? 'pending' : 'not_required';
+}
+
+const isAdditive = (m: ScorecardMeasureRecord) =>
+  m.aggregation ? m.aggregation === 'sum' : m.unit === 'number' || m.unit === 'currency';
+
+/** The target these dates are compared with; null when the scorecard sets none for them. */
+export function getReadingTarget(measure: ScorecardMeasureRecord, window: TargetWindow): number | null {
+  const bucket = frequencyBucket[measure.frequency];
+  const covering = scorecardMeasureTargetsStore.value.filter(
+    (t) =>
+      t.scorecard_measure_id === measure.id &&
+      windowsOverlap(window, { start: t.bucket_start, end: t.bucket_end })
+  );
+  const own = covering.find((t) => t.bucket === bucket);
+  if (own) return own.target_value;
+  // A yearly count says nothing about one month; an average or a percentage holds for any dates
+  if (isAdditive(measure) && measure.target_value !== 0) return null;
+  return covering[0]?.target_value ?? measure.target_value;
+}
+
+/** Result dates that have started and have no result yet, latest first. */
+export function listOpenReadingWindows(measure: ScorecardMeasureRecord, period: TargetWindow): TargetWindow[] {
+  const bucket = frequencyBucket[measure.frequency];
+  const read = scorecardMeasureActualsStore.value.filter(
+    (r) => r.scorecard_measure_id === measure.id && r.bucket === bucket
+  );
+  const today = todayIso();
+  return listTargetWindows(bucket, period)
+    .filter((w) => w.start <= today)
+    .filter((w) => !read.some((r) => windowsOverlap(w, { start: r.bucket_start, end: r.bucket_end })))
+    .reverse();
+}
+
+export interface ReadingDates extends TargetWindow {
+  /** Set when a row for these dates exists but has no number yet. */
+  record: ScorecardMeasureActualRecord | null;
+}
+
+/** Every date still waiting for a number, oldest first. */
+export function listDatesToEnter(measure: ScorecardMeasureRecord, period: TargetWindow): ReadingDates[] {
+  const empty = scorecardMeasureActualsStore.value.filter(
+    (r) => r.scorecard_measure_id === measure.id && r.state === 'active' && r.actual_value === null && !r.locked_at
+  );
+  return [
+    ...listOpenReadingWindows(measure, period).map((w) => ({ start: w.start, end: w.end, record: null })),
+    ...empty.map((r) => ({ start: r.bucket_start, end: r.bucket_end, record: r }))
+  ].sort((a, b) => a.start.localeCompare(b.start));
+}
+
+export interface ResultToEnter extends ReadingDates {
+  key: string;
+  scorecard: ScorecardRecord;
+  measure: ScorecardMeasureRecord;
+  period: TargetWindow;
+  /** These dates have ended without a number. */
+  late: boolean;
+}
+
+/** Every result someone still has to enter, on all scorecards in use: the longest overdue first. */
+export function listResultsToEnter(): ResultToEnter[] {
+  const today = todayIso();
+  return scorecardsStore.value
+    .filter((s) => s.state === 'active' && readingScorecardStates.includes(s.scorecard_state))
+    .flatMap((scorecard) => {
+      const p = getPeriodRefById(scorecard.performance_period_id);
+      if (!p) return [];
+      const period = { start: p.period_start, end: p.period_end };
+      const measures = getScorecardMeasures(scorecard.id);
+      // A composite adds up from its components and takes no results itself
+      return measures
+        .filter((m) => !measures.some((part) => part.component_of_id === m.id))
+        .flatMap((measure) =>
+          listDatesToEnter(measure, period).map((dates) => ({
+            ...dates,
+            key: `${measure.id}|${dates.start}`,
+            scorecard,
+            measure,
+            period,
+            late: dates.end < today
+          }))
+        );
+    })
+    .sort((a, b) => a.end.localeCompare(b.end));
+}
+
+/** The sign-off step a result is waiting on now. */
+export function getWaitingStep(actualId: number): ScorecardMeasureActualApprovalRecord | null {
+  return getActualApprovals(actualId).find((a) => a.decision === 'pending') ?? null;
+}
+
+/** Achievement and band of a number, before it is saved. */
+export function previewReading(
+  measure: ScorecardMeasureRecord,
+  scorecardId: number,
+  target: number | null,
+  actual: number
+) {
+  const percent = computeMeasureAchievementPercent(actual, target, measure.polarity, {
+    min: measure.range_min,
+    max: measure.range_max
+  });
+  const band = percent === null ? null : resolveStatusBand(getFrameworkIdForScorecard(scorecardId), percent);
+  return { percent, band };
+}
+
+export interface ReadingInput {
+  /** The row being filled or changed; null for new dates. */
+  record: ScorecardMeasureActualRecord | null;
+  scorecardId: number;
+  measure: ScorecardMeasureRecord;
+  dates: TargetWindow;
+  actual: number;
+  commentary: string | null;
+  problems: string | null;
+  solutions: string | null;
+  evidence: UploadedDocumentFile[];
+  employeeId: number;
+}
+
+/** Stores a result and raises its sign-off. Used by the form and by the scorecard's Progress tab. */
+export function enterReading(input: ReadingInput): ScorecardMeasureActualRecord {
+  const { record, measure, scorecardId, dates } = input;
+  const target = record ? record.target_value : getReadingTarget(measure, dates);
+  const { percent, band } = previewReading(measure, scorecardId, target, input.actual);
+  const reading = {
+    actual_value: input.actual,
+    achievement_percent: percent,
+    status_band_id: band?.id ?? null,
+    entered_by_employee_id: input.employeeId,
+    entered_at: todayIso(),
+    commentary: input.commentary,
+    problems: input.problems,
+    solutions: input.solutions
+  };
+  const entry = (action: string) => ({
+    id: Date.now(),
+    actor: getEmployeeRefById(input.employeeId)?.name || 'Collector',
+    action,
+    changed_at: todayIso()
+  });
+
+  if (record) {
+    const before = record.actual_value;
+    Object.assign(record, reading);
+    record.activity_log.unshift(
+      entry(`changed ${record.code} from ${before ?? 'no result'} to ${input.actual}.`)
+    );
+  } else {
+    const code = generateMeasureActualCode(scorecardId);
+    scorecardMeasureActualsStore.value.unshift({
+      id: Math.max(0, ...scorecardMeasureActualsStore.value.map((r) => r.id)) + 1,
+      code,
+      entity_id: scorecardsStore.value.find((s) => s.id === scorecardId)!.entity_id,
+      scorecard_id: scorecardId,
+      scorecard_measure_id: measure.id,
+      bucket: frequencyBucket[measure.frequency],
+      bucket_start: dates.start,
+      bucket_end: dates.end,
+      target_value: target,
+      data_state: 'provisional',
+      assurance_state: 'pending',
+      source_type: 'Manual',
+      kpi_value_id: null,
+      progress_report_id: null,
+      locked_at: null,
+      locked_by_employee_id: null,
+      correction_reason: null,
+      corrected_by_employee_id: null,
+      correction_approved_by_employee_id: null,
+      corrected_at: null,
+      state: 'active',
+      ...reading,
+      activity_log: [entry(`entered ${code} at ${input.actual}.`)]
+    });
+  }
+  const saved = record ?? scorecardMeasureActualsStore.value[0];
+  actualEvidenceStore.value[saved.id] = [...input.evidence];
+  startSignoff(saved);
+  return saved;
+}
+
+/** Why the result cannot be sent yet, or an empty text. */
+export function evidenceBlocker(measure: ScorecardMeasureRecord | null | undefined, files: UploadedDocumentFile[]): string {
+  return measure?.requires_evidence && files.length === 0 ? 'Attach the evidence for this result.' : '';
 }
 
 // ─── Authoritative Seed Store (ScorecardMeasureActual + Approval) ────────────
@@ -473,9 +873,9 @@ export const scorecardMeasureActualsStore = ref<ScorecardMeasureActualRecord[]>(
     corrected_at: null,
     state: 'active',
     activity_log: [
-      { id: 104, actor: 'Girma Bekele', action: 'verified and locked Hamle reading at 52 files.', changed_at: '2026-08-10' },
+      { id: 104, actor: 'Girma Bekele', action: 'verified and locked Hamle result at 52 files.', changed_at: '2026-08-10' },
       { id: 103, actor: 'Tigist Alemu', action: 'validated source registry count against e-licensing log.', changed_at: '2026-08-08' },
-      { id: 102, actor: 'Selamawit Kebede', action: 'submitted Hamle reading ACT-2018-001.', changed_at: '2026-08-07' }
+      { id: 102, actor: 'Selamawit Kebede', action: 'submitted Hamle result ACT-2018-001.', changed_at: '2026-08-07' }
     ]
   },
   {
@@ -509,7 +909,7 @@ export const scorecardMeasureActualsStore = ref<ScorecardMeasureActualRecord[]>(
     corrected_at: null,
     state: 'active',
     activity_log: [
-      { id: 202, actor: 'Selamawit Kebede', action: 'submitted Nehase turnaround reading for validation.', changed_at: '2026-09-06' }
+      { id: 202, actor: 'Selamawit Kebede', action: 'submitted Nehase turnaround result for validation.', changed_at: '2026-09-06' }
     ]
   },
   {
@@ -544,7 +944,7 @@ export const scorecardMeasureActualsStore = ref<ScorecardMeasureActualRecord[]>(
     state: 'active',
     activity_log: [
       { id: 303, actor: 'Yonas Tadesse', action: 'validated Q1 cumulative file register.', changed_at: '2026-10-13' },
-      { id: 302, actor: 'Tigist Alemu', action: 'submitted quarterly rollup reading ACT-2018-003.', changed_at: '2026-10-12' }
+      { id: 302, actor: 'Tigist Alemu', action: 'submitted quarterly rollup result ACT-2018-003.', changed_at: '2026-10-12' }
     ]
   },
   {
@@ -578,7 +978,7 @@ export const scorecardMeasureActualsStore = ref<ScorecardMeasureActualRecord[]>(
     corrected_at: '2026-09-14',
     state: 'active',
     activity_log: [
-      { id: 404, actor: 'Tigist Alemu', action: 'corrected locked reading from 6.9 to 6.4 days (authorised by Girma Bekele).', changed_at: '2026-09-14' },
+      { id: 404, actor: 'Tigist Alemu', action: 'corrected locked result from 6.9 to 6.4 days (authorised by Girma Bekele).', changed_at: '2026-09-14' },
       { id: 403, actor: 'Girma Bekele', action: 'verified and locked monthly turnaround figure.', changed_at: '2026-09-10' }
     ]
   },
@@ -613,8 +1013,8 @@ export const scorecardMeasureActualsStore = ref<ScorecardMeasureActualRecord[]>(
     corrected_at: null,
     state: 'active',
     activity_log: [
-      { id: 503, actor: 'Tigist Alemu', action: 'returned reading for missing September 28 cash reconciliation sheet.', changed_at: '2026-10-12' },
-      { id: 502, actor: 'Dawit Teshome', action: 'submitted Meskerem reconciliation reading.', changed_at: '2026-10-11' }
+      { id: 503, actor: 'Tigist Alemu', action: 'returned result for missing September 28 cash reconciliation sheet.', changed_at: '2026-10-12' },
+      { id: 502, actor: 'Dawit Teshome', action: 'submitted Meskerem reconciliation result.', changed_at: '2026-10-11' }
     ]
   },
   {
@@ -819,7 +1219,21 @@ export const scorecardMeasureActualApprovalsStore = ref<ScorecardMeasureActualAp
     order: 1,
     state: 'active'
   },
-  // Actual 6 (Missing Reading awaiting entry + sign-off)
+  // Actual 6 (Missing Result awaiting entry + sign-off)
+  {
+    id: 11,
+    scorecard_measure_actual_id: 6,
+    measure_accountability_id: 4,
+    role: 'verifier',
+    assigned_employee_id: 201,
+    acted_by_employee_id: null,
+    decision: 'pending',
+    outcome: null,
+    note: null,
+    acted_at: null,
+    order: 4,
+    state: 'active'
+  },
   {
     id: 10,
     scorecard_measure_actual_id: 6,

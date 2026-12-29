@@ -2,7 +2,12 @@
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  Building2, Briefcase, FileText, DollarSign, MoreVertical
+  Building2,
+  Briefcase,
+  FileText,
+  DollarSign,
+  MoreVertical,
+  Save
 } from 'lucide-vue-next';
 
 import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
@@ -376,7 +381,7 @@ const handleClear = () => {
               class="dropdown-action-btn"
               @click="handleSaveDraft"
             >
-              <FileText :size="14" />
+              <Save :size="14" />
               <span>Save as Draft</span>
             </button>
           </div>

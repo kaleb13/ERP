@@ -1,5 +1,222 @@
 # QMT Figma Skill Changelog (`/qmt-figma`)
 
+## [1.34.0] - 2026-12-29
+
+- Work boards: a card opens a large popup with the full record, collapsible sections in one vertical view and the 3-dot menu; cards no longer have a menu.
+- Activities have no page of their own: every page opens the shared `ActivityPopups`.
+- Entity type badge matches the number badge on primary tabs.
+- An activity's result is plain text, not a bar; targets come first in its popup, each with a button to enter the result.
+- Work board cards no longer show their scorecard.
+- Editing from a record's own list page opens the full form as a page; from another page it is a drawer.
+- Marking an activity with a target `Done` asks for its result, with `Skip`.
+- Boards have an icon button before `Filter` for soft card colours by status.
+- Board cards show a clickable `Report Due` badge after the name instead of a border and button.
+- Short form first: `Create Activity` is a small popup, scoring is filled in, and a board has one `Create`, in the top section.
+
+## [1.33.5] - 2026-12-29
+
+- `AppDataTable` `cards-on-page`: a board sits on the page under the table's own top section.
+
+## [1.33.4] - 2026-12-29
+
+- Work pages: one top section, title and view tabs above, tools and Create below.
+
+## [1.33.3] - 2026-12-29
+
+- Work pages: title line plus a slim white tool card.
+
+## [1.33.2] - 2026-12-29
+
+- Work pages: card and table view share one fixed top row.
+
+## [1.33.1] - 2026-12-29
+
+- Work boards on phones: one column at a time, hold to drag.
+
+## [1.33.0] - 2026-12-29
+
+- Pages for doing work may have their own layout from shared parts; the Action Plans board is its own page.
+
+## [1.32.10] - 2026-12-29
+
+- Work boards: cards with a report due come first in their column.
+
+## [1.32.9] - 2026-12-29
+
+- Work boards: columns fit the screen and their cards scroll inside.
+
+## [1.32.8] - 2026-12-29
+
+- Work boards: a report due shows on the card only, not in the column title.
+
+## [1.32.7] - 2026-12-29
+
+- Work boards: columns fold into a narrow strip.
+
+## [1.32.6] - 2026-12-29
+
+- Activities move freely between statuses, forwards and back; columns sit on the primary background.
+
+## [1.32.5] - 2026-12-29
+
+- Work boards: a dragged card stays solid and swings with the movement.
+
+## [1.32.4] - 2026-12-29
+
+- Work boards: bordered columns with plain status names, highlighted cards for reports due, roles in a popup menu.
+
+## [1.32.3] - 2026-12-29
+
+- Work boards: no metric cards; small buttons for reports due and late work beside the title.
+
+## [1.32.2] - 2026-12-29
+
+- Work boards show only the logged-in employee's own work; no row of people.
+
+## [1.32.1] - 2026-12-29
+
+- Work boards: drag a card to another column to change its status.
+
+## [1.32.0] - 2026-12-29
+
+- Work boards: Action Plans shows activities by status for one person or everyone.
+
+## [1.31.0] - 2026-12-29
+
+- Employee dropdowns show photo, name and email; inputs that depend on a Type take its name; solid entity type badge.
+
+## [1.30.0] - 2026-12-29
+
+- Action Plans lists every activity; the plan of one scorecard moved to the `Action Plan` tab of the scorecard page.
+
+## [1.29.0] - 2026-12-29
+
+- Yes/No values on detail pages, drawers and tables use the toggle; read-only `Yes` stays blue.
+
+## [1.28.3] - 2026-12-29
+
+- Disabled menu items say why; final statuses open no popup.
+
+## [1.28.2] - 2026-12-29
+
+- **Approval panel:** `In Review` hides Remark and the button reads `Save`.
+
+## [1.28.1] - 2026-12-29
+
+- **Status popup** shows only the next possible statuses.
+
+## [1.28.0] - 2026-12-29
+
+- One shared photo and logo upload block (`PhotoUpload`).
+
+## [1.27.2] - 2026-12-29
+
+- **Save as Draft** always uses the `Save` icon.
+
+## [1.27.1] - 2026-12-29
+
+- **One-line table rows** now apply to every table by default.
+
+## [1.27.0] - 2026-12-29
+
+- **One-line table rows:** tables scroll sideways instead of wrapping cells; replaces the no-scroll rule.
+
+## [1.26.0] - 2026-12-28
+
+- **Disabled controls** carry a tooltip that says why.
+
+## [1.25.2] - 2026-12-28
+
+- **Checkbox that asks for records:** disabled with a reason when there is nothing to pick.
+
+## [1.25.1] - 2026-12-28
+
+- **Checkbox that asks for records:** adds a tab beside an always visible `Details` tab; replaces the multi-select of the version before.
+
+## [1.25.0] - 2026-12-28
+
+- **Checkbox that asks for records:** a multi-select in its card, never a new tab.
+
+## [1.24.0] - 2026-12-28
+
+- **Sign-off records:** editing only saves, lists never accept or reject, reporting dates are offered instead of typed.
+
+## [1.23.0] - 2026-12-28
+
+- **Form templates** open on their own page instead of a side drawer.
+
+## [1.22.2] - 2026-12-28
+
+- **Template create forms:** Split View from 768px; the Editor form is at most 1100px wide.
+
+## [1.22.1] - 2026-12-28
+
+- **Template create forms:** the first view follows the screen size; the user can still switch.
+
+## [1.22.0] - 2026-12-28
+
+- **Template create forms:** full-screen bottom drawer with Split View, Editor and Preview.
+
+## [1.21.0] - 2026-12-28
+
+- **Printed layouts:** form templates show the sheet itself in the list, the side panel, the create form and the print preview.
+
+## [1.20.0] - 2026-12-28
+
+- **Form Templates:** codes, order and parents come from the table; `Create Version` for prescribed or used records; sharing status words follow the schema.
+
+## [1.19.3] - 2026-12-28
+
+- **Achievement** shows as a plain percentage in the Measure Results list; the scorecard's Progress tab keeps the bar.
+
+## [1.19.2] - 2026-12-28
+
+- **One action column:** a row's button and its 3-dot menu share the `Actions` column.
+
+## [1.19.1] - 2026-12-28
+
+- **Work lists:** the metric cards themselves are the quick views; click one to show its rows. No tabs beside the title.
+
+## [1.19.0] - 2026-12-28
+
+- **Work lists:** a list with work waiting has quick views with counts beside its title, and a visible button on each row.
+- **Achievement** shows as a progress bar with its real percentage.
+- **Signed By:** last, optional column of a scorecard's measures.
+- **Unit in the label** of a result (`Result (%)`).
+
+## [1.18.2] - 2026-12-28
+
+- **Target Status:** a result's band shows its colour and name as a badge beside the achievement.
+- Reminder: tables fill their card edge to edge, with no space below.
+
+## [1.18.1] - 2026-12-28
+
+- **Measure Results:** replaces the names Measure Actuals and Reading in everything people see.
+
+## [1.18.0] - 2026-12-28
+
+- **Progress and Details:** an approved plan record opens on `Progress`; the plan and its approval sit in `[Record] Details`.
+
+## [1.17.4] - 2026-12-28
+
+- **Results are one number:** result forms ask for the record, dates and number; target, signers and source are filled by the system.
+
+## [1.17.3] - 2026-12-28
+
+- **Read-only table booleans:** `Yes` is brand blue, `No` is grey. Use the pressed colour on read-only `Yes` toggles.
+
+## [1.17.2] - 2026-12-28
+
+- Labels read `Evaluation Scheme`, never a bare `Scheme`.
+
+## [1.17.1] - 2026-12-28
+
+- **Table booleans:** Yes/No table columns use the toggle again, not a checkbox. Row selection stays a checkbox.
+
+## [1.17.0] - 2026-12-28
+
+- Action plans read by objective: one page per scorecard with the activities under each objective, gaps shown, results reported in place; the directory shows one row per scorecard.
+
 ## [1.16.1] - 2026-12-27
 
 - A line with its own roles, targets or evidence is created and edited on its own tabbed form, opened from the list or the parent record; no second page edits all lines in one table.

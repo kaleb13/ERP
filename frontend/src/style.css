@@ -3898,8 +3898,8 @@ html[data-contrast="high"] {
     gap: 8px !important;
   }
 
-  .flush-table-card > .erp-table th,
-  .flush-table-card > .erp-table td,
+  .flush-table-card .erp-table th,
+  .flush-table-card .erp-table td,
   .qmt-collapsible__body--flush .erp-table th,
   .qmt-collapsible__body--flush .erp-table td {
     padding: 8px 12px;
@@ -4065,4 +4065,54 @@ html[data-contrast="high"] {
 
 .table-alerts:empty {
   display: none;
+}
+
+/* Every table row stays one line high. When the columns need more room, the
+   table scrolls sideways inside AppDataTable or a .table-scroll-x block. */
+:is(.erp-table, .d1-table, .child-table, .child-lines-table, .sub-table, .sub-erp-table, .nested-mini-table, .schedule-table, .progression-table, .repeater-steps-table, .view-steps-table, .needs-table, .req-table, table.data-table) :is(th, td):not([colspan]) {
+  white-space: nowrap;
+}
+
+/* Very long text ends in an ellipsis; utils/cellTitles.ts shows it all on hover */
+:is(.erp-table, .d1-table, .child-table, .child-lines-table, .sub-table, .sub-erp-table, .nested-mini-table, .schedule-table, .progression-table, .repeater-steps-table, .view-steps-table, .needs-table, .req-table, table.data-table) td:not([colspan], .td-actions, :has(input, textarea, select, table)) {
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:is(.erp-table, .d1-table, .child-table, .child-lines-table, .sub-table, .sub-erp-table, .nested-mini-table, .schedule-table, .progression-table, .repeater-steps-table, .view-steps-table, .needs-table, .req-table, table.data-table) td:not([colspan]) :is([class*='stack'], [class*='lead-cell'], [class*='cell-wrap']) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+:is(.erp-table, .d1-table, .child-table, .child-lines-table, .sub-table, .sub-erp-table, .nested-mini-table, .schedule-table, .progression-table, .repeater-steps-table, .view-steps-table, .needs-table, .req-table, table.data-table) td:not([colspan]) :is([class*='cell-primary'], [class*='cell-sub'], [class*='subtext']) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* An expanded row or an empty message spans columns and may use more lines */
+:is(.erp-table, .d1-table, .child-table, .child-lines-table, .sub-table, .sub-erp-table, .nested-mini-table, .schedule-table, .progression-table, .repeater-steps-table, .view-steps-table, .needs-table, .req-table, table.data-table) td[colspan] {
+  white-space: normal;
+}
+
+.erp-table th.th-dates {
+  width: 220px;
+}
+
+.table-scroll-x {
+  width: 100%;
+  overflow-x: auto !important;
+}
+
+@media print {
+  :is(.erp-table, .d1-table, .child-table, .child-lines-table, .sub-table, .sub-erp-table, .nested-mini-table, .schedule-table, .progression-table, .repeater-steps-table, .view-steps-table, .needs-table, .req-table, table.data-table) td:not([colspan]) {
+    max-width: none;
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .table-scroll-x {
+    overflow: visible !important;
+  }
 }

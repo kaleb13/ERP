@@ -523,6 +523,34 @@ export function getScaleScopeLabel(entityId: number | null): string {
   return getEntityById(entityId)?.name ?? `Entity #${entityId}`;
 }
 
+/** An entity and every parent above it (`Group -> Entity -> Branch`), nearest first. */
+export function getEntityLineageIds(entityId: number | null | undefined): number[] {
+  const ids: number[] = [];
+  let current = entityId != null ? getEntityById(entityId) : null;
+  while (current && !ids.includes(current.id)) {
+    ids.push(current.id);
+    current = current.parent_id ? getEntityById(current.parent_id) : null;
+  }
+  return ids;
+}
+
+/**
+ * One rule for every Scoring & Evaluation picker (same as the Performance Survey pickers):
+ * a reference record can be picked when it is active, not rejected from the shared catalog, and
+ * is either a platform seed (`entity_id` NULL) or owned by the picking record's entity lineage.
+ * `entityId` undefined = no entity context (entity filter skipped); null = platform record.
+ */
+export function isPickableReferenceRecord(
+  rec: { entity_id: number | null; status_lookup_value_id: LookupValueStatus; state: 'active' | 'inactive' },
+  entityId?: number | string | null
+): boolean {
+  if (rec.state !== 'active' || rec.status_lookup_value_id === 'REJECT') return false;
+  if (entityId === undefined || rec.entity_id === null) return true;
+  const numEntity = entityId === null || entityId === '' ? null : Number(entityId);
+  if (numEntity === null || !Number.isFinite(numEntity)) return false;
+  return getEntityLineageIds(numEntity).includes(rec.entity_id);
+}
+
 export function nextRatingScaleId(): number {
   const max = ratingScalesStore.value.reduce((acc, s) => Math.max(acc, s.id), 0);
   return max + 1;

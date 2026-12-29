@@ -8,7 +8,6 @@ import {
   MoreVertical,
   Eye,
   Edit2,
-  Lock,
   Power,
   Trash2
 } from 'lucide-vue-next';
@@ -16,15 +15,11 @@ import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue'
 import AppButton from '../../components/common/ui/AppButton.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/common/tables/AppDataTable.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
-import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
-import BaseDrawer from '../../components/common/overlays/BaseDrawer.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
-import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormEntitySelect from '../../components/common/forms/FormEntitySelect.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
-import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
@@ -41,27 +36,26 @@ import {
   lookupValueStatusOptions,
   getScaleUseLabel,
   getScaleUseBadgeColor,
-  getScaleUseDescription,
-  computeNormalizedScorePercent,
   getShareStatusLabel,
   getShareStatusBadgeColor,
   getScalePoints,
   getTopPointValue,
   getScaleScopeLabel,
   nextRatingScaleId,
-  nextRatingScalePointId,
   type RatingScaleRecord,
   type RatingScaleUse,
   type LookupValueStatus
 } from './ratingScaleData';
+import { getRatingScaleLockInfo, getRatingScaleReferenceInfo } from './pmsReferenceGuards';
+import RatingScalePointModal from './RatingScalePointModal.vue';
 import {
-  getRatingScaleLockInfo,
-  getRatingScaleReferenceInfo
-} from './pmsReferenceGuards';
+  recordPmsActivityChange,
+  removePmsRecordActivityLogs
+} from './pmsActivityLogData';
 
 const router = useRouter();
 const { toast } = useToast();
-const { confirmDelete } = useConfirmDelete();
+const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 const { openStateModal, openStatusModal } = useStatusTransitionModal();
 
 const searchQuery = ref('');
@@ -76,35 +70,9 @@ const currentPage = ref(1);
 const perPage = ref(10);
 const selectedRowIds = ref<number[]>([]);
 
-const drawerScale = ref<RatingScaleRecord | null>(null);
-const showDrawer = computed({
-  get: () => drawerScale.value !== null,
-  set: (val: boolean) => {
-    if (!val) drawerScale.value = null;
-  }
-});
-
-const drawerPoints = computed(() =>
-  drawerScale.value ? getScalePoints(drawerScale.value.id) : []
-);
-
-const drawerTopValue = computed(() =>
-  drawerScale.value ? getTopPointValue(drawerScale.value.id) : null
-);
-
-const drawerLockInfo = computed(() =>
-  drawerScale.value ? getRatingScaleLockInfo(drawerScale.value.id) : { locked: false, reason: '' }
-);
-
-const drawerReferenceInfo = computed(() =>
-  drawerScale.value
-    ? getRatingScaleReferenceInfo(drawerScale.value.id)
-    : { referenced: false, summary: '', usedByAchievementBands: false, usedByCriteriaSets: false }
-);
-
 const columns = ref<ColumnDef[]>([
   { key: 'scale', label: 'Scale Name', visible: true, sortable: true, hideable: false },
-  { key: 'use', label: 'Use', visible: true, sortable: true },
+  { key: 'use', label: 'Purpose', visible: true, sortable: true },
   { key: 'scope', label: 'Scope', visible: true, sortable: true },
   { key: 'points', label: 'Points', visible: true, sortable: true },
   { key: 'top_value', label: 'Top Value', visible: true, sortable: true },
@@ -115,7 +83,7 @@ const columns = ref<ColumnDef[]>([
 
 const sortOptions: SortOption[] = [
   { key: 'name', label: 'Scale Name' },
-  { key: 'use', label: 'Use' },
+  { key: 'use', label: 'Purpose' },
   { key: 'scope', label: 'Scope' },
   { key: 'points', label: 'Points' },
   { key: 'top_value', label: 'Top Value' },
@@ -309,7 +277,16 @@ function handleOpenStateTransition(row: RatingScaleRecord) {
     entityName: `${row.name} (${row.code})`,
     current: row.state,
     onApply: (nextState, reason) => {
+      const prev = row.state;
       row.state = nextState;
+      if (prev !== nextState) {
+        recordPmsActivityChange({
+          entityKind: 'rating_scale',
+          recordId: row.id,
+          category: 'status',
+          action: `changed state to ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}`
+        });
+      }
       toast.success(
         `Rating scale "${row.name}" is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
       );
@@ -326,7 +303,17 @@ function handleOpenStatusTransition(row: RatingScaleRecord) {
     currentColor: getShareStatusBadgeColor(row.status_lookup_value_id),
     options: shareStatusTransitionOptions,
     onApply: (nextStatus, reason) => {
+      const prevLabel = getShareStatusLabel(row.status_lookup_value_id);
+      const prev = row.status_lookup_value_id;
       row.status_lookup_value_id = nextStatus as LookupValueStatus;
+      if (prev !== row.status_lookup_value_id) {
+        recordPmsActivityChange({
+          entityKind: 'rating_scale',
+          recordId: row.id,
+          category: 'status',
+          action: `changed sharing status from ${prevLabel} to ${getShareStatusLabel(row.status_lookup_value_id)}${reason ? ` (${reason})` : ''}`
+        });
+      }
       toast.success(
         `Sharing status for "${row.name}" updated to ${getShareStatusLabel(row.status_lookup_value_id)}${reason ? ` (${reason})` : ''}.`
       );
@@ -335,11 +322,10 @@ function handleOpenStatusTransition(row: RatingScaleRecord) {
 }
 
 function openView(row: RatingScaleRecord) {
-  drawerScale.value = row;
+  router.push(`/pms/rating-scales/${row.id}`);
 }
 
 function openEdit(row: RatingScaleRecord) {
-  drawerScale.value = null;
   router.push(`/pms/rating-scales/${row.id}/edit`);
 }
 
@@ -395,7 +381,7 @@ function handleQuickCreateSave() {
   ) {
     quickErrors.name = 'A scale with this name already exists in this scope.';
   }
-  if (!quickForm.use_lookup_value_id) quickErrors.use_lookup_value_id = 'Use is required.';
+  if (!quickForm.use_lookup_value_id) quickErrors.use_lookup_value_id = 'Purpose is required.';
   if (Object.keys(quickErrors).length > 0) return;
 
   const newId = nextRatingScaleId();
@@ -424,7 +410,7 @@ function handleExpandFullForm() {
   router.push({ path: '/pms/rating-scales/create', query });
 }
 
-// ─── Row `⋯` Action: `+ Add Scale Point` Dedicated Modal ─────────────────────
+// ─── Row `⋯` Action: `Add Scale Point` (shared modal; points are edited on the detail page) ──
 const addPointTargetScale = ref<RatingScaleRecord | null>(null);
 const showAddPointModal = computed({
   get: () => addPointTargetScale.value !== null,
@@ -432,17 +418,6 @@ const showAddPointModal = computed({
     if (!val) addPointTargetScale.value = null;
   }
 });
-const pointForm = reactive({
-  name: '',
-  value: '' as string | number,
-  score_percent: '' as string | number,
-  description: ''
-});
-const pointErrors = reactive<Record<string, string>>({});
-
-function clearPointError(key: string) {
-  if (pointErrors[key]) delete pointErrors[key];
-}
 
 function openAddPointModal(row: RatingScaleRecord) {
   const lockInfo = getRatingScaleLockInfo(row.id);
@@ -450,101 +425,29 @@ function openAddPointModal(row: RatingScaleRecord) {
     toast.error(lockInfo.reason);
     return;
   }
-  pointForm.name = '';
-  pointForm.value = '';
-  pointForm.score_percent = '';
-  pointForm.description = '';
-  Object.keys(pointErrors).forEach((k) => delete pointErrors[k]);
   addPointTargetScale.value = row;
 }
 
-function handlePointValueUpdate(nextVal: string | number) {
-  clearPointError('value');
-  const raw = String(nextVal ?? '').trim();
-  const num = Number(raw);
-  if (
-    addPointTargetScale.value &&
-    raw !== '' &&
-    Number.isFinite(num) &&
-    num > 0 &&
-    String(pointForm.score_percent ?? '').trim() === ''
-  ) {
-    const existingTop = getTopPointValue(addPointTargetScale.value.id) ?? 0;
-    const refTop = Math.max(num, existingTop);
-    pointForm.score_percent = computeNormalizedScorePercent(num, refTop);
-  }
-}
-
-function handleSaveScalePoint() {
-  const target = addPointTargetScale.value;
-  if (!target) return;
-  const lockInfo = getRatingScaleLockInfo(target.id);
-  if (lockInfo.locked) {
-    toast.error(lockInfo.reason);
-    return;
-  }
-  Object.keys(pointErrors).forEach((k) => delete pointErrors[k]);
-
-  const existingPts = getScalePoints(target.id);
-  const cleanName = pointForm.name.trim();
-  if (!cleanName) {
-    pointErrors.name = 'Name is required.';
-  } else if (
-    existingPts.some((p) => p.name.trim().toLowerCase() === cleanName.toLowerCase())
-  ) {
-    pointErrors.name = 'Duplicate point name in scale.';
-  }
-
-  const rawVal = String(pointForm.value ?? '').trim();
-  const numVal = Number(rawVal);
-  const roundedVal = Math.round(numVal * 100) / 100;
-  if (rawVal === '') {
-    pointErrors.value = 'Value is required.';
-  } else if (!Number.isFinite(numVal) || numVal <= 0 || numVal > 9999.99) {
-    pointErrors.value = 'Enter 0.01 to 9,999.99.';
-  } else if (
-    existingPts.some((p) => Math.round(p.value * 100) / 100 === roundedVal)
-  ) {
-    pointErrors.value = 'Duplicate value in scale.';
-  }
-
-  const rawScore = String(pointForm.score_percent ?? '').trim();
-  const numScore = Number(rawScore);
-  if (rawScore === '') {
-    pointErrors.score_percent = 'Score (%) is required.';
-  } else if (!Number.isFinite(numScore) || numScore < 0 || numScore > 100) {
-    pointErrors.score_percent = 'Must be between 0 and 100.';
-  }
-
-  if (Object.keys(pointErrors).length > 0) return;
-
-  const newPtId = nextRatingScalePointId();
-  ratingScalePointsStore.value.push({
-    id: newPtId,
-    uuid: `rsp-${target.id}-${newPtId}`,
-    rating_scale_id: target.id,
-    name: cleanName,
-    value: roundedVal,
-    score_percent: Math.round(numScore * 100) / 100,
-    description: pointForm.description.trim() || null,
-    order: existingPts.length + 1,
-    state: 'active'
+async function handleToggleState(row: RatingScaleRecord) {
+  const ok =
+    row.state === 'active'
+      ? await confirmDeactivate({
+          entityType: 'Rating Scale',
+          entityName: `${row.name} (${row.code})`
+        })
+      : await confirmActivate({
+          entityType: 'Rating Scale',
+          entityName: `${row.name} (${row.code})`
+        });
+  if (!ok) return;
+  row.state = row.state === 'active' ? 'inactive' : 'active';
+  recordPmsActivityChange({
+    entityKind: 'rating_scale',
+    recordId: row.id,
+    category: 'status',
+    action: `changed state to ${row.state === 'active' ? 'Active' : 'Inactive'}`
   });
-
-  // Keep scale points ordered descending by value (`1 = highest point`)
-  const scalePts = ratingScalePointsStore.value
-    .filter((p) => p.rating_scale_id === target.id)
-    .sort((a, b) => b.value - a.value);
-  scalePts.forEach((p, idx) => {
-    p.order = idx + 1;
-  });
-
-  addPointTargetScale.value = null;
-  toast.success(`Scale point added to "${target.name}".`);
-}
-
-function handleToggleState(row: RatingScaleRecord) {
-  handleOpenStateTransition(row);
+  toast.info(`${row.code} marked ${row.state === 'active' ? 'Active' : 'Inactive'}.`);
 }
 
 async function handleDelete(row: RatingScaleRecord) {
@@ -567,8 +470,8 @@ async function handleDelete(row: RatingScaleRecord) {
   ratingScalePointsStore.value = ratingScalePointsStore.value.filter(
     (p) => p.rating_scale_id !== row.id
   );
+  removePmsRecordActivityLogs('rating_scale', [row.id]);
   selectedRowIds.value = selectedRowIds.value.filter((id) => id !== row.id);
-  if (drawerScale.value?.id === row.id) drawerScale.value = null;
   toast.success(`Deleted ${row.name}.`);
 }
 
@@ -581,7 +484,7 @@ async function handleBulkDelete() {
       !getRatingScaleReferenceInfo(s.id).referenced
   );
   if (deletable.length === 0) {
-    toast.error('Selected rating scales are locked or actively referenced by criteria sets or achievement bands.');
+    toast.error('Selected rating scales are locked or still referenced by other records.');
     return;
   }
   const count = deletable.length;
@@ -595,7 +498,7 @@ async function handleBulkDelete() {
   ratingScalePointsStore.value = ratingScalePointsStore.value.filter(
     (p) => !ids.has(p.rating_scale_id)
   );
-  if (drawerScale.value && ids.has(drawerScale.value.id)) drawerScale.value = null;
+  removePmsRecordActivityLogs('rating_scale', ids);
   selectedRowIds.value = [];
   toast.success(`Deleted ${count} rating scale${count === 1 ? '' : 's'}.`);
 }
@@ -626,7 +529,7 @@ function getRowActionItems(row: RatingScaleRecord): DropdownMenuItem[] {
       label: 'Delete',
       icon: Trash2,
       destructive: true,
-      disabled: lockInfo.locked || refInfo.referenced,
+      // Always clickable: on a locked or referenced record the handler says why it cannot be deleted.
       onClick: () => handleDelete(row)
     }
   ];
@@ -662,7 +565,7 @@ function formatNumber(value: number | null): string {
       @resetFilter="resetFilters"
     >
       <template #actions>
-        <AppButton variant="primary" size="md" @click="openCreate">
+        <AppButton variant="primary" size="sm" @click="openCreate">
           <template #icon-left><Plus :size="15" /></template>
           Create Scale
         </AppButton>
@@ -672,9 +575,9 @@ function formatNumber(value: number | null): string {
         <div class="filter-panel-grid">
           <FormSelect
             v-model="useFilter"
-            label="Use"
-            placeholder="Select Use"
-            :options="[{ value: '', label: 'All Uses' }, ...ratingScaleUseOptions]"
+            label="Purpose"
+            placeholder="Select Purpose"
+            :options="[{ value: '', label: 'All Purposes' }, ...ratingScaleUseOptions]"
             :clearable="true"
             :teleport="true"
             @update:model-value="currentPage = 1"
@@ -708,7 +611,7 @@ function formatNumber(value: number | null): string {
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="secondary-gray" size="md" @click="resetFilters">
+          <AppButton variant="secondary-gray" size="sm" @click="resetFilters">
             Reset Filters
           </AppButton>
         </div>
@@ -717,17 +620,12 @@ function formatNumber(value: number | null): string {
       <table class="erp-table">
         <thead>
           <tr>
+            <th class="th-checkbox">
+              <FormCheckbox :modelValue="isAllSelected" :indeterminate="isPartiallySelected" size="sm" aria-label="Select all rating scales on page" @update:modelValue="(v) => toggleSelectAll(Boolean(v))" />
+            </th>
+            <th class="th-row-num">#</th>
             <th v-if="isColVisible('scale')" class="th-lead">
               <div class="lead-cell-wrap">
-                <span class="lead-check-wrap" @click.stop>
-                  <FormCheckbox
-                    :modelValue="isAllSelected"
-                    :indeterminate="isPartiallySelected"
-                    size="sm"
-                    aria-label="Select all rating scales on page"
-                    @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
-                  />
-                </span>
                 <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
                   <span>Scale Name</span>
                   <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
@@ -737,7 +635,7 @@ function formatNumber(value: number | null): string {
             </th>
             <th v-if="isColVisible('use')">
               <button type="button" class="th-sort-btn" @click="toggleColumnSort('use')">
-                <span>Use</span>
+                <span>Purpose</span>
                 <ArrowUp v-if="sortKey === 'use' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
                 <ArrowDown v-else-if="sortKey === 'use' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
               </button>
@@ -782,27 +680,23 @@ function formatNumber(value: number | null): string {
         </thead>
         <tbody>
           <tr v-if="paginatedRows.length === 0">
-            <td :colspan="visibleColCount" class="empty-cell">
+            <td :colspan="visibleColCount + 2" class="empty-cell">
               No rating scales match the active filters.
             </td>
           </tr>
           <tr
-            v-for="row in paginatedRows"
+            v-for="(row, rowIndex) in paginatedRows"
             :key="row.id"
             class="clickable-row"
             :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
             @click="openView(row)"
           >
+            <td class="td-checkbox" @click.stop>
+              <FormCheckbox :modelValue="selectedRowIds.includes(row.id)" size="sm" :aria-label="`Select ${row.code}`" @update:modelValue="(v) => toggleSelectRow(row.id, Boolean(v))" />
+            </td>
+            <td class="td-row-num tabular-nums">{{ (currentPage - 1) * perPage + rowIndex + 1 }}</td>
             <td v-if="isColVisible('scale')" class="td-lead">
               <div class="lead-cell-wrap">
-                <span class="lead-check-wrap" @click.stop>
-                  <FormCheckbox
-                    :modelValue="selectedRowIds.includes(row.id)"
-                    size="sm"
-                    :aria-label="`Select ${row.code}`"
-                    @update:modelValue="(v) => toggleSelectRow(row.id, Boolean(v))"
-                  />
-                </span>
                 <div class="lead-text-stack">
                   <span class="cell-primary">{{ row.name }}</span>
                   <span class="cell-subtext tabular-nums">{{ row.code }}</span>
@@ -883,143 +777,6 @@ function formatNumber(value: number | null): string {
       @clear="selectedRowIds = []"
     />
 
-    <!-- Right Drawer: Rating Scale Inspector -->
-    <BaseDrawer
-      v-model:show="showDrawer"
-      position="right"
-      width="720px"
-      :title="drawerScale?.name ?? ''"
-      :subtitle="drawerScale?.code ?? ''"
-    >
-      <template v-if="drawerScale" #badge>
-        <BaseTooltip
-          v-if="drawerLockInfo.locked"
-          text="Locked Rating Scale"
-          :supporting-text="drawerLockInfo.reason"
-          placement="bottom"
-          arrow-align="end"
-          :click-to-open="true"
-        >
-          <BaseBadge color="blue" size="sm" rounded="pill" clickable>
-            <template #icon-left><Lock :size="12" /></template>
-            Locked Scale
-          </BaseBadge>
-        </BaseTooltip>
-        <BaseBadge
-          v-else
-          clickable
-          :color="drawerScale.state === 'active' ? 'success' : 'gray'"
-          size="sm"
-          rounded="pill"
-          title="Click to change record state"
-          @click="handleOpenStateTransition(drawerScale)"
-        >
-          {{ drawerScale.state === 'active' ? 'Active' : 'Inactive' }}
-        </BaseBadge>
-      </template>
-
-      <div v-if="drawerScale" class="drawer-stack">
-        <section class="drawer-card drawer-flush">
-          <div class="table-card-header">
-            <h3 class="section-heading">Scale Points</h3>
-            <span class="drawer-section-count tabular-nums">
-              {{ drawerPoints.length }} points
-            </span>
-          </div>
-          <div class="drawer-table-wrap">
-            <table class="erp-table drawer-table">
-              <thead>
-                <tr>
-                  <th class="th-lead">Point</th>
-                  <th>Value</th>
-                  <th>Score (%)</th>
-                  <th>Anchor</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-if="drawerPoints.length === 0">
-                  <td colspan="4" class="empty-cell">No scale points defined yet.</td>
-                </tr>
-                <tr v-for="pt in drawerPoints" :key="pt.id">
-                  <td class="td-lead">
-                    <span class="cell-primary">{{ pt.name }}</span>
-                  </td>
-                  <td class="tabular-nums">{{ formatNumber(pt.value) }}</td>
-                  <td class="tabular-nums">{{ formatNumber(pt.score_percent) }}%</td>
-                  <td>{{ pt.description || '—' }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <BaseCollapsible title="Details" :default-open="false" radius="md" chevronPosition="inline">
-          <div class="kv-grid-3">
-            <div class="kv-item">
-              <span class="kv-label">Code</span>
-              <span class="kv-value kv-strong tabular-nums">{{ drawerScale.code }}</span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Use</span>
-              <BaseBadge :color="getScaleUseBadgeColor(drawerScale.use_lookup_value_id)" size="sm" rounded="pill">
-                {{ getScaleUseLabel(drawerScale.use_lookup_value_id) }}
-              </BaseBadge>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Scope</span>
-              <span class="kv-value">{{ getScaleScopeLabel(drawerScale.entity_id) }}</span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Top Value</span>
-              <span class="kv-value tabular-nums">{{ formatNumber(drawerTopValue) }}</span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Status</span>
-              <BaseBadge
-                clickable
-                :color="getShareStatusBadgeColor(drawerScale.status_lookup_value_id)"
-                size="sm"
-                rounded="pill"
-                title="Click to change sharing status"
-                @click="handleOpenStatusTransition(drawerScale)"
-              >
-                {{ getShareStatusLabel(drawerScale.status_lookup_value_id) }}
-              </BaseBadge>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">State</span>
-              <span class="kv-value">{{ drawerScale.state === 'active' ? 'Active' : 'Inactive' }}</span>
-            </div>
-            <div v-if="drawerReferenceInfo.referenced" class="kv-item kv-span-full">
-              <span class="kv-label">Active References</span>
-              <span class="kv-value">{{ drawerReferenceInfo.summary }}</span>
-            </div>
-          </div>
-        </BaseCollapsible>
-      </div>
-
-      <template #footer>
-        <AppButton variant="secondary-gray" size="md" @click="showDrawer = false">
-          Close
-        </AppButton>
-        <BaseTooltip
-          v-if="drawerScale && drawerLockInfo.locked"
-          :text="drawerLockInfo.reason"
-          placement="top"
-          theme="dark"
-        >
-          <span>
-            <AppButton variant="primary" size="md" disabled>
-              Edit
-            </AppButton>
-          </span>
-        </BaseTooltip>
-        <AppButton v-else-if="drawerScale" variant="primary" size="md" @click="openEdit(drawerScale)">
-          Edit
-        </AppButton>
-      </template>
-    </BaseDrawer>
-
     <!-- Quick-Create Modal: Create Rating Scale (`<= 10` Required Parent Fields + Expand Full Form) -->
     <QuickCreateModal
       v-model:show="showQuickCreateModal"
@@ -1050,11 +807,10 @@ function formatNumber(value: number | null): string {
           />
           <FormSelect
             v-model="quickForm.use_lookup_value_id"
-            label="Use"
-            placeholder="Select Use"
+            label="Purpose"
+            placeholder="Select Purpose"
             :options="ratingScaleUseOptions"
             required
-            :hint="getScaleUseDescription(quickForm.use_lookup_value_id)"
             :error="quickErrors.use_lookup_value_id"
             :teleport="true"
             @update:model-value="clearQuickError('use_lookup_value_id')"
@@ -1063,58 +819,8 @@ function formatNumber(value: number | null): string {
       </div>
     </QuickCreateModal>
 
-    <!-- Dedicated Modal: `+ Add Scale Point` (Small 4-Field Child Line Form) -->
-    <QuickCreateModal
-      v-model:show="showAddPointModal"
-      :title="addPointTargetScale ? `Add Scale Point — ${addPointTargetScale.name}` : 'Add Scale Point'"
-      save-label="Save"
-      :show-expand-button="false"
-      width="md"
-      @save="handleSaveScalePoint"
-    >
-      <div class="modal-form-stack">
-        <FormInput
-          v-model="pointForm.name"
-          label="Name"
-          placeholder=""
-          required
-          :error="pointErrors.name"
-          @update:model-value="clearPointError('name')"
-        />
-        <div class="modal-grid-2">
-          <FormInput
-            v-model="pointForm.value"
-            type="number"
-            :min="0.01"
-            :max="9999.99"
-            :step="0.5"
-            label="Value"
-            placeholder=""
-            required
-            :error="pointErrors.value"
-            @update:model-value="handlePointValueUpdate"
-          />
-          <FormInput
-            v-model="pointForm.score_percent"
-            type="number"
-            :min="0"
-            :max="100"
-            :step="1"
-            label="Score (%)"
-            placeholder=""
-            required
-            :error="pointErrors.score_percent"
-            @update:model-value="clearPointError('score_percent')"
-          />
-        </div>
-        <FormTextarea
-          v-model="pointForm.description"
-          label="Description"
-          placeholder=""
-          :rows="3"
-        />
-      </div>
-    </QuickCreateModal>
+    <!-- Shared Modal: `Add Scale Point` -->
+    <RatingScalePointModal v-model:show="showAddPointModal" :scale="addPointTargetScale" />
   </div>
 </template>
 
@@ -1153,22 +859,17 @@ function formatNumber(value: number | null): string {
   transition: background-color 0.12s ease;
 }
 
+.erp-table thead th.th-lead,
+.erp-table tbody td.td-lead,
 .th-lead,
 .td-lead {
-  padding-left: 24px !important;
   min-width: 240px;
 }
 
 .lead-cell-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.lead-check-wrap {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
+  gap: 12px;
 }
 
 .lead-text-stack {
@@ -1261,121 +962,4 @@ function formatNumber(value: number | null): string {
   -webkit-tap-highlight-color: transparent !important;
 }
 
-/* Right Drawer */
-.drawer-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.drawer-card {
-  background: var(--alias-color-background-surface-elevated);
-  border: 1px solid var(--alias-color-border-subtle);
-  border-radius: var(--alias-radius-xl);
-  padding: 20px;
-}
-
-.drawer-flush {
-  padding: 0;
-  overflow: hidden;
-}
-
-.table-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 24px;
-}
-
-.drawer-table-wrap {
-  width: 100%;
-  overflow-x: auto;
-}
-
-.drawer-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-family: var(--qmt-font-family-sans);
-}
-
-.drawer-table th {
-  height: 34px;
-  padding: 7px 14px;
-  font-size: var(--qmt-font-size-xs);
-  font-weight: 600;
-  line-height: 16px;
-  color: var(--alias-color-text-secondary);
-  border-top: 1px solid var(--alias-color-border-subtle);
-  border-bottom: 1px solid var(--alias-color-border-subtle);
-  background: var(--alias-color-background-primary);
-  white-space: nowrap;
-  letter-spacing: 0;
-}
-
-.drawer-table td {
-  height: 38px;
-  padding: 7px 14px;
-  font-size: var(--qmt-font-size-sm);
-  font-weight: 400;
-  line-height: 18px;
-  color: var(--alias-color-text-secondary);
-  border-bottom: 1px solid var(--alias-color-border-subtle);
-  vertical-align: middle;
-  letter-spacing: 0;
-}
-
-.drawer-table tbody tr {
-  height: auto !important;
-}
-
-.drawer-table tbody tr:hover td {
-  background: var(--alias-color-background-primary);
-}
-
-.section-heading {
-  margin: 0;
-  font-size: var(--qmt-font-size-md);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary);
-}
-
-.drawer-section-count {
-  font-size: var(--qmt-font-size-xs);
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary);
-}
-
-.kv-grid-3 {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.kv-item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-
-.kv-span-full {
-  grid-column: 1 / -1;
-}
-
-.kv-label {
-  font-size: var(--qmt-font-size-xs);
-  font-weight: 500;
-  color: var(--alias-color-text-tertiary);
-}
-
-.kv-value {
-  font-size: var(--qmt-font-size-sm);
-  font-weight: 400;
-  color: var(--alias-color-text-secondary);
-}
-
-.kv-strong {
-  font-weight: 600;
-}
 </style>

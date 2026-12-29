@@ -30,6 +30,7 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import {
+  frequencyBucket,
   bucketFitsPeriod,
   nextTargetWindow,
   windowLengthIssue,
@@ -37,6 +38,7 @@ import {
   type TargetWindow,
   listTargetWindows
 } from './targetWindows';
+import { MEASURE_SIGNERS, getPlacedSigner, savePlacedSigner, sharedSigners } from './measureActualData';
 import { findRangeGaps, type RangeGaps } from './standardRanges';
 import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 import {
@@ -57,6 +59,7 @@ import {
   getPeriodFramework
 } from './performancePeriodData';
 import {
+  employeeOption,
   scorecardsStore,
   scorecardPerspectivesStore,
   scorecardObjectivesStore,
@@ -77,7 +80,7 @@ import {
   pmsInitiativesCatalog,
   pmsThemesCatalog,
   pmsEvaluationSchemesCatalog,
-  pmsFormTemplatesCatalog,
+  getUsableFormTemplates,
   objectiveOriginOptions,
   rollupMethodOptions,
   measureUnitOptions,
@@ -283,6 +286,8 @@ interface MeasureDraftRow {
   range_min: number | '';
   range_max: number | '';
   data_source: string;
+  /** Who confirms its results: an employee's id, MEASURE_SIGNERS, or empty for nobody. */
+  signed_by: string;
 }
 
 /** ScorecardMeasureTarget and ScorecardMeasureStandard rows point at a measure row by its draft id. */
@@ -413,7 +418,8 @@ const createDefaultMeasureRow = (): MeasureDraftRow => {
     tolerance_percent: '',
     range_min: '',
     range_max: '',
-    data_source: ''
+    data_source: '',
+    signed_by: ''
   };
 };
 
@@ -688,13 +694,13 @@ const orgUnitOptions = computed(() =>
 const employeeOptions = computed(() =>
   pmsEmployeesCatalog
     .filter((e) => !form.entity_id || String(e.entity_id) === form.entity_id)
-    .map((e) => ({ value: String(e.id), label: `${e.name} (${e.code})` }))
+    .map(employeeOption)
 );
 
 const supervisorOptions = computed(() =>
   pmsEmployeesCatalog
     .filter((e) => !form.entity_id || String(e.entity_id) === form.entity_id)
-    .map((e) => ({ value: String(e.id), label: `${e.name} — ${e.title}` }))
+    .map(employeeOption)
 );
 
 const teamOptions = computed(() =>
@@ -740,12 +746,11 @@ const schemeComponentOptions = computed(() => {
 });
 
 const templateOptions = computed(() =>
-  pmsFormTemplatesCatalog
-    .filter(
-      (t) =>
-        !form.performance_period_id ||
-        t.performance_framework_id === pinnedFramework.value.id
-    )
+  getUsableFormTemplates(
+    ['plan'],
+    form.performance_period_id ? pinnedFramework.value.id : null,
+    Number(form.performance_form_template_id) || null
+  )
     .map((t) => ({ value: String(t.id), label: `${t.name} (${t.code})` }))
 );
 
@@ -1399,9 +1404,35 @@ const measureColumns = computed(() =>
     step: 0.5,
     unit: '%',
     disabled: (row) => Boolean(row.component_of)
+  },
+  {
+    key: 'signed_by',
+    label: 'Signed By',
+    minWidth: '200px',
+    type: 'select',
+    rowOptions: signerOptions,
+    searchable: true,
+    placeholder: 'Select Signer',
+    disabled: (row) => isCompositeRow(String(row.id))
   }
 ] as DynamicTableColumn[]).filter(usesColumn)
 );
+
+/** The measure's own signers first, then people who may confirm its results; nobody confirms their own. */
+function signerOptions(row: Record<string, any>) {
+  const shared = sharedSigners(row.measure_id ? Number(row.measure_id) : null);
+  return [
+    ...(shared ? [{ value: MEASURE_SIGNERS, label: shared }] : []),
+    ...employeeOptions.value.filter((e) => e.value !== form.employee_id || e.value === row.signed_by)
+  ];
+}
+
+function signerHint(row: Record<string, any>) {
+  if (row.signed_by === MEASURE_SIGNERS) return 'Set on the measure. Pick someone else for this scorecard only.';
+  return row.signed_by
+    ? 'Confirms each result before it counts.'
+    : 'Optional. With nobody here, a result is final once saved.';
+}
 
 // ─── Composites, Methods & Strategic Links ───────────────────────────────────
 
@@ -1532,7 +1563,7 @@ const needsOriginApproval = (row: Record<string, any>) =>
 
 // ─── Time-phased Targets & Rating Standards ──────────────────────────────────
 
-/** Ordered finest first, so a bucket's position can be compared with the reading frequency. */
+/** Ordered finest first, so a bucket's position can be compared with the result frequency. */
 const bucketOptions: Array<{ value: TargetBucket; label: string }> = [
   { value: 'day', label: 'Day' },
   { value: 'week', label: 'Week' },
@@ -1542,15 +1573,6 @@ const bucketOptions: Array<{ value: TargetBucket; label: string }> = [
   { value: 'half_year', label: 'Half-Year' },
   { value: 'year', label: 'Annual' }
 ];
-
-const frequencyBucket: Record<MeasureFrequency, TargetBucket> = {
-  daily: 'day',
-  weekly: 'week',
-  monthly: 'month',
-  quarterly: 'quarter',
-  half_yearly: 'half_year',
-  yearly: 'year'
-};
 
 const bucketRank = (bucket: TargetBucket) => bucketOptions.findIndex((b) => b.value === bucket);
 
@@ -1577,7 +1599,7 @@ const isFinerThanReading = (row: Record<string, any>, bucket: TargetBucket): boo
 const isLongerThanPeriod = (bucket: TargetBucket): boolean =>
   periodWindow.value !== null && !bucketFitsPeriod(bucket, periodWindow.value);
 
-/** No finer than the measure's readings and no longer than the period. */
+/** No finer than the measure's results and no longer than the period. */
 const bucketOptionsFor = (row: Record<string, any>) =>
   bucketOptions.filter((b) => !isFinerThanReading(row, b.value) && !isLongerThanPeriod(b.value));
 
@@ -1728,7 +1750,7 @@ const levelPointOptions = computed(() =>
 
 function getBucketError(row: Record<string, any>): string | undefined {
   if (!row.bucket) return undefined;
-  if (isFinerThanReading(row, row.bucket)) return 'Finer than the reading frequency';
+  if (isFinerThanReading(row, row.bucket)) return 'Finer than the result frequency';
   if (isLongerThanPeriod(row.bucket)) return 'Longer than the period';
   if (
     row.measure_row_id &&
@@ -2233,6 +2255,8 @@ function applyMeasureChoice(row: MeasureDraftRow) {
   const dict = findDictionaryMeasure(row.measure_choice);
   const nextId = dict ? String(dict.id) : '';
   if (row.measure_id === nextId && (row.measure_choice || !row.name)) return;
+  if (sharedSigners(dict?.id ?? null)) row.signed_by = MEASURE_SIGNERS;
+  else if (row.signed_by === MEASURE_SIGNERS) row.signed_by = '';
   const wasCustom = !row.measure_id;
   row.measure_id = nextId;
   if (!dict) {
@@ -2448,6 +2472,7 @@ function hydrateForm() {
             range_min: m.range_min ?? '',
             range_max: m.range_max ?? '',
             data_source: m.data_source ?? '',
+            signed_by: getPlacedSigner(m),
             threshold_value: m.threshold_value ?? '',
             stretch_value: m.stretch_value ?? '',
             rollup_relation: m.rollup_relation,
@@ -2861,7 +2886,7 @@ function collectProblems(asDraft: boolean): ChecklistProblem[] {
     }
     // Ad-hoc rows carry their own rules; dictionary rows take them from the dictionary
     if (!m.measure_id && !m.component_of) {
-      if (!m.aggregation) at('aggregation', 'choose how readings roll up', 'aggregation');
+      if (!m.aggregation) at('aggregation', 'choose how results roll up', 'aggregation');
       if (m.unit === 'currency' && !m.currency_id) at('currency', 'choose a currency', 'currency_id');
       if (m.scoring_method === 'qualitative' && !m.rating_scale_id) {
         at('scale', 'choose a rating scale', 'rating_scale_id');
@@ -3256,6 +3281,7 @@ function persistScorecard(asDraft: boolean) {
       const recId = keepIds && prev ? prev.id : nextMeasId++;
       if (prev) measureIdMap.set(prev.id, recId);
       recIdByRowId.set(String(m.id), recId);
+      savePlacedSigner(prev?.id ?? null, recId, isCompositeRow(String(m.id)) ? '' : m.signed_by);
       const measureId = newMeasureIds.get(m.id) ?? (m.measure_id ? Number(m.measure_id) : null);
       const composite = isCompositeRow(String(m.id));
       const parent = m.component_of ? findMeasureRow(m.component_of) : undefined;
@@ -3678,7 +3704,7 @@ function persistScorecard(asDraft: boolean) {
 
           <FormSelect
             v-model="form.evaluation_scheme_id"
-            label="Scheme"
+            label="Evaluation Scheme"
             placeholder="Select Scheme"
             :options="schemeOptions"
             :hint="schemeHint"
@@ -4130,7 +4156,7 @@ function persistScorecard(asDraft: boolean) {
                   label="Aggregation"
                   placeholder="Select Aggregation"
                   :options="measureAggregationOptions"
-                  hint="How the readings become one result for the period."
+                  hint="How the results become one number for the period."
                   data-problem="measure-aggregation"
                   :required="!row.component_of"
                   :teleport="true"
@@ -4189,6 +4215,17 @@ function persistScorecard(asDraft: boolean) {
                 type="number"
                 label="Weight (%)"
                 required
+              />
+              <FormSelect
+                v-if="!isCompositeRow(String(row.id))"
+                v-model="row.signed_by"
+                label="Signed By"
+                placeholder="Select Signer"
+                :options="signerOptions(row)"
+                :hint="signerHint(row)"
+                :searchable="true"
+                :clearable="row.signed_by !== MEASURE_SIGNERS"
+                :teleport="true"
               />
               <template v-if="form.parent_id">
                 <FormSelect
@@ -4271,7 +4308,7 @@ function persistScorecard(asDraft: boolean) {
                   :description="
                     mustHaveEvidence(row)
                       ? 'This measure always needs proof, so it cannot be turned off here.'
-                      : 'Readings must attach documentary proof before sign-off.'
+                      : 'Each result needs proof attached before sign-off.'
                   "
                 />
                 <FormCheckbox

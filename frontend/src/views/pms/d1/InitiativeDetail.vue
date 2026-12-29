@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../../components/common/forms/FormToggle.vue';
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Edit2, MoreVertical } from 'lucide-vue-next';
@@ -235,165 +236,177 @@ function handleStatusClick() {
 
     <div class="d1-card">
       <div v-if="activeTab === 'budget'" class="d1-table-wrap">
-        <table class="d1-table">
-          <thead>
-            <tr>
-              <th>Fiscal Year Start</th>
-              <th>Nature</th>
-              <th>Requested</th>
-              <th>Approved</th>
-              <th>Spent</th>
-              <th>Note</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="!budgets.length"><td colspan="6" class="d1-empty-row">No budget lines recorded.</td></tr>
-            <tr v-for="b in budgets" :key="b.id">
-              <td class="d1-tabular">{{ b.fiscal_year_start ? formatDisplayDate(b.fiscal_year_start) : 'Whole Plan' }}</td>
-              <td><BaseBadge :color="b.budget_nature === 'capital' ? 'indigo' : 'blue'" size="sm">{{ b.budget_nature ? humanizeCode(b.budget_nature) : 'Unsplit' }}</BaseBadge></td>
-              <td><MoneyValue :amount="b.requested_amount" :currency="b.currency" /></td>
-              <td><MoneyValue v-if="b.approved_amount !== null" :amount="b.approved_amount" :currency="b.currency" /><span v-else>—</span></td>
-              <td><MoneyValue v-if="b.spent_amount !== null" :amount="b.spent_amount" :currency="b.currency" /><span v-else>—</span></td>
-              <td>{{ b.note || '—' }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="d1-table">
+            <thead>
+              <tr>
+                <th>Fiscal Year Start</th>
+                <th>Nature</th>
+                <th>Requested</th>
+                <th>Approved</th>
+                <th>Spent</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="!budgets.length"><td colspan="6" class="d1-empty-row">No budget lines recorded.</td></tr>
+              <tr v-for="b in budgets" :key="b.id">
+                <td class="d1-tabular">{{ b.fiscal_year_start ? formatDisplayDate(b.fiscal_year_start) : 'Whole Plan' }}</td>
+                <td><BaseBadge :color="b.budget_nature === 'capital' ? 'indigo' : 'blue'" size="sm">{{ b.budget_nature ? humanizeCode(b.budget_nature) : 'Unsplit' }}</BaseBadge></td>
+                <td><MoneyValue :amount="b.requested_amount" :currency="b.currency" /></td>
+                <td><MoneyValue v-if="b.approved_amount !== null" :amount="b.approved_amount" :currency="b.currency" /><span v-else>—</span></td>
+                <td><MoneyValue v-if="b.spent_amount !== null" :amount="b.spent_amount" :currency="b.currency" /><span v-else>—</span></td>
+                <td>{{ b.note || '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div v-else-if="activeTab === 'objectives'" class="d1-table-wrap">
-        <table class="d1-table">
-          <thead>
-            <tr>
-              <th>Objective</th>
-              <th>Measure</th>
-              <th>Impact</th>
-              <th>Budget Share</th>
-              <th>Note</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="!objectives.length"><td colspan="5" class="d1-empty-row">No objectives linked.</td></tr>
-            <tr v-for="o in objectives" :key="o.id">
-              <td><span class="d1-cell-primary">{{ getObjectiveLabel(o.strategic_objective_id) }}</span></td>
-              <td>{{ o.measure_id ? getMeasureName(o.measure_id) : '—' }}</td>
-              <td><BaseBadge color="indigo" size="sm">{{ getRatingLabel(o.impact_rating_scale_point_id) }}</BaseBadge></td>
-              <td class="d1-tabular">{{ o.budget_share_percent !== null ? `${o.budget_share_percent}%` : '—' }}</td>
-              <td>{{ o.impact_note || '—' }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="d1-table">
+            <thead>
+              <tr>
+                <th>Objective</th>
+                <th>Measure</th>
+                <th>Impact</th>
+                <th>Budget Share</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="!objectives.length"><td colspan="5" class="d1-empty-row">No objectives linked.</td></tr>
+              <tr v-for="o in objectives" :key="o.id">
+                <td><span class="d1-cell-primary">{{ getObjectiveLabel(o.strategic_objective_id) }}</span></td>
+                <td>{{ o.measure_id ? getMeasureName(o.measure_id) : '—' }}</td>
+                <td><BaseBadge color="indigo" size="sm">{{ getRatingLabel(o.impact_rating_scale_point_id) }}</BaseBadge></td>
+                <td class="d1-tabular">{{ o.budget_share_percent !== null ? `${o.budget_share_percent}%` : '—' }}</td>
+                <td>{{ o.impact_note || '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div v-else-if="activeTab === 'milestones'" class="d1-table-wrap">
-        <table class="d1-table">
-          <thead>
-            <tr>
-              <th>Milestone</th>
-              <th>Weight</th>
-              <th>Due Date</th>
-              <th>Responsible</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="!milestones.length"><td colspan="5" class="d1-empty-row">No milestones recorded.</td></tr>
-            <tr v-for="m in milestones" :key="m.id">
-              <td>
-                <div class="d1-cell-stack">
-                  <span class="d1-cell-primary">{{ m.name }}</span>
-                  <span v-if="m.deliverable" class="d1-cell-sub">{{ m.deliverable }}</span>
-                </div>
-              </td>
-              <td class="d1-tabular">{{ m.weight_percent !== null ? `${m.weight_percent}%` : '—' }}</td>
-              <td class="d1-tabular">{{ m.due_date ? formatDisplayDate(m.due_date) : '—' }}</td>
-              <td>{{ getD1EmployeeName(m.responsible_employee_id) }}</td>
-              <td><BaseBadge :color="getMilestoneStateColor(m.milestone_state)" size="sm" :dot="true">{{ humanizeCode(m.milestone_state) }}</BaseBadge></td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="d1-table">
+            <thead>
+              <tr>
+                <th>Milestone</th>
+                <th>Weight</th>
+                <th>Due Date</th>
+                <th>Responsible</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="!milestones.length"><td colspan="5" class="d1-empty-row">No milestones recorded.</td></tr>
+              <tr v-for="m in milestones" :key="m.id">
+                <td>
+                  <div class="d1-cell-stack">
+                    <span class="d1-cell-primary">{{ m.name }}</span>
+                    <span v-if="m.deliverable" class="d1-cell-sub">{{ m.deliverable }}</span>
+                  </div>
+                </td>
+                <td class="d1-tabular">{{ m.weight_percent !== null ? `${m.weight_percent}%` : '—' }}</td>
+                <td class="d1-tabular">{{ m.due_date ? formatDisplayDate(m.due_date) : '—' }}</td>
+                <td>{{ getD1EmployeeName(m.responsible_employee_id) }}</td>
+                <td><BaseBadge :color="getMilestoneStateColor(m.milestone_state)" size="sm" :dot="true">{{ humanizeCode(m.milestone_state) }}</BaseBadge></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div v-else-if="activeTab === 'requirements'" class="d1-table-wrap">
-        <table class="d1-table">
-          <thead>
-            <tr>
-              <th>Requirement</th>
-              <th>Type</th>
-              <th>Needed By</th>
-              <th>Amount / Person</th>
-              <th>Secured</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="!requirements.length"><td colspan="5" class="d1-empty-row">No resource requirements recorded.</td></tr>
-            <tr v-for="rq in requirements" :key="rq.id">
-              <td>
-                <div class="d1-cell-stack">
-                  <span class="d1-cell-primary">{{ rq.name }}</span>
-                  <span v-if="rq.description" class="d1-cell-sub">{{ rq.description }}</span>
-                </div>
-              </td>
-              <td><BaseBadge color="blue" size="sm">{{ humanizeCode(rq.requirement_type) }}</BaseBadge></td>
-              <td class="d1-tabular">{{ rq.needed_by ? formatDisplayDate(rq.needed_by) : '—' }}</td>
-              <td>
-                <MoneyValue v-if="rq.amount !== null" :amount="rq.amount" :currency="rq.currency || 'ETB'" />
-                <span v-else-if="rq.employee_id">{{ getD1EmployeeName(rq.employee_id) }}{{ rq.allocation_percent ? ` (${rq.allocation_percent}%)` : '' }}</span>
-                <span v-else>—</span>
-              </td>
-              <td><BaseBadge :color="rq.is_secured ? 'success' : 'warning'" size="sm">{{ rq.is_secured ? 'Secured' : 'Pending' }}</BaseBadge></td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="d1-table">
+            <thead>
+              <tr>
+                <th>Requirement</th>
+                <th>Type</th>
+                <th>Needed By</th>
+                <th>Amount / Person</th>
+                <th>Secured</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="!requirements.length"><td colspan="5" class="d1-empty-row">No resource requirements recorded.</td></tr>
+              <tr v-for="rq in requirements" :key="rq.id">
+                <td>
+                  <div class="d1-cell-stack">
+                    <span class="d1-cell-primary">{{ rq.name }}</span>
+                    <span v-if="rq.description" class="d1-cell-sub">{{ rq.description }}</span>
+                  </div>
+                </td>
+                <td><BaseBadge color="blue" size="sm">{{ humanizeCode(rq.requirement_type) }}</BaseBadge></td>
+                <td class="d1-tabular">{{ rq.needed_by ? formatDisplayDate(rq.needed_by) : '—' }}</td>
+                <td>
+                  <MoneyValue v-if="rq.amount !== null" :amount="rq.amount" :currency="rq.currency || 'ETB'" />
+                  <span v-else-if="rq.employee_id">{{ getD1EmployeeName(rq.employee_id) }}{{ rq.allocation_percent ? ` (${rq.allocation_percent}%)` : '' }}</span>
+                  <span v-else>—</span>
+                </td>
+                <td><BaseBadge :color="rq.is_secured ? 'success' : 'warning'" size="sm">{{ rq.is_secured ? 'Secured' : 'Pending' }}</BaseBadge></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div v-else-if="activeTab === 'responsibilities'" class="d1-table-wrap">
-        <table class="d1-table">
-          <thead>
-            <tr>
-              <th>Role</th>
-              <th>Holder</th>
-              <th>Holder Type</th>
-              <th>Primary</th>
-              <th>Effective</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="!responsibilities.length"><td colspan="6" class="d1-empty-row">No responsibilities assigned.</td></tr>
-            <tr v-for="rs in responsibilities" :key="rs.id">
-              <td><BaseBadge color="indigo" size="sm">{{ humanizeCode(rs.role) }}</BaseBadge></td>
-              <td><span class="d1-cell-primary">{{ getHolderLabel(rs) }}</span></td>
-              <td>{{ humanizeCode(getResponsibilityHolderType(rs)) }}</td>
-              <td>{{ rs.is_primary ? 'Yes' : 'No' }}</td>
-              <td class="d1-tabular">{{ formatDisplayDate(rs.effective_from) }}{{ rs.effective_to ? ` – ${formatDisplayDate(rs.effective_to)}` : '' }}</td>
-              <td><BaseBadge :color="rs.assignment_state === 'approved' ? 'success' : rs.assignment_state === 'rejected' ? 'error' : 'warning'" size="sm">{{ humanizeCode(rs.assignment_state) }}</BaseBadge></td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="d1-table">
+            <thead>
+              <tr>
+                <th>Role</th>
+                <th>Holder</th>
+                <th>Holder Type</th>
+                <th>Primary</th>
+                <th>Effective</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="!responsibilities.length"><td colspan="6" class="d1-empty-row">No responsibilities assigned.</td></tr>
+              <tr v-for="rs in responsibilities" :key="rs.id">
+                <td><BaseBadge color="indigo" size="sm">{{ humanizeCode(rs.role) }}</BaseBadge></td>
+                <td><span class="d1-cell-primary">{{ getHolderLabel(rs) }}</span></td>
+                <td>{{ humanizeCode(getResponsibilityHolderType(rs)) }}</td>
+                <td><FormToggle :model-value="Boolean(rs.is_primary)" size="sm" disabled :label="rs.is_primary ? 'Yes' : 'No'" /></td>
+                <td class="d1-tabular">{{ formatDisplayDate(rs.effective_from) }}{{ rs.effective_to ? ` – ${formatDisplayDate(rs.effective_to)}` : '' }}</td>
+                <td><BaseBadge :color="rs.assignment_state === 'approved' ? 'success' : rs.assignment_state === 'rejected' ? 'error' : 'warning'" size="sm">{{ humanizeCode(rs.assignment_state) }}</BaseBadge></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div v-else class="d1-table-wrap">
-        <table class="d1-table">
-          <thead>
-            <tr>
-              <th>Criterion</th>
-              <th>Weight</th>
-              <th>Points</th>
-              <th>Weighted Score</th>
-              <th>Note</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="!scores.length"><td colspan="5" class="d1-empty-row">No ranking scores recorded yet.</td></tr>
-            <tr v-for="s in scores" :key="s.id">
-              <td><span class="d1-cell-primary">{{ getCriterionName(s.initiative_criterion_id) }}</span></td>
-              <td class="d1-tabular">{{ getCriterionWeight(s.initiative_criterion_id) }}%</td>
-              <td class="d1-tabular">{{ s.points.toFixed(2) }}</td>
-              <td class="d1-tabular">{{ s.weighted_score.toFixed(3) }}</td>
-              <td>{{ s.note || '—' }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="d1-table">
+            <thead>
+              <tr>
+                <th>Criterion</th>
+                <th>Weight</th>
+                <th>Points</th>
+                <th>Weighted Score</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="!scores.length"><td colspan="5" class="d1-empty-row">No ranking scores recorded yet.</td></tr>
+              <tr v-for="s in scores" :key="s.id">
+                <td><span class="d1-cell-primary">{{ getCriterionName(s.initiative_criterion_id) }}</span></td>
+                <td class="d1-tabular">{{ getCriterionWeight(s.initiative_criterion_id) }}%</td>
+                <td class="d1-tabular">{{ s.points.toFixed(2) }}</td>
+                <td class="d1-tabular">{{ s.weighted_score.toFixed(3) }}</td>
+                <td>{{ s.note || '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 

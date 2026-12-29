@@ -337,50 +337,52 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
             </template>
           </BaseAlert>
         </div>
-        <table class="erp-table">
-          <thead>
-            <tr>
-              <th class="th-seq">No.</th>
-              <th>Item</th>
-              <th>Brand / Origin</th>
-              <th class="th-right">Qty</th>
-              <th class="th-right">Unit Price</th>
-              <th class="th-right">Total</th>
-              <th>Compliance</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="lines.length === 0">
-              <td colspan="7" class="empty-cell">No quoted line items recorded.</td>
-            </tr>
-            <tr v-for="l in lines" :key="l.id" class="erp-row">
-              <td class="td-seq">{{ l.line_number }}</td>
-              <td>
-                <div class="cell-stack">
-                  <span class="cell-primary">{{ stripHtml(l.description) }}</span>
-                  <span class="cell-sub">
-                    Code: {{ l.supplier_item_code || '—' }}
-                    <template v-if="stripHtml(l.deviation_note)"> · Deviation: {{ stripHtml(l.deviation_note) }}</template>
-                  </span>
-                </div>
-              </td>
-              <td>
-                <span class="cell-muted">{{ getBrandLabel(l.brand_offered_id) }} · {{ getCountryLabel(l.country_of_origin_id) }}</span>
-              </td>
-              <td class="td-right"><span class="numeric-cell">{{ l.quoted_quantity }} {{ l.measurement_id || '' }}</span></td>
-              <td class="td-right"><span class="numeric-cell"><MoneyValue :value="formatMoney(l.unit_price, quotation.currency_id)" /></span></td>
-              <td class="td-right"><span class="numeric-cell"><MoneyValue :value="formatMoney(l.line_total, quotation.currency_id)" /></span></td>
-              <td>
-                <BaseBadge
-                  :color="l.meets_specification === true ? 'success' : l.meets_specification === false ? 'error' : 'gray'"
-                  size="sm"
-                >
-                  {{ l.meets_specification === true ? 'Yes' : l.meets_specification === false ? 'No' : 'Pending' }}
-                </BaseBadge>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th class="th-seq">No.</th>
+                <th>Item</th>
+                <th>Brand / Origin</th>
+                <th class="th-right">Qty</th>
+                <th class="th-right">Unit Price</th>
+                <th class="th-right">Total</th>
+                <th>Compliance</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="lines.length === 0">
+                <td colspan="7" class="empty-cell">No quoted line items recorded.</td>
+              </tr>
+              <tr v-for="l in lines" :key="l.id" class="erp-row">
+                <td class="td-seq">{{ l.line_number }}</td>
+                <td>
+                  <div class="cell-stack">
+                    <span class="cell-primary">{{ stripHtml(l.description) }}</span>
+                    <span class="cell-sub">
+                      Code: {{ l.supplier_item_code || '—' }}
+                      <template v-if="stripHtml(l.deviation_note)"> · Deviation: {{ stripHtml(l.deviation_note) }}</template>
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <span class="cell-muted">{{ getBrandLabel(l.brand_offered_id) }} · {{ getCountryLabel(l.country_of_origin_id) }}</span>
+                </td>
+                <td class="td-right"><span class="numeric-cell">{{ l.quoted_quantity }} {{ l.measurement_id || '' }}</span></td>
+                <td class="td-right"><span class="numeric-cell"><MoneyValue :value="formatMoney(l.unit_price, quotation.currency_id)" /></span></td>
+                <td class="td-right"><span class="numeric-cell"><MoneyValue :value="formatMoney(l.line_total, quotation.currency_id)" /></span></td>
+                <td>
+                  <BaseBadge
+                    :color="l.meets_specification === true ? 'success' : l.meets_specification === false ? 'error' : 'gray'"
+                    size="sm"
+                  >
+                    {{ l.meets_specification === true ? 'Yes' : l.meets_specification === false ? 'No' : 'Pending' }}
+                  </BaseBadge>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Priority #2: Panel Evaluation Score Breakdown (Collapsed by default) -->
@@ -390,33 +392,35 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
         :flush="true"
         radius="lg"
       >
-        <table class="erp-table">
-          <thead>
-            <tr>
-              <th>Criterion</th>
-              <th>Evaluator</th>
-              <th class="th-right">Raw Score</th>
-              <th>Pass / Fail</th>
-              <th>Remark</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="scores.length === 0">
-              <td colspan="5" class="empty-cell">No evaluation panel scores recorded for this quotation yet.</td>
-            </tr>
-            <tr v-for="sc in scores" :key="sc.id" class="erp-row">
-              <td><span class="cell-primary">{{ getCriterionLabel(sc.rfq_evaluation_criterion_id) }}</span></td>
-              <td><span class="cell-muted">{{ sc.scored_by }}</span></td>
-              <td class="td-right"><span class="numeric-cell">{{ sc.raw_score }}</span></td>
-              <td>
-                <BaseBadge :color="sc.is_pass === false ? 'error' : 'success'" size="sm">
-                  {{ sc.is_pass === false ? 'Fail' : 'Pass' }}
-                </BaseBadge>
-              </td>
-              <td><span class="cell-muted">{{ sc.remark || '—' }}</span></td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th>Criterion</th>
+                <th>Evaluator</th>
+                <th class="th-right">Raw Score</th>
+                <th>Pass / Fail</th>
+                <th>Remark</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="scores.length === 0">
+                <td colspan="5" class="empty-cell">No evaluation panel scores recorded for this quotation yet.</td>
+              </tr>
+              <tr v-for="sc in scores" :key="sc.id" class="erp-row">
+                <td><span class="cell-primary">{{ getCriterionLabel(sc.rfq_evaluation_criterion_id) }}</span></td>
+                <td><span class="cell-muted">{{ sc.scored_by }}</span></td>
+                <td class="td-right"><span class="numeric-cell">{{ sc.raw_score }}</span></td>
+                <td>
+                  <BaseBadge :color="sc.is_pass === false ? 'error' : 'success'" size="sm">
+                    {{ sc.is_pass === false ? 'Fail' : 'Pass' }}
+                  </BaseBadge>
+                </td>
+                <td><span class="cell-muted">{{ sc.remark || '—' }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </BaseCollapsible>
 
       <!-- Secondary (Collapsed): Commercial Summary -->

@@ -416,53 +416,55 @@ const filteredActivityEntries = computed(() => {
         </span>
       </div>
 
-      <table class="erp-table">
-        <thead>
-          <tr>
-            <th class="th-lead">Changed At</th>
-            <th>Transition</th>
-            <th>Reason</th>
-            <th>Affected Docs</th>
-            <th>Changed By</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-if="lock.logs.length === 0">
-            <td colspan="5" class="empty-table-cell">
-              No lock or reopen transitions recorded yet.
-            </td>
-          </tr>
-          <tr v-for="entry in lock.logs" :key="entry.id">
-            <td class="td-lead cell-nowrap">
-              <span class="cell-primary">{{ formatDisplayDate(entry.changed_at) }}</span>
-            </td>
-            <td class="cell-nowrap">
-              <span class="transition-from">
-                {{ entry.from_status ? formatPeriodEnum(entry.from_status) : 'New' }} →
-              </span>
-              <BaseBadge :color="lockStatusBadgeColor(entry.to_status)" size="sm">
-                {{ formatPeriodEnum(entry.to_status) }}
-              </BaseBadge>
-            </td>
-            <td>
-              <div class="cell-stack">
-                <span class="cell-primary">{{ entry.reason }}</span>
-                <span v-if="entry.document_code" class="cell-sub tabular-nums">
-                  {{ entry.document_code }}
+      <div class="table-scroll-x">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th class="th-lead">Changed At</th>
+              <th>Transition</th>
+              <th>Reason</th>
+              <th>Affected Docs</th>
+              <th>Changed By</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="lock.logs.length === 0">
+              <td colspan="5" class="empty-table-cell">
+                No lock or reopen transitions recorded yet.
+              </td>
+            </tr>
+            <tr v-for="entry in lock.logs" :key="entry.id">
+              <td class="td-lead cell-nowrap">
+                <span class="cell-primary">{{ formatDisplayDate(entry.changed_at) }}</span>
+              </td>
+              <td class="cell-nowrap">
+                <span class="transition-from">
+                  {{ entry.from_status ? formatPeriodEnum(entry.from_status) : 'New' }} →
                 </span>
-              </div>
-            </td>
-            <td class="cell-nowrap">
-              <span class="cell-muted tabular-nums">
-                {{ formatAffectedDocs(getEntryAffectedDocs(entry)) }}
-              </span>
-            </td>
-            <td class="cell-nowrap">
-              <span class="cell-muted">{{ entry.changed_by }}</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+                <BaseBadge :color="lockStatusBadgeColor(entry.to_status)" size="sm">
+                  {{ formatPeriodEnum(entry.to_status) }}
+                </BaseBadge>
+              </td>
+              <td>
+                <div class="cell-stack">
+                  <span class="cell-primary">{{ entry.reason }}</span>
+                  <span v-if="entry.document_code" class="cell-sub tabular-nums">
+                    {{ entry.document_code }}
+                  </span>
+                </div>
+              </td>
+              <td class="cell-nowrap">
+                <span class="cell-muted tabular-nums">
+                  {{ formatAffectedDocs(getEntryAffectedDocs(entry)) }}
+                </span>
+              </td>
+              <td class="cell-nowrap">
+                <span class="cell-muted">{{ entry.changed_by }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <!-- CARD 3: Collapsed-by-Default User-Facing Lock Notice -->

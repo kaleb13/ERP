@@ -1686,53 +1686,55 @@ const handleQuickSaveDelegation = () => {
         :flush="true"
         radius="md"
       >
-        <table class="erp-table">
-          <thead>
-            <tr>
-              <th>Priority</th>
-              <th>Value Band</th>
-              <th>Category Scope</th>
-              <th>Assigned Workflow</th>
-              <th>State</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="r in siblingApprovalRoutes"
-              :key="r.id"
-              class="erp-row"
-              :class="{ 'row-selected': r.id === inspectingApprovalRoute.id }"
-              @click="inspectingApprovalRoute = r"
-            >
-              <td>
-                <BaseBadge size="sm" :color="getPriorityBadgeColor(r.priority)">
-                  P{{ r.priority }}
-                </BaseBadge>
-              </td>
-              <td class="td-amount-bold">
-                {{ formatApprovalCurrency(r.minimum_amount) }} –
-                {{ r.maximum_amount !== null ? formatApprovalCurrency(r.maximum_amount) : 'No limit' }}
-              </td>
-              <td><span class="table-category-text">{{ getApprovalCategoryLabel(r.procurement_category_id) }}</span></td>
-              <td><span class="table-workflow-text">{{ r.workflow_name }}</span></td>
-              <td @click.stop>
-                <BaseBadge
-                  clickable
-                  size="sm"
-                  :color="r.state === 'active' ? 'success' : 'gray'"
-                  @click="openStateModal({
-                    entityType: 'Approval Rule',
-                    entityName: `Rule #${r.id}`,
-                    current: r.state,
-                    onApply: (next) => { r.state = next; }
-                  })"
-                >
-                  {{ r.state === 'active' ? 'Active' : 'Inactive' }}
-                </BaseBadge>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th>Priority</th>
+                <th>Value Band</th>
+                <th>Category Scope</th>
+                <th>Assigned Workflow</th>
+                <th>State</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="r in siblingApprovalRoutes"
+                :key="r.id"
+                class="erp-row"
+                :class="{ 'row-selected': r.id === inspectingApprovalRoute.id }"
+                @click="inspectingApprovalRoute = r"
+              >
+                <td>
+                  <BaseBadge size="sm" :color="getPriorityBadgeColor(r.priority)">
+                    P{{ r.priority }}
+                  </BaseBadge>
+                </td>
+                <td class="td-amount-bold">
+                  {{ formatApprovalCurrency(r.minimum_amount) }} –
+                  {{ r.maximum_amount !== null ? formatApprovalCurrency(r.maximum_amount) : 'No limit' }}
+                </td>
+                <td><span class="table-category-text">{{ getApprovalCategoryLabel(r.procurement_category_id) }}</span></td>
+                <td><span class="table-workflow-text">{{ r.workflow_name }}</span></td>
+                <td @click.stop>
+                  <BaseBadge
+                    clickable
+                    size="sm"
+                    :color="r.state === 'active' ? 'success' : 'gray'"
+                    @click="openStateModal({
+                      entityType: 'Approval Rule',
+                      entityName: `Rule #${r.id}`,
+                      current: r.state,
+                      onApply: (next) => { r.state = next; }
+                    })"
+                  >
+                    {{ r.state === 'active' ? 'Active' : 'Inactive' }}
+                  </BaseBadge>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </BaseCollapsible>
     </div>
 
@@ -1841,50 +1843,52 @@ const handleQuickSaveDelegation = () => {
         :flush="true"
         radius="md"
       >
-        <table class="erp-table">
-          <thead>
-            <tr>
-              <th>Priority</th>
-              <th>Category</th>
-              <th>Origin</th>
-              <th>Default Buyer</th>
-              <th>State</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="r in siblingAssignmentRules"
-              :key="r.id"
-              class="erp-row"
-              :class="{ 'row-selected': r.id === inspectingAssignmentRule.id }"
-              @click="inspectingAssignmentRule = r"
-            >
-              <td>
-                <BaseBadge size="sm" :color="getPriorityBadgeColor(r.priority)">
-                  P{{ r.priority }}
-                </BaseBadge>
-              </td>
-              <td><span class="table-category-text">{{ getAssignmentCategoryName(r.procurement_category_id) }}</span></td>
-              <td><span class="table-reason-text">{{ getOriginLabel(r.origin_lookup_value_id) }}</span></td>
-              <td><span class="table-buyer-name">{{ r.buyer_name || 'Desk Lead' }}</span></td>
-              <td @click.stop>
-                <BaseBadge
-                  clickable
-                  size="sm"
-                  :color="r.state === 'active' ? 'success' : 'gray'"
-                  @click="openStateModal({
-                    entityType: 'Assignment Rule',
-                    entityName: `Rule #${r.id}`,
-                    current: r.state,
-                    onApply: (next) => { r.state = next; }
-                  })"
-                >
-                  {{ r.state === 'active' ? 'Active' : 'Inactive' }}
-                </BaseBadge>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th>Priority</th>
+                <th>Category</th>
+                <th>Origin</th>
+                <th>Default Buyer</th>
+                <th>State</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="r in siblingAssignmentRules"
+                :key="r.id"
+                class="erp-row"
+                :class="{ 'row-selected': r.id === inspectingAssignmentRule.id }"
+                @click="inspectingAssignmentRule = r"
+              >
+                <td>
+                  <BaseBadge size="sm" :color="getPriorityBadgeColor(r.priority)">
+                    P{{ r.priority }}
+                  </BaseBadge>
+                </td>
+                <td><span class="table-category-text">{{ getAssignmentCategoryName(r.procurement_category_id) }}</span></td>
+                <td><span class="table-reason-text">{{ getOriginLabel(r.origin_lookup_value_id) }}</span></td>
+                <td><span class="table-buyer-name">{{ r.buyer_name || 'Desk Lead' }}</span></td>
+                <td @click.stop>
+                  <BaseBadge
+                    clickable
+                    size="sm"
+                    :color="r.state === 'active' ? 'success' : 'gray'"
+                    @click="openStateModal({
+                      entityType: 'Assignment Rule',
+                      entityName: `Rule #${r.id}`,
+                      current: r.state,
+                      onApply: (next) => { r.state = next; }
+                    })"
+                  >
+                    {{ r.state === 'active' ? 'Active' : 'Inactive' }}
+                  </BaseBadge>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </BaseCollapsible>
     </div>
 

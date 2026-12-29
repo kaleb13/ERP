@@ -23,6 +23,7 @@ import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import { todayIso } from '../../utils/dateFormat';
 import { pmsEntitiesCatalog, performancePeriodsStore } from './performancePeriodData';
 import {
+  employeeOption,
   scorecardsStore,
   scorecardMeasuresStore,
   pmsOrgUnitsCatalog,
@@ -259,7 +260,7 @@ const employeeOptions = computed(() => {
   const list = entId
     ? pmsEmployeesCatalog.filter((e) => e.entity_id === entId)
     : pmsEmployeesCatalog;
-  return list.map((e) => ({ value: String(e.id), label: `${e.name} (${e.title})` }));
+  return list.map(employeeOption);
 });
 
 const externalPartyOptions = computed(() =>

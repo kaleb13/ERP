@@ -741,39 +741,41 @@ const paginatedSettlements = computed(() => {
             <span class="subtable-title">Itemized Compensation & Deductions Breakdown (FinalSettlementLine)</span>
           </div>
 
-          <table class="sub-erp-table">
-            <thead>
-              <tr>
-                <th class="sub-th-no">#</th>
-                <th>Line Type</th>
-                <th>Description</th>
-                <th>Quantity</th>
-                <th>Rate</th>
-                <th class="sub-th-amount">Amount (ETB)</th>
-                <th>Source Origin</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(line, idx) in selectedSettlement.lines" :key="line.id">
-                <td class="sub-td-no">{{ idx + 1 }}</td>
-                <td class="sub-td-type">{{ SETTLEMENT_LINE_TYPE_MAP[line.line_type] }}</td>
-                <td class="sub-td-desc">{{ line.description }}</td>
-                <td class="sub-td-numeric">{{ line.quantity !== null && line.quantity !== undefined ? line.quantity : '—' }}</td>
-                <td class="sub-td-numeric">{{ line.rate !== null && line.rate !== undefined ? line.rate.toFixed(2) : '—' }}</td>
-                <td class="sub-td-amount font-numeric" :class="line.amount >= 0 ? 'amount-plus' : 'amount-minus'">
-                  {{ line.amount >= 0 ? '+' : '' }}{{ line.amount.toLocaleString('en-US', { minimumFractionDigits: 2 }) }}
-                </td>
-                <td class="sub-td-source">{{ line.source_type }}</td>
-              </tr>
-            </tbody>
-            <tfoot>
-              <tr class="sub-tfoot-row">
-                <td colspan="5" class="tfoot-label">Net Payable Terminal Balance</td>
-                <td class="tfoot-net font-numeric">{{ formatMoney(selectedSettlement.net_amount) }}</td>
-                <td></td>
-              </tr>
-            </tfoot>
-          </table>
+          <div class="table-scroll-x">
+            <table class="sub-erp-table">
+              <thead>
+                <tr>
+                  <th class="sub-th-no">#</th>
+                  <th>Line Type</th>
+                  <th>Description</th>
+                  <th>Quantity</th>
+                  <th>Rate</th>
+                  <th class="sub-th-amount">Amount (ETB)</th>
+                  <th>Source Origin</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(line, idx) in selectedSettlement.lines" :key="line.id">
+                  <td class="sub-td-no">{{ idx + 1 }}</td>
+                  <td class="sub-td-type">{{ SETTLEMENT_LINE_TYPE_MAP[line.line_type] }}</td>
+                  <td class="sub-td-desc">{{ line.description }}</td>
+                  <td class="sub-td-numeric">{{ line.quantity !== null && line.quantity !== undefined ? line.quantity : '—' }}</td>
+                  <td class="sub-td-numeric">{{ line.rate !== null && line.rate !== undefined ? line.rate.toFixed(2) : '—' }}</td>
+                  <td class="sub-td-amount font-numeric" :class="line.amount >= 0 ? 'amount-plus' : 'amount-minus'">
+                    {{ line.amount >= 0 ? '+' : '' }}{{ line.amount.toLocaleString('en-US', { minimumFractionDigits: 2 }) }}
+                  </td>
+                  <td class="sub-td-source">{{ line.source_type }}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr class="sub-tfoot-row">
+                  <td colspan="5" class="tfoot-label">Net Payable Terminal Balance</td>
+                  <td class="tfoot-net font-numeric">{{ formatMoney(selectedSettlement.net_amount) }}</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         </div>
 
         <!-- Drawer Footer Actions -->

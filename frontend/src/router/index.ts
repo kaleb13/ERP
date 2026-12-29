@@ -141,7 +141,6 @@ import PerformanceAgreementCreate from '../views/pms/PerformanceAgreementCreate.
 import PerformanceAgreementDetail from '../views/pms/PerformanceAgreementDetail.vue';
 import ActionPlansView from '../views/pms/ActionPlansView.vue';
 import ActionPlanCreate from '../views/pms/ActionPlanCreate.vue';
-import ActionPlanDetail from '../views/pms/ActionPlanDetail.vue';
 import MeasureActualsView from '../views/pms/MeasureActualsView.vue';
 import MeasureActualCreate from '../views/pms/MeasureActualCreate.vue';
 import MeasureActualDetail from '../views/pms/MeasureActualDetail.vue';
@@ -164,17 +163,37 @@ import StakeholderGroupDetail from '../views/pms/StakeholderGroupDetail.vue';
 import MonitoringSetupView from '../views/pms/MonitoringSetupView.vue';
 import RatingScalesView from '../views/pms/RatingScalesView.vue';
 import RatingScaleCreate from '../views/pms/RatingScaleCreate.vue';
+import RatingScaleDetail from '../views/pms/RatingScaleDetail.vue';
 import RatingLevelSetsView from '../views/pms/RatingLevelSetsView.vue';
 import RatingLevelSetCreate from '../views/pms/RatingLevelSetCreate.vue';
+import RatingLevelSetDetail from '../views/pms/RatingLevelSetDetail.vue';
 import EvaluationCriteriaSetsView from '../views/pms/EvaluationCriteriaSetsView.vue';
 import EvaluationCriteriaSetCreate from '../views/pms/EvaluationCriteriaSetCreate.vue';
 import EvaluationCriteriaSetDetail from '../views/pms/EvaluationCriteriaSetDetail.vue';
 import EvaluationSchemesView from '../views/pms/EvaluationSchemesView.vue';
 import EvaluationSchemeCreate from '../views/pms/EvaluationSchemeCreate.vue';
 import EvaluationSchemeDetail from '../views/pms/EvaluationSchemeDetail.vue';
+import PerformanceSurveysView from '../views/pms/PerformanceSurveysView.vue';
+import PerformanceSurveyCreate from '../views/pms/PerformanceSurveyCreate.vue';
+import PerformanceSurveyDetail from '../views/pms/PerformanceSurveyDetail.vue';
+import EvaluationExceptionsView from '../views/pms/EvaluationExceptionsView.vue';
+import SpecialCaseCreate from '../views/pms/SpecialCaseCreate.vue';
+import SpecialCaseDetail from '../views/pms/SpecialCaseDetail.vue';
+import ExtensionRequestDetail from '../views/pms/ExtensionRequestDetail.vue';
+import ScorecardEvaluationsView from '../views/pms/ScorecardEvaluationsView.vue';
+import ScorecardEvaluationCreate from '../views/pms/ScorecardEvaluationCreate.vue';
+import ScorecardEvaluationDetail from '../views/pms/ScorecardEvaluationDetail.vue';
+import AppraisalCalibrationsView from '../views/pms/AppraisalCalibrationsView.vue';
+import AppraisalCalibrationDetail from '../views/pms/AppraisalCalibrationDetail.vue';
+import AppraisalsView from '../views/pms/AppraisalsView.vue';
+import AppraisalCreate from '../views/pms/AppraisalCreate.vue';
+import AppraisalDetail from '../views/pms/AppraisalDetail.vue';
+import AnnualAppraisalSummariesView from '../views/pms/AnnualAppraisalSummariesView.vue';
+import AnnualSummaryDetail from '../views/pms/AnnualSummaryDetail.vue';
 import OutcomeRulesView from '../views/pms/OutcomeRulesView.vue';
 import OutcomeRulesCreate from '../views/pms/OutcomeRulesCreate.vue';
 import FormTemplateCreate from '../views/pms/FormTemplateCreate.vue';
+import FormTemplateDetail from '../views/pms/FormTemplateDetail.vue';
 import { pmsD1Routes } from '../views/pms/d1/routes';
 import RfqsView from '../views/procurement/RfqsView.vue';
 import RfqCreate from '../views/procurement/RfqCreate.vue';
@@ -1598,9 +1617,9 @@ const router = createRouter({
       component: ActionPlanCreate
     },
     {
+      // An activity opens in a popup over the list
       path: '/pms/action-plans/:id',
-      name: 'pmsActionPlanDetail',
-      component: ActionPlanDetail
+      redirect: (to) => ({ path: '/pms/action-plans', query: { activity: to.params.id } })
     },
     {
       path: '/pms/action-plans/:id/edit',
@@ -1743,6 +1762,11 @@ const router = createRouter({
       component: RatingScaleCreate
     },
     {
+      path: '/pms/rating-scales/:id',
+      name: 'pmsRatingScaleDetail',
+      component: RatingScaleDetail
+    },
+    {
       path: '/pms/rating-scales/:id/edit',
       name: 'pmsRatingScaleEdit',
       component: RatingScaleCreate
@@ -1756,6 +1780,11 @@ const router = createRouter({
       path: '/pms/rating-level-sets/create',
       name: 'pmsRatingLevelSetCreate',
       component: RatingLevelSetCreate
+    },
+    {
+      path: '/pms/rating-level-sets/:id',
+      name: 'pmsRatingLevelSetDetail',
+      component: RatingLevelSetDetail
     },
     {
       path: '/pms/rating-level-sets/:id/edit',
@@ -1803,6 +1832,111 @@ const router = createRouter({
       component: EvaluationSchemeCreate
     },
     {
+      path: '/pms/surveys',
+      name: 'pmsSurveys',
+      component: PerformanceSurveysView
+    },
+    {
+      path: '/pms/surveys/create',
+      name: 'pmsSurveyCreate',
+      component: PerformanceSurveyCreate
+    },
+    {
+      path: '/pms/surveys/:id',
+      name: 'pmsSurveyDetail',
+      component: PerformanceSurveyDetail
+    },
+    {
+      path: '/pms/surveys/:id/edit',
+      name: 'pmsSurveyEdit',
+      component: PerformanceSurveyCreate
+    },
+    {
+      path: '/pms/evaluation-exceptions',
+      name: 'pmsEvaluationExceptions',
+      component: EvaluationExceptionsView
+    },
+    {
+      path: '/pms/evaluation-exceptions/special-cases/create',
+      name: 'pmsSpecialCaseCreate',
+      component: SpecialCaseCreate
+    },
+    {
+      path: '/pms/evaluation-exceptions/special-cases/:id/edit',
+      name: 'pmsSpecialCaseEdit',
+      component: SpecialCaseCreate
+    },
+    {
+      path: '/pms/evaluation-exceptions/special-cases/:id',
+      name: 'pmsSpecialCaseDetail',
+      component: SpecialCaseDetail
+    },
+    {
+      path: '/pms/evaluation-exceptions/extension-requests/:id',
+      name: 'pmsExtensionRequestDetail',
+      component: ExtensionRequestDetail
+    },
+    {
+      path: '/pms/scorecard-evaluations',
+      name: 'pmsScorecardEvaluations',
+      component: ScorecardEvaluationsView
+    },
+    {
+      path: '/pms/scorecard-evaluations/create',
+      name: 'pmsScorecardEvaluationCreate',
+      component: ScorecardEvaluationCreate
+    },
+    {
+      path: '/pms/scorecard-evaluations/:id',
+      name: 'pmsScorecardEvaluationDetail',
+      component: ScorecardEvaluationDetail
+    },
+    {
+      path: '/pms/scorecard-evaluations/:id/edit',
+      name: 'pmsScorecardEvaluationEdit',
+      component: ScorecardEvaluationCreate
+    },
+    {
+      path: '/pms/calibrations',
+      name: 'pmsCalibrations',
+      component: AppraisalCalibrationsView
+    },
+    {
+      path: '/pms/calibrations/:id',
+      name: 'pmsCalibrationDetail',
+      component: AppraisalCalibrationDetail
+    },
+    {
+      path: '/pms/appraisals',
+      name: 'pmsAppraisals',
+      component: AppraisalsView
+    },
+    {
+      path: '/pms/appraisals/create',
+      name: 'pmsAppraisalCreate',
+      component: AppraisalCreate
+    },
+    {
+      path: '/pms/appraisals/:id',
+      name: 'pmsAppraisalDetail',
+      component: AppraisalDetail
+    },
+    {
+      path: '/pms/appraisals/:id/edit',
+      name: 'pmsAppraisalEdit',
+      component: AppraisalCreate
+    },
+    {
+      path: '/pms/annual-summaries',
+      name: 'pmsAnnualSummaries',
+      component: AnnualAppraisalSummariesView
+    },
+    {
+      path: '/pms/annual-summaries/:id',
+      name: 'pmsAnnualSummaryDetail',
+      component: AnnualSummaryDetail
+    },
+    {
       path: '/pms/outcome-rules',
       name: 'pmsOutcomeRules',
       component: OutcomeRulesView
@@ -1836,6 +1970,11 @@ const router = createRouter({
       path: '/pms/monitoring-setup/form-templates/:id/edit',
       name: 'pmsFormTemplateEdit',
       component: FormTemplateCreate
+    },
+    {
+      path: '/pms/monitoring-setup/form-templates/:id',
+      name: 'pmsFormTemplateDetail',
+      component: FormTemplateDetail
     },
     ...pmsD1Routes,
     {

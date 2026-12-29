@@ -21,10 +21,11 @@ import { useRouter, useRoute } from 'vue-router';
 import {
   MoreVertical, Save, Building2,
   FileCheck, Users, ChevronDown, ChevronRight,
-  Image as ImageIcon, Upload
+  Upload
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
+import PhotoUpload from '../../components/common/forms/PhotoUpload.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import BaseTabs, { type BaseTabItem } from '../../components/common/navigation/BaseTabs.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
@@ -35,6 +36,7 @@ import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import UserEmailLookup from '../../components/common/forms/UserEmailLookup.vue';
+import PortalUserCreateDrawer from './PortalUserCreateDrawer.vue';
 import {
   composeFullName,
   coreUserGenderOptions,
@@ -103,36 +105,6 @@ const loadedStatus = ref<SupplierRegistrationStatus>('draft');
 const isDraftState = computed(() => loadedStatus.value === 'draft');
 const isBankOpen = ref(false);
 const isQualificationOpen = ref(false);
-const logoFileInput = ref<HTMLInputElement | null>(null);
-
-const triggerLogoUpload = () => {
-  logoFileInput.value?.click();
-};
-
-const handleLogoChange = (event: Event) => {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file) return;
-  if (!['image/jpeg', 'image/png'].includes(file.type)) {
-    toast.error('Only JPG or PNG images are allowed.');
-    return;
-  }
-  if (file.size > 10 * 1024 * 1024) {
-    toast.error('Logo image must be smaller than 10MB.');
-    return;
-  }
-  const reader = new FileReader();
-  reader.onload = () => {
-    form.value.logo_url = String(reader.result || '');
-  };
-  reader.readAsDataURL(file);
-};
-
-const removeLogo = () => {
-  form.value.logo_url = '';
-  if (logoFileInput.value) logoFileInput.value.value = '';
-};
-
 // ─── Tabs (Primary capsule tabs; reactive count on all child sub-table tabs) ─
 type TabId = 'details' | 'documents' | 'portal_users';
 const activeTab = ref<TabId>('details');
@@ -408,9 +380,46 @@ const onPortalUserCleared = (row: PortalUserRow) => {
   row.national_id = '';
 };
 
-const onPortalUserCreateNew = (row: PortalUserRow, email: string) => {
+const showCreateUserDrawer = ref(false);
+const createUserDrawerEmail = ref('');
+const createUserDrawerTargetIndex = ref<number | null>(null);
+const createUserDrawerModalRow = ref<PortalUserRow | null>(null);
+
+const onPortalUserCreateNew = (
+  row: PortalUserRow,
+  index: number,
+  email: string,
+  fromModal = false
+) => {
+  const trimmed = (email || '').trim();
   row.portal_user_id = null;
-  row.email = email.trim();
+  row.email = trimmed;
+  createUserDrawerTargetIndex.value = index;
+  createUserDrawerEmail.value = trimmed;
+  createUserDrawerModalRow.value = fromModal ? row : null;
+  showCreateUserDrawer.value = true;
+};
+
+const closeCreateUserDrawer = () => {
+  showCreateUserDrawer.value = false;
+  createUserDrawerTargetIndex.value = null;
+  createUserDrawerModalRow.value = null;
+  createUserDrawerEmail.value = '';
+};
+
+const handlePortalUserCreated = (user: CoreUserRecord) => {
+  const idx = createUserDrawerTargetIndex.value;
+  if (idx !== null && portalUserRows.value[idx]) {
+    onPortalUserSelected(portalUserRows.value[idx], user);
+  }
+  if (
+    createUserDrawerModalRow.value &&
+    (idx === null || createUserDrawerModalRow.value !== portalUserRows.value[idx])
+  ) {
+    onPortalUserSelected(createUserDrawerModalRow.value, user);
+  }
+  portalUserValidationActive.value = false;
+  closeCreateUserDrawer();
 };
 
 const onPortalFullNameInput = (row: PortalUserRow, value: string) => {
@@ -1367,41 +1376,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
       <!-- Main Card: Company Logo + Business Identity + Contact & Address -->
       <div class="clean-card form-card-body">
         <!-- Optional Company Logo Uploader (EmployeeCreate Standard) -->
-        <div class="logo-upload-row">
-          <div class="logo-preview-circle">
-            <img v-if="form.logo_url" :src="form.logo_url" alt="Company Logo" class="logo-preview-img" />
-            <div v-else class="logo-empty-placeholder">
-              <ImageIcon :size="24" class="logo-empty-icon" />
-              <span>No Media</span>
-            </div>
-          </div>
-          <div class="logo-upload-controls">
-            <div class="logo-upload-buttons">
-              <AppButton variant="outline" size="md" @click="triggerLogoUpload">
-                <template #icon-left><Upload :size="14" /></template>
-                Upload New Logo
-              </AppButton>
-              <button
-                v-if="form.logo_url"
-                type="button"
-                class="btn-remove-logo"
-                @click="removeLogo"
-              >
-                Remove
-              </button>
-              <input
-                ref="logoFileInput"
-                type="file"
-                accept="image/png,image/jpeg"
-                class="hidden-file-input"
-                @change="handleLogoChange"
-              />
-            </div>
-            <p class="logo-upload-hint">
-              At least 800×800 px recommended and size should be less than 10MB. JPG or PNG is allowed.
-            </p>
-          </div>
-        </div>
+        <PhotoUpload v-model="form.logo_url" button-label="Upload New Logo" alt="Company logo" />
 
         <div class="card-row-divider"></div>
 
@@ -1643,7 +1618,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
           <div class="subtable-heading">
             <h3 class="subtable-title">Portal Users</h3>
             <p class="subtable-subtitle">
-              Search an existing User by email to autofill their profile, or enter a new email and required identity fields to create a User account.
+              Search an existing User by email to autofill their profile, or create a new User account from the dropdown.
             </p>
           </div>
           <div class="subtable-stat-outline">
@@ -1672,7 +1647,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
               data-cell-key="email"
               @select="(user) => onPortalUserSelected(row, user)"
               @clear="() => onPortalUserCleared(row)"
-              @create-new="(email) => onPortalUserCreateNew(row, email)"
+              @create-new="(email) => onPortalUserCreateNew(row, index, email, false)"
             />
           </template>
 
@@ -1739,7 +1714,7 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
                 :hint="getPortalEmailHint(row)"
                 @select="(user) => onPortalUserSelected(row, user)"
                 @clear="() => onPortalUserCleared(row)"
-                @create-new="(email) => onPortalUserCreateNew(row, email)"
+                @create-new="(email) => onPortalUserCreateNew(row, index, email, true)"
               />
 
               <div class="form-grid-2">
@@ -1812,6 +1787,15 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
         </DynamicSubTable>
       </div>
     </div>
+
+    <!-- Bottom Drawer: Create Core User (triggered from "+ Create new user for <email>") -->
+    <PortalUserCreateDrawer
+      :show="showCreateUserDrawer"
+      :initial-email="createUserDrawerEmail"
+      :supplier-name="form.legal_name"
+      @close="closeCreateUserDrawer"
+      @created="handlePortalUserCreated"
+    />
   </div>
 </template>
 
@@ -1896,76 +1880,6 @@ const topBarMenuItems = computed<DropdownMenuItem[]>(() => [
   display: flex;
   flex-direction: column;
   gap: 20px;
-}
-
-.logo-upload-row {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
-.logo-preview-circle {
-  width: 88px;
-  height: 88px;
-  border-radius: 9999px;
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  background-color: var(--alias-color-background-primary, #fafafa);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.logo-preview-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.logo-empty-placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--qmt-font-size-xs, 11px);
-  color: var(--alias-color-text-tertiary, #737373);
-}
-
-.logo-empty-icon {
-  color: var(--alias-color-text-tertiary, #a1a1a1);
-}
-
-.logo-upload-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.logo-upload-buttons {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.btn-remove-logo {
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 500;
-  color: var(--alias-color-icon-error, #e7000b);
-  cursor: pointer;
-}
-
-.hidden-file-input {
-  display: none;
-}
-
-.logo-upload-hint {
-  margin: 0;
-  font-size: var(--qmt-font-size-xs, 11px);
-  color: var(--alias-color-text-tertiary, #737373);
 }
 
 .form-grid-2 {

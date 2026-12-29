@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { MoreVertical, FileText } from 'lucide-vue-next';
+import {
+  MoreVertical,
+  Save
+} from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
@@ -250,7 +253,7 @@ const formatCurrency = (val: number) => {
           <Transition name="dropdown-fade">
             <div v-if="showMoreDropdown" class="more-dropdown">
               <button type="button" class="more-dropdown-item" @click="handleSaveDraft">
-                <FileText :size="14" />
+                <Save :size="14" />
                 <span>Save as Draft</span>
               </button>
             </div>

@@ -13,6 +13,7 @@ import {
   ratingLevelSetsStore
 } from './ratingLevelSetData';
 import {
+  isPickableReferenceRecord,
   lookupValueStatusOptions,
   getShareStatusLabel,
   getShareStatusBadgeColor,
@@ -218,18 +219,25 @@ export function evaluatorSourceAllowsAnonymity(
   );
 }
 
+/**
+ * The default scheme a new default would replace. Defaults are scoped by owner: one per
+ * framework + subject + `entity_id`, so an entity's own default never clears the platform seed's.
+ */
 export function getExistingDefaultSchemeForSubject(
   frameworkId: number | string | null | undefined,
   subject: EvaluationSubject | '' | null | undefined,
-  excludeSchemeId?: number | null
+  excludeSchemeId?: number | null,
+  entityId?: number | string | null
 ): EvaluationSchemeRecord | null {
   const numFw = Number(frameworkId);
   if (!Number.isFinite(numFw) || numFw <= 0 || !subject) return null;
+  const ownerId = entityId === undefined || entityId === null || entityId === '' ? null : Number(entityId);
   return (
     evaluationSchemesStore.value.find(
       (s) =>
         s.performance_framework_id === numFw &&
         s.subject_lookup_value_id === subject &&
+        s.entity_id === ownerId &&
         s.is_default &&
         s.state === 'active' &&
         s.id !== excludeSchemeId
@@ -338,12 +346,20 @@ export function isEvaluationSchemeLocked(scheme: EvaluationSchemeRecord | null |
 }
 
 export function getFrameworkScopedRatingLevelSetOptions(
-  frameworkId: number | string | null | undefined
+  frameworkId: number | string | null | undefined,
+  entityId?: number | string | null,
+  preserveSetId?: number | string | null
 ): Array<{ value: string; label: string }> {
   const numFw = Number(frameworkId);
   if (!Number.isFinite(numFw) || numFw <= 0) return [];
+  const keepNum = Number(preserveSetId);
   return ratingLevelSetsStore.value
-    .filter((s) => s.performance_framework_id === numFw && s.state === 'active')
+    .filter(
+      (s) =>
+        s.performance_framework_id === numFw &&
+        (isPickableReferenceRecord(s, entityId) ||
+          (Number.isFinite(keepNum) && keepNum > 0 && s.id === keepNum))
+    )
     .map((s) => ({
       value: String(s.id),
       label: `${s.name} (${s.code})${s.is_default ? ' · Default' : ''}`
@@ -376,19 +392,27 @@ export function getAllowedCriteriaUsesForComponentType(
   }
 }
 
+/**
+ * Criteria sets a scheme component may rate. Same entity + status rule as the Performance Survey
+ * picker (`isPickableReferenceRecord`), so a rejected or out-of-entity set cannot be picked.
+ * `preserveSetIds` keeps sets already saved on the scheme visible so an edit never drops them.
+ */
 export function getCompatibleCriteriaSetOptions(
   frameworkId: number | string | null | undefined,
-  compType?: EvaluationComponentType | '' | null
+  compType?: EvaluationComponentType | '' | null,
+  entityId?: number | string | null,
+  preserveSetIds?: Array<number | string>
 ): Array<{ value: string; label: string; code: string }> {
   const numFw = Number(frameworkId);
   const allowedUses = compType
     ? new Set<EvaluationCriteriaUse>(getAllowedCriteriaUsesForComponentType(compType))
     : null;
+  const keep = new Set((preserveSetIds ?? []).map((id) => Number(id)).filter((n) => n > 0));
 
   return evaluationCriteriaSetsStore.value
     .filter(
       (s) =>
-        s.state === 'active' &&
+        (isPickableReferenceRecord(s, entityId) || keep.has(s.id)) &&
         (s.performance_framework_id === null ||
           !Number.isFinite(numFw) ||
           numFw <= 0 ||
@@ -893,7 +917,9 @@ export function mintEvaluationSchemeCode(
       .toUpperCase()
       .replace(/[^A-Z0-9]+/g, '_')
       .replace(/^_+|_+$/g, '')
-      .slice(0, 24) || 'SCHEME';
+      // Code is unique per framework and unbounded text in hr_pms-v9.sql: 64 keeps whole names readable.
+      .slice(0, 64)
+      .replace(/_+$/g, '') || 'SCHEME';
   if (!taken.has(base)) return base;
   let seq = 2;
   while (taken.has(`${base}_${seq}`)) seq += 1;

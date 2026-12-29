@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../../components/common/forms/FormToggle.vue';
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { CopyPlus, Edit2, MoreVertical, ExternalLink } from 'lucide-vue-next';
@@ -196,29 +197,31 @@ const flagList = computed(() => {
 
     <div class="d1-card">
       <div v-if="activeTab === 'accountability'" class="d1-table-wrap">
-        <table class="d1-table">
-          <thead>
-            <tr>
-              <th>Role</th>
-              <th>Holder</th>
-              <th>Holder Type</th>
-              <th>Sign-off</th>
-              <th>Required</th>
-              <th>Order</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="!accountabilities.length"><td colspan="6" class="d1-empty-row">No accountability roles configured.</td></tr>
-            <tr v-for="acc in accountabilities" :key="acc.id">
-              <td><BaseBadge color="indigo" size="sm">{{ humanizeCode(acc.role) }}</BaseBadge></td>
-              <td><span class="d1-cell-primary">{{ getHolderLabel(acc) }}</span></td>
-              <td>{{ humanizeCode(getAccountabilityHolderType(acc)) }}</td>
-              <td>{{ acc.requires_signoff ? 'Yes' : 'No' }}</td>
-              <td>{{ acc.is_required ? 'Yes' : 'No' }}</td>
-              <td class="d1-tabular">{{ acc.order }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="d1-table">
+            <thead>
+              <tr>
+                <th>Role</th>
+                <th>Holder</th>
+                <th>Holder Type</th>
+                <th>Sign-off</th>
+                <th>Required</th>
+                <th>Order</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="!accountabilities.length"><td colspan="6" class="d1-empty-row">No accountability roles configured.</td></tr>
+              <tr v-for="acc in accountabilities" :key="acc.id">
+                <td><BaseBadge color="indigo" size="sm">{{ humanizeCode(acc.role) }}</BaseBadge></td>
+                <td><span class="d1-cell-primary">{{ getHolderLabel(acc) }}</span></td>
+                <td>{{ humanizeCode(getAccountabilityHolderType(acc)) }}</td>
+                <td><FormToggle :model-value="Boolean(acc.requires_signoff)" size="sm" disabled :label="acc.requires_signoff ? 'Yes' : 'No'" /></td>
+                <td><FormToggle :model-value="Boolean(acc.is_required)" size="sm" disabled :label="acc.is_required ? 'Yes' : 'No'" /></td>
+                <td class="d1-tabular">{{ acc.order }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div v-else-if="activeTab === 'scoring'" class="d1-kv-grid">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../../components/common/forms/FormToggle.vue';
 import { computed, reactive, ref, watch } from 'vue';
 import {
   Plus,
@@ -1398,11 +1399,12 @@ const tableSubtitle = computed(() => {
         <table class="d1-table">
           <thead>
             <tr>
+              <th class="th-checkbox">
+                <FormCheckbox :modelValue="isAllObjSelected" :indeterminate="isObjPartial" size="sm" @update:modelValue="(v) => toggleAllObj(Boolean(v))" />
+              </th>
+              <th class="th-row-num">#</th>
               <th class="d1-th-lead d1-th-sortable" @click="handleSort('name')">
                 <div class="d1-lead-wrap">
-                  <div @click.stop>
-                    <FormCheckbox :modelValue="isAllObjSelected" :indeterminate="isObjPartial" size="sm" @update:modelValue="(v) => toggleAllObj(Boolean(v))" />
-                  </div>
                   <span class="d1-th-inner">
                     Objective Name
                     <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="d1-sort-icon" />
@@ -1451,11 +1453,14 @@ const tableSubtitle = computed(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-if="!pagedObjectives.length"><td :colspan="visibleColCount" class="d1-empty-row">No objectives match the current filters.</td></tr>
-            <tr v-for="row in pagedObjectives" :key="row.id" class="d1-row-clickable" @click="drawerObj = row">
+            <tr v-if="!pagedObjectives.length"><td :colspan="visibleColCount + 2" class="d1-empty-row">No objectives match the current filters.</td></tr>
+            <tr v-for="(row, rowIndex) in pagedObjectives" :key="row.id" class="d1-row-clickable" @click="drawerObj = row">
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox :modelValue="selectedObjIds.includes(row.id)" size="sm" @update:modelValue="(v) => toggleObjRow(row.id, Boolean(v))" />
+              </td>
+              <td class="td-row-num tabular-nums">{{ (currentPage - 1) * perPage + rowIndex + 1 }}</td>
               <td class="d1-td-lead" @click.stop>
                 <div class="d1-lead-wrap">
-                  <FormCheckbox :modelValue="selectedObjIds.includes(row.id)" size="sm" @update:modelValue="(v) => toggleObjRow(row.id, Boolean(v))" />
                   <div class="d1-cell-stack">
                     <span class="d1-cell-primary d1-cell-primary--link" @click="drawerObj = row">{{ row.name }}</span>
                     <span class="d1-cell-sub">{{ row.code }} · {{ row.cascade_type ? humanizeCode(row.cascade_type) : 'Unset' }}</span>
@@ -1590,16 +1595,10 @@ const tableSubtitle = computed(() => {
               <td class="d1-td-lead"><span class="d1-cell-primary">{{ getObjectiveLabel(row.strategic_objective_id) }}</span></td>
               <td v-if="isColVisible('theme')"><BaseBadge color="indigo" size="sm">{{ getStrategicThemeName(row.strategic_theme_id) }}</BaseBadge></td>
               <td v-if="isColVisible('is_primary')">
-                <div class="d1-lead-wrap" style="gap: 8px">
-                  <FormCheckbox :modelValue="row.is_primary" size="sm" disabled :aria-label="`Primary theme for ${row.id}`" />
-                  <span>{{ row.is_primary ? 'Yes' : 'No' }}</span>
-                </div>
+                <FormToggle :model-value="Boolean(row.is_primary)" size="sm" disabled :label="row.is_primary ? 'Yes' : 'No'" :aria-label="`Primary theme for ${row.id}`" />
               </td>
               <td v-if="isColVisible('delivers_result')">
-                <div class="d1-lead-wrap" style="gap: 8px">
-                  <FormCheckbox :modelValue="row.delivers_result" size="sm" disabled :aria-label="`Delivers result for ${row.id}`" />
-                  <span>{{ row.delivers_result ? 'Yes' : 'No' }}</span>
-                </div>
+                <FormToggle :model-value="Boolean(row.delivers_result)" size="sm" disabled :label="row.delivers_result ? 'Yes' : 'No'" :aria-label="`Delivers result for ${row.id}`" />
               </td>
               <td class="d1-td-actions" @click.stop>
                 <BaseDropdownMenu :items="getSimpleDeleteActions(() => deleteTag(row))" align="right">

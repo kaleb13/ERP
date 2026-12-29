@@ -40,6 +40,7 @@ import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.
 import { formatDisplayDate, formatDisplayDateRange, todayIso } from '../../utils/dateFormat';
 import { getEntityById } from './performancePeriodData';
 import {
+  employeeOption,
   scorecardsStore,
   scorecardMeasuresStore,
   pmsEmployeesCatalog,
@@ -323,7 +324,7 @@ const entityEmployeesOptions = computed(() => {
   const list = entId
     ? pmsEmployeesCatalog.filter((e) => e.entity_id === entId)
     : pmsEmployeesCatalog;
-  return list.map((e) => ({ value: String(e.id), label: `${e.name} (${e.title})` }));
+  return list.map(employeeOption);
 });
 
 function openCreateActionModal() {
@@ -513,7 +514,7 @@ function getMeasureName(id: number | null): string {
 
         <BaseTooltip
           v-else-if="canApproveMinutes"
-          :content="approveDisabledReason"
+          :text="approveDisabledReason"
           :disabled="!approveDisabledReason"
         >
           <AppButton
@@ -679,40 +680,42 @@ function getMeasureName(id: number | null): string {
           <span class="table-count-note tabular-nums">{{ carriedOverOpenActions.length }} pending</span>
         </div>
 
-        <table class="erp-table">
-          <thead>
-            <tr>
-              <th class="th-lead">Action</th>
-              <th>Domain</th>
-              <th>Owner</th>
-              <th>Due Date</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="act in carriedOverOpenActions" :key="act.id">
-              <td class="td-lead">
-                <div class="lead-text-stack">
-                  <span class="cell-primary">{{ act.description }}</span>
-                  <span class="cell-subtext">{{ getMeasureName(act.scorecard_measure_id) }}</span>
-                </div>
-              </td>
-              <td>
-                <BaseBadge v-if="act.gap_domain" :color="getGapDomainColor(act.gap_domain)" size="sm">
-                  {{ getGapDomainLabel(act.gap_domain) }}
-                </BaseBadge>
-                <span v-else>—</span>
-              </td>
-              <td>{{ getEmployeeRefById(act.responsible_employee_id)?.name || '—' }}</td>
-              <td class="tabular-nums">{{ formatDisplayDate(act.due_date) }}</td>
-              <td>
-                <BaseBadge :color="getReviewActionStateColor(act.action_state)" size="sm">
-                  {{ getReviewActionStateLabel(act.action_state) }}
-                </BaseBadge>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th class="th-lead">Action</th>
+                <th>Domain</th>
+                <th>Owner</th>
+                <th>Due Date</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="act in carriedOverOpenActions" :key="act.id">
+                <td class="td-lead">
+                  <div class="lead-text-stack">
+                    <span class="cell-primary">{{ act.description }}</span>
+                    <span class="cell-subtext">{{ getMeasureName(act.scorecard_measure_id) }}</span>
+                  </div>
+                </td>
+                <td>
+                  <BaseBadge v-if="act.gap_domain" :color="getGapDomainColor(act.gap_domain)" size="sm">
+                    {{ getGapDomainLabel(act.gap_domain) }}
+                  </BaseBadge>
+                  <span v-else>—</span>
+                </td>
+                <td>{{ getEmployeeRefById(act.responsible_employee_id)?.name || '—' }}</td>
+                <td class="tabular-nums">{{ formatDisplayDate(act.due_date) }}</td>
+                <td>
+                  <BaseBadge :color="getReviewActionStateColor(act.action_state)" size="sm">
+                    {{ getReviewActionStateLabel(act.action_state) }}
+                  </BaseBadge>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
 
@@ -723,51 +726,53 @@ function getMeasureName(id: number | null): string {
         <span class="table-count-note tabular-nums">{{ participants.length }} participants</span>
       </div>
 
-      <table class="erp-table">
-        <thead>
-          <tr>
-            <th class="th-lead">Attendee</th>
-            <th>Type</th>
-            <th>Attendance</th>
-            <th>Signature</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="p in participants" :key="p.id">
-            <td class="td-lead">
-              <div class="lead-text-stack">
-                <span class="cell-primary">{{ resolveParticipantDisplay(p).name }}</span>
-                <span class="cell-subtext">{{ resolveParticipantDisplay(p).sub }}</span>
-              </div>
-            </td>
-            <td>{{ resolveParticipantDisplay(p).kind }}</td>
-            <td>
-              <BaseBadge :color="getAttendanceColor(p.attendance)" size="sm">
-                {{ getAttendanceLabel(p.attendance) }}
-              </BaseBadge>
-            </td>
-            <td>
-              <span v-if="p.signed_at" class="tabular-nums">
-                Signed {{ formatDisplayDate(p.signed_at) }}
-              </span>
-              <AppButton
-                v-else-if="p.attendance === 'present' && !review.approved_at && review.review_state !== 'cancelled'"
-                variant="secondary-gray"
-                size="md"
-                @click="signParticipant(p)"
-              >
-                Sign
-              </AppButton>
-              <span v-else>—</span>
-            </td>
-          </tr>
-          <tr v-if="participants.length === 0">
-            <td colspan="4" class="empty-table-cell">
-              No participants recorded for this sitting yet.
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-scroll-x">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th class="th-lead">Attendee</th>
+              <th>Type</th>
+              <th>Attendance</th>
+              <th>Signature</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="p in participants" :key="p.id">
+              <td class="td-lead">
+                <div class="lead-text-stack">
+                  <span class="cell-primary">{{ resolveParticipantDisplay(p).name }}</span>
+                  <span class="cell-subtext">{{ resolveParticipantDisplay(p).sub }}</span>
+                </div>
+              </td>
+              <td>{{ resolveParticipantDisplay(p).kind }}</td>
+              <td>
+                <BaseBadge :color="getAttendanceColor(p.attendance)" size="sm">
+                  {{ getAttendanceLabel(p.attendance) }}
+                </BaseBadge>
+              </td>
+              <td>
+                <span v-if="p.signed_at" class="tabular-nums">
+                  Signed {{ formatDisplayDate(p.signed_at) }}
+                </span>
+                <AppButton
+                  v-else-if="p.attendance === 'present' && !review.approved_at && review.review_state !== 'cancelled'"
+                  variant="secondary-gray"
+                  size="md"
+                  @click="signParticipant(p)"
+                >
+                  Sign
+                </AppButton>
+                <span v-else>—</span>
+              </td>
+            </tr>
+            <tr v-if="participants.length === 0">
+              <td colspan="4" class="empty-table-cell">
+                No participants recorded for this sitting yet.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <!-- TAB 3: EMPLOYEES (PerformanceReviewEmployee -> Right Slide-Over Inspector) -->
@@ -777,55 +782,57 @@ function getMeasureName(id: number | null): string {
         <span class="table-count-note">Click any row to inspect planned tasks, strengths, gaps, and comments</span>
       </div>
 
-      <table class="erp-table">
-        <thead>
-          <tr>
-            <th class="th-lead">Employee</th>
-            <th>Tasks</th>
-            <th>Strengths</th>
-            <th>Gaps</th>
-            <th>Score</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="row in reviewEmployees"
-            :key="row.id"
-            class="clickable-row"
-            @click="openEmployeeDrawer(row)"
-          >
-            <td class="td-lead">
-              <div class="lead-text-stack">
-                <span class="cell-primary">{{ getEmployeeRefById(row.employee_id)?.name || 'Employee' }}</span>
-                <span class="cell-subtext">{{ getEmployeeRefById(row.employee_id)?.title || '—' }}</span>
-              </div>
-            </td>
-            <td class="tabular-nums">
-              {{
-                row.planned_task_count !== null
-                  ? `${row.completed_task_count ?? 0} / ${row.planned_task_count}`
-                  : '—'
-              }}
-            </td>
-            <td>{{ row.strengths || '—' }}</td>
-            <td>{{ row.gaps || '—' }}</td>
-            <td class="tabular-nums">
-              {{
-                row.period_score !== null
-                  ? `${row.period_score.toFixed(1)}%`
-                  : ratesPerformance
-                  ? 'Pending'
-                  : 'Not Rated'
-              }}
-            </td>
-          </tr>
-          <tr v-if="reviewEmployees.length === 0">
-            <td colspan="5" class="empty-table-cell">
-              No individual employee discussions recorded for this sitting.
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-scroll-x">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th class="th-lead">Employee</th>
+              <th>Tasks</th>
+              <th>Strengths</th>
+              <th>Gaps</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="row in reviewEmployees"
+              :key="row.id"
+              class="clickable-row"
+              @click="openEmployeeDrawer(row)"
+            >
+              <td class="td-lead">
+                <div class="lead-text-stack">
+                  <span class="cell-primary">{{ getEmployeeRefById(row.employee_id)?.name || 'Employee' }}</span>
+                  <span class="cell-subtext">{{ getEmployeeRefById(row.employee_id)?.title || '—' }}</span>
+                </div>
+              </td>
+              <td class="tabular-nums">
+                {{
+                  row.planned_task_count !== null
+                    ? `${row.completed_task_count ?? 0} / ${row.planned_task_count}`
+                    : '—'
+                }}
+              </td>
+              <td>{{ row.strengths || '—' }}</td>
+              <td>{{ row.gaps || '—' }}</td>
+              <td class="tabular-nums">
+                {{
+                  row.period_score !== null
+                    ? `${row.period_score.toFixed(1)}%`
+                    : ratesPerformance
+                    ? 'Pending'
+                    : 'Not Rated'
+                }}
+              </td>
+            </tr>
+            <tr v-if="reviewEmployees.length === 0">
+              <td colspan="5" class="empty-table-cell">
+                No individual employee discussions recorded for this sitting.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <!-- TAB 4: ACTIONS (PerformanceReviewAction + QuickCreateModal) -->
@@ -843,65 +850,67 @@ function getMeasureName(id: number | null): string {
         </AppButton>
       </div>
 
-      <table class="erp-table">
-        <thead>
-          <tr>
-            <th class="th-lead">Action</th>
-            <th>Domain</th>
-            <th>Owner</th>
-            <th>Due Date</th>
-            <th>Status</th>
-            <th class="th-actions">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="act in reviewActions" :key="act.id">
-            <td class="td-lead">
-              <div class="lead-text-stack">
-                <span class="cell-primary">{{ act.description }}</span>
-                <span class="cell-subtext">{{ act.resources_needed || getMeasureName(act.scorecard_measure_id) }}</span>
-              </div>
-            </td>
-            <td>
-              <BaseBadge v-if="act.gap_domain" :color="getGapDomainColor(act.gap_domain)" size="sm">
-                {{ getGapDomainLabel(act.gap_domain) }}
-              </BaseBadge>
-              <span v-else>—</span>
-            </td>
-            <td>{{ getEmployeeRefById(act.responsible_employee_id)?.name || '—' }}</td>
-            <td class="tabular-nums">{{ formatDisplayDate(act.due_date) }}</td>
-            <td>
-              <BaseBadge :color="getReviewActionStateColor(act.action_state)" size="sm">
-                {{ getReviewActionStateLabel(act.action_state) }}
-              </BaseBadge>
-            </td>
-            <td class="td-actions">
-              <BaseDropdownMenu
-                v-if="getActionRowMenu(act).length > 0"
-                :items="getActionRowMenu(act)"
-                align="right"
-              >
-                <template #trigger="{ toggle }">
-                  <button
-                    type="button"
-                    class="btn-action-dots"
-                    aria-label="Action options"
-                    @click="toggle"
-                  >
-                    <MoreVertical :size="18" />
-                  </button>
-                </template>
-              </BaseDropdownMenu>
-              <span v-else>—</span>
-            </td>
-          </tr>
-          <tr v-if="reviewActions.length === 0">
-            <td colspan="6" class="empty-table-cell">
-              No corrective or follow-up actions recorded yet.
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-scroll-x">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th class="th-lead">Action</th>
+              <th>Domain</th>
+              <th>Owner</th>
+              <th>Due Date</th>
+              <th>Status</th>
+              <th class="th-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="act in reviewActions" :key="act.id">
+              <td class="td-lead">
+                <div class="lead-text-stack">
+                  <span class="cell-primary">{{ act.description }}</span>
+                  <span class="cell-subtext">{{ act.resources_needed || getMeasureName(act.scorecard_measure_id) }}</span>
+                </div>
+              </td>
+              <td>
+                <BaseBadge v-if="act.gap_domain" :color="getGapDomainColor(act.gap_domain)" size="sm">
+                  {{ getGapDomainLabel(act.gap_domain) }}
+                </BaseBadge>
+                <span v-else>—</span>
+              </td>
+              <td>{{ getEmployeeRefById(act.responsible_employee_id)?.name || '—' }}</td>
+              <td class="tabular-nums">{{ formatDisplayDate(act.due_date) }}</td>
+              <td>
+                <BaseBadge :color="getReviewActionStateColor(act.action_state)" size="sm">
+                  {{ getReviewActionStateLabel(act.action_state) }}
+                </BaseBadge>
+              </td>
+              <td class="td-actions">
+                <BaseDropdownMenu
+                  v-if="getActionRowMenu(act).length > 0"
+                  :items="getActionRowMenu(act)"
+                  align="right"
+                >
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-label="Action options"
+                      @click="toggle"
+                    >
+                      <MoreVertical :size="18" />
+                    </button>
+                  </template>
+                </BaseDropdownMenu>
+                <span v-else>—</span>
+              </td>
+            </tr>
+            <tr v-if="reviewActions.length === 0">
+              <td colspan="6" class="empty-table-cell">
+                No corrective or follow-up actions recorded yet.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <!-- Collapsed Metadata Card (Zero #header-right text) -->

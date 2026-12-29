@@ -365,68 +365,70 @@ const tabs = computed(() => [
 
       <!-- The 2D Salary Grid Table (Clean Minimalist: Level | Job Grade name | Bse Salary | Steps | Ceiling | View) -->
       <div class="matrix-table-wrapper">
-        <table class="compensation-matrix-table">
-          <thead>
-            <tr>
-              <th class="th-level" style="width: 65px;">Level</th>
-              <th class="th-name">Job Grade name</th>
-              <th class="th-base">Bse Salary</th>
-              <!-- Dynamic Step Columns 1..N -->
-              <th 
-                v-for="s in currentScale.number_of_steps" 
-                :key="'col-step-' + s" 
-                class="th-step"
-              >
-                Step {{ s }}
-              </th>
-              <th class="th-ceiling">Ceiling Salary</th>
-              <th class="th-action no-print" style="width: 100px; text-align: center;">View</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr 
-              v-for="grade in currentScale.grades" 
-              :key="grade.id" 
-              class="matrix-data-row"
-            >
-              <!-- Level Column: 1, 2, 3 ... (Tertiary Color #737373) -->
-              <td class="td-level">{{ grade.level }}</td>
-
-              <!-- Job Grade Name (Darker Secondary Color #404040, Font-Weight 600) -->
-              <td class="td-name">{{ grade.name }}</td>
-
-              <!-- Base Salary (Tertiary Color #737373) -->
-              <td class="td-amount tabular-nums">
-                {{ formatCurrency(grade.base_salary) }} {{ currentScale.currency_code }}
-              </td>
-
-              <!-- Steps Columns (1..N) (Tertiary Color #737373) -->
-              <td 
-                v-for="step in grade.steps" 
-                :key="'step-' + grade.id + '-' + step.step_number" 
-                class="td-amount tabular-nums"
-              >
-                {{ formatCurrency(step.amount) }} {{ currentScale.currency_code }}
-              </td>
-
-              <!-- Ceiling Salary (Tertiary Color #737373) -->
-              <td class="td-amount tabular-nums">
-                {{ formatCurrency(grade.ceiling_salary) }} {{ currentScale.currency_code }}
-              </td>
-
-              <!-- View Detail Action (Brand Color #0B529C with Underline) -->
-              <td class="td-action no-print" style="text-align: center;">
-                <button 
-                  type="button" 
-                  class="btn-view-detail-link" 
-                  @click="openViewGradeModal(grade)"
+        <div class="table-scroll-x">
+          <table class="compensation-matrix-table">
+            <thead>
+              <tr>
+                <th class="th-level" style="width: 65px;">Level</th>
+                <th class="th-name">Job Grade name</th>
+                <th class="th-base">Bse Salary</th>
+                <!-- Dynamic Step Columns 1..N -->
+                <th 
+                  v-for="s in currentScale.number_of_steps" 
+                  :key="'col-step-' + s" 
+                  class="th-step"
                 >
-                  View Detail
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                  Step {{ s }}
+                </th>
+                <th class="th-ceiling">Ceiling Salary</th>
+                <th class="th-action no-print" style="width: 100px; text-align: center;">View</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr 
+                v-for="grade in currentScale.grades" 
+                :key="grade.id" 
+                class="matrix-data-row"
+              >
+                <!-- Level Column: 1, 2, 3 ... (Tertiary Color #737373) -->
+                <td class="td-level">{{ grade.level }}</td>
+
+                <!-- Job Grade Name (Darker Secondary Color #404040, Font-Weight 600) -->
+                <td class="td-name">{{ grade.name }}</td>
+
+                <!-- Base Salary (Tertiary Color #737373) -->
+                <td class="td-amount tabular-nums">
+                  {{ formatCurrency(grade.base_salary) }} {{ currentScale.currency_code }}
+                </td>
+
+                <!-- Steps Columns (1..N) (Tertiary Color #737373) -->
+                <td 
+                  v-for="step in grade.steps" 
+                  :key="'step-' + grade.id + '-' + step.step_number" 
+                  class="td-amount tabular-nums"
+                >
+                  {{ formatCurrency(step.amount) }} {{ currentScale.currency_code }}
+                </td>
+
+                <!-- Ceiling Salary (Tertiary Color #737373) -->
+                <td class="td-amount tabular-nums">
+                  {{ formatCurrency(grade.ceiling_salary) }} {{ currentScale.currency_code }}
+                </td>
+
+                <!-- View Detail Action (Brand Color #0B529C with Underline) -->
+                <td class="td-action no-print" style="text-align: center;">
+                  <button 
+                    type="button" 
+                    class="btn-view-detail-link" 
+                    @click="openViewGradeModal(grade)"
+                  >
+                    View Detail
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Printable Document Footer / Signatures -->
@@ -534,24 +536,26 @@ const tabs = computed(() => [
           <!-- Read-Only Steps Table -->
           <div class="view-steps-block">
             <div class="steps-block-header">Step Progression Ladder</div>
-            <table class="view-steps-table">
-              <thead>
-                <tr>
-                  <th style="width: 70px;">Step</th>
-                  <th>Monthly Amount</th>
-                  <th>Wait Year to Qualify</th>
-                  <th>Step Progression Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="step in selectedGradeForView.steps" :key="step.step_number">
-                  <td class="font-semibold">Step {{ step.step_number }}</td>
-                  <td class="tabular-nums">{{ formatCurrency(step.amount) }} {{ currentScale.currency_code }}</td>
-                  <td>{{ step.step_number === 1 ? 'Entry Baseline' : (step.increment_years ? step.increment_years + ' Years' : '2 Years') }}</td>
-                  <td>{{ step.description || (step.step_number === 1 ? 'Entry starting step' : step.step_number === selectedGradeForView.steps.length ? 'Grade ceiling maximum salary' : 'Standard advancement step') }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-scroll-x">
+              <table class="view-steps-table">
+                <thead>
+                  <tr>
+                    <th style="width: 70px;">Step</th>
+                    <th>Monthly Amount</th>
+                    <th>Wait Year to Qualify</th>
+                    <th>Step Progression Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="step in selectedGradeForView.steps" :key="step.step_number">
+                    <td class="font-semibold">Step {{ step.step_number }}</td>
+                    <td class="tabular-nums">{{ formatCurrency(step.amount) }} {{ currentScale.currency_code }}</td>
+                    <td>{{ step.step_number === 1 ? 'Entry Baseline' : (step.increment_years ? step.increment_years + ' Years' : '2 Years') }}</td>
+                    <td>{{ step.description || (step.step_number === 1 ? 'Entry starting step' : step.step_number === selectedGradeForView.steps.length ? 'Grade ceiling maximum salary' : 'Standard advancement step') }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
       </template>
 

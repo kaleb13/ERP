@@ -5,7 +5,17 @@ import {
   jdnToGregorian,
   maxDaysInGregorianMonth
 } from '../../utils/dateFormat';
-import type { TargetBucket } from './scorecardData';
+import type { MeasureFrequency, TargetBucket } from './scorecardData';
+
+/** The interval each reading of a measure covers. */
+export const frequencyBucket: Record<MeasureFrequency, TargetBucket> = {
+  daily: 'day',
+  weekly: 'week',
+  monthly: 'month',
+  quarterly: 'quarter',
+  half_yearly: 'half_year',
+  yearly: 'year'
+};
 
 /** A target window; both days are included. */
 export interface TargetWindow {
@@ -103,6 +113,13 @@ export function nextTargetWindow(
     if (start <= end) return { start: toIso(start), end: toIso(end) };
   }
   return undefined;
+}
+
+/** Shares a total so the parts always add up to it: whole numbers stay whole, and what is over is spread out. */
+export function splitTotal(total: number, count: number): number[] {
+  const unit = Number.isInteger(total) ? 1 : 100;
+  const upTo = (k: number) => Math.round((total * unit * k) / count);
+  return Array.from({ length: count }, (_, i) => (upTo(i + 1) - upTo(i)) / unit);
 }
 
 /** A bucket longer than the period cannot be used in it. */

@@ -5,18 +5,18 @@ import {
   FileText,
   Layers,
   MoreVertical,
-  Bookmark
+  Save
 } from 'lucide-vue-next';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
-import BaseAlert from '../../components/common/ui/BaseAlert.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
 import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
+import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
@@ -25,13 +25,17 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import { formatDisplayDateRange, todayIso } from '../../utils/dateFormat';
+import { isRichTextEmpty, safeRichHtml } from '../../utils/richText';
 import { pmsEntitiesCatalog } from './performancePeriodData';
 import {
+  employeeOption,
   scorecardsStore,
   scorecardMeasuresStore,
   pmsEmployeesCatalog,
   pmsCommitteesCatalog,
   resolveScorecardSubjectDisplay,
+  getPeriodRefById,
+  getUsableFormTemplates,
   type TargetBucket
 } from './scorecardData';
 import {
@@ -43,12 +47,14 @@ import {
 import {
   progressReportsStore,
   progressReportSourcesStore,
-  progressReportApprovalsStore,
-  pmsReportFormTemplates,
   reportBucketOptions,
-  getReportStateLabel,
-  getReportStateColor,
+  getFrameworkForReportScorecard,
+  getSourceProblem,
   isDescendantScorecard,
+  listReportWindows,
+  submitReport,
+  windowsOverlap,
+  canChangeReport,
   getCompiledActualsForReport,
   getCompiledActivityTargetsForReport,
   getReportSources,
@@ -56,6 +62,7 @@ import {
   generateProgressReportCode,
   type ProgressReportRecord
 } from './progressReportData';
+import { bucketFitsPeriod } from './targetWindows';
 import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
 import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
@@ -85,7 +92,8 @@ const form = reactive({
   entity_id: '',
   scorecard_id: '',
   scorecard_measure_id: '',
-  bucket: '' as TargetBucket | '',
+  /** Empty until chosen; own dates are saved without an interval. */
+  bucket: '' as TargetBucket | 'own_dates' | '',
   period_from: '',
   period_to: '',
   submitted_by_employee_id: '',
@@ -126,13 +134,11 @@ const { canUndo, captureBaseline, undoChanges } = useEditUndo({
   }
 });
 
-function createDefaultSourceRow(): SourceDraftRow {
-  return {
-    id: Date.now() + Math.floor(Math.random() * 10000),
-    source_progress_report_id: '',
-    note: ''
-  };
-}
+const createSourceRow = (): SourceDraftRow => ({
+  id: sourceRows.value.reduce((max, r) => Math.max(max, r.id), 0) + 1,
+  source_progress_report_id: '',
+  note: ''
+});
 
 // ─── Select Options (Strict 2-Word Placeholders + Clearable Optionals) ────────
 
@@ -206,10 +212,7 @@ const employeeOptions = computed(() => {
   const list = entId
     ? pmsEmployeesCatalog.filter((e) => e.entity_id === entId)
     : pmsEmployeesCatalog;
-  return list.map((e) => ({
-    value: String(e.id),
-    label: `${e.name} (${e.title})`
-  }));
+  return list.map(employeeOption);
 });
 
 const committeeOptions = computed(() => {
@@ -224,34 +227,137 @@ const committeeOptions = computed(() => {
 });
 
 const templateOptions = computed(() =>
-  pmsReportFormTemplates.map((t) => ({
-    value: String(t.id),
-    label: `${t.name} (${t.code})`
-  }))
+  getUsableFormTemplates(
+    ['report', 'summary'],
+    getFrameworkForReportScorecard(Number(form.scorecard_id))?.id,
+    existingReport.value?.performance_form_template_id,
+    scorecardsStore.value.find((s) => String(s.id) === form.scorecard_id)?.scorecard_level_id
+  ).map((t) => ({ value: String(t.id), label: t.name }))
 );
 
-// ─── Tab 2: Integrated Source Reports (ProgressReportSource) ─────────────────
+// ─── Interval & Dates ────────────────────────────────────────────────────────
 
-const eligibleSourceReports = computed(() => {
-  const currentScId = Number(form.scorecard_id);
-  const currentId = existingReport.value?.id || -1;
-  return progressReportsStore.value.filter((r) => {
-    if (r.state !== 'active' || r.id === currentId) return false;
-    if (currentScId) {
-      return isDescendantScorecard(r.scorecard_id, currentScId);
+const intervalOptions = computed(() => {
+  const sc = scorecardsStore.value.find((s) => String(s.id) === form.scorecard_id);
+  const period = sc ? getPeriodRefById(sc.performance_period_id) : null;
+  return [
+    ...reportBucketOptions.filter(
+      (o) =>
+        o.value === form.bucket ||
+        !period ||
+        bucketFitsPeriod(o.value, { start: period.period_start, end: period.period_end })
+    ),
+    { value: 'own_dates' as const, label: 'Own Dates' }
+  ];
+});
+
+/** Reports of the same scorecard, measure and interval; each of them holds its own dates. */
+const sameSeriesReports = computed(() =>
+  progressReportsStore.value.filter(
+    (r) =>
+      r.state === 'active' &&
+      r.id !== existingReport.value?.id &&
+      String(r.scorecard_id) === form.scorecard_id &&
+      String(r.scorecard_measure_id ?? '') === form.scorecard_measure_id &&
+      r.bucket === form.bucket
+  )
+);
+
+const windowOptions = computed(() => {
+  if (!form.bucket || form.bucket === 'own_dates') return [];
+  const options = listReportWindows(Number(form.scorecard_id), form.bucket)
+    .filter((w) => !sameSeriesReports.value.some((r) => windowsOverlap(r.period_from, r.period_to, w.start, w.end)))
+    .map((w) => ({ value: `${w.start}|${w.end}`, label: formatDisplayDateRange(w.start, w.end) }));
+  // A saved report keeps the dates it already has
+  const saved = existingReport.value;
+  if (saved && saved.bucket === form.bucket && String(saved.scorecard_id) === form.scorecard_id) {
+    const value = `${saved.period_from}|${saved.period_to}`;
+    if (!options.some((o) => o.value === value)) {
+      options.unshift({ value, label: formatDisplayDateRange(saved.period_from, saved.period_to) });
     }
-    return true;
+  }
+  return options;
+});
+
+const reportWindow = computed({
+  get: () => (form.period_from && form.period_to ? `${form.period_from}|${form.period_to}` : ''),
+  set: (value: string) => {
+    const [start = '', end = ''] = (value || '').split('|');
+    form.period_from = start;
+    form.period_to = end;
+  }
+});
+
+/** A day is picked on the calendar; a list of every day would be too long. */
+const reportDay = computed({
+  get: () => form.period_from,
+  set: (value: string) => {
+    form.period_from = value || '';
+    form.period_to = value || '';
+  }
+});
+
+/** Why the picked day cannot be reported; the other intervals only offer dates that can. */
+const dayProblem = computed(() => {
+  const day = form.period_from;
+  if (form.bucket !== 'day' || !day || !form.scorecard_id) return '';
+  if (windowOptions.value.some((o) => o.value === reportWindow.value)) return '';
+  if (day > todayIso()) return 'This day has not come yet.';
+  const twin = sameSeriesReports.value.find((r) => r.period_from === day);
+  if (twin) return `${twin.code} already reports this day.`;
+  return "This day is outside the scorecard's period.";
+});
+
+/** Why the dates cannot be chosen yet. */
+const datesBlocked = computed(() => {
+  if (!form.scorecard_id) return 'Select a scorecard first.';
+  return form.bucket ? '' : 'Select an interval first.';
+});
+
+const windowHint = computed(() =>
+  form.scorecard_id && form.bucket && windowOptions.value.length === 0
+    ? 'Every date so far already has a report.'
+    : undefined
+);
+
+/** Dates that no longer belong to the chosen scorecard, measure or interval are taken out. */
+function keepOfferedWindow() {
+  // A picked day stays, with its reason shown
+  if (form.bucket === 'day') return;
+  if (form.bucket !== 'own_dates' && !windowOptions.value.some((o) => o.value === reportWindow.value)) {
+    reportWindow.value = '';
+  }
+}
+
+// ─── Source Reports of an Integrated Report (ProgressReportSource) ───────────
+
+const parentWindow = computed(() => ({
+  scorecard_id: Number(form.scorecard_id),
+  period_from: form.period_from,
+  period_to: form.period_to
+}));
+
+/** Accepted reports of the scorecards below this one, for the same dates, plus the ones already listed. */
+const eligibleSourceReports = computed(() => {
+  const listed = new Set(sourceRows.value.map((r) => r.source_progress_report_id));
+  return progressReportsStore.value.filter((r) => {
+    if (r.id === existingReport.value?.id) return false;
+    if (listed.has(String(r.id))) return true;
+    return !getSourceProblem(r, parentWindow.value);
   });
 });
 
+/** Empty while no report is picked or nothing is wrong with it. */
+const sourceProblem = (idStr: string) =>
+  idStr ? getSourceProblem(getSourceRecord(idStr), parentWindow.value) : '';
+
+function sourceName(idStr: string): string {
+  const source = getSourceRecord(idStr);
+  return source ? `${source.code} — ${resolveReportDisplayMeta(source).subjectName}` : '—';
+}
+
 const sourceReportOptions = computed(() =>
-  eligibleSourceReports.value.map((r) => {
-    const meta = resolveReportDisplayMeta(r);
-    return {
-      value: String(r.id),
-      label: `${r.code} — ${meta.subjectName}`
-    };
-  })
+  eligibleSourceReports.value.map((r) => ({ value: String(r.id), label: sourceName(String(r.id)) }))
 );
 
 function getSourceRecord(sourceIdStr: string): ProgressReportRecord | null {
@@ -260,67 +366,41 @@ function getSourceRecord(sourceIdStr: string): ProgressReportRecord | null {
   return progressReportsStore.value.find((r) => r.id === id) || null;
 }
 
-const filledSourceRows = computed(() =>
-  sourceRows.value.filter((r) => Boolean(r.source_progress_report_id))
-);
+const pickedSourceRows = computed(() => sourceRows.value.filter((r) => r.source_progress_report_id));
 
-const acceptedSourceCount = computed(
-  () =>
-    filledSourceRows.value.filter(
-      (r) => getSourceRecord(r.source_progress_report_id)?.report_state === 'accepted'
-    ).length
-);
+/** Why there is no report to integrate; shown on the checkbox and beside Add Row. */
+const addSourceBlocked = computed(() => {
+  if (!form.scorecard_id || !form.period_from || !form.period_to) return 'Select the scorecard and dates first.';
+  if (sourceReportOptions.value.length > 0) return undefined;
+  const hasBelow = scorecardsStore.value.some(
+    (s) => s.state === 'active' && isDescendantScorecard(s.id, Number(form.scorecard_id))
+  );
+  return hasBelow ? 'The scorecards below have no accepted reports for these dates.' : 'This scorecard has no scorecards below it.';
+});
 
-const unacceptedSourceCount = computed(
-  () => filledSourceRows.value.length - acceptedSourceCount.value
-);
+/** A ticked box can always be unticked, even when its reports are gone after a date change. */
+const cannotIntegrate = computed(() => !form.is_integrated && Boolean(addSourceBlocked.value));
 
 const sourceColumns = computed<DynamicTableColumn[]>(() => [
   {
     key: 'source_progress_report_id',
-    label: 'Source Report',
+    label: 'Report',
     type: 'select',
     options: sourceReportOptions.value,
     placeholder: 'Select Report',
     unique: true,
     minWidth: '280px',
-    warning: (row) => {
-      const src = getSourceRecord(row.source_progress_report_id);
-      if (!src) return undefined;
-      if (src.report_state !== 'accepted') {
-        return `Currently ${getReportStateLabel(src.report_state)} — must be Accepted before submission.`;
-      }
-      return undefined;
-    }
+    warning: (row) => sourceProblem(row.source_progress_report_id) || undefined
   },
-  {
-    key: 'window_text',
-    label: 'Window',
-    type: 'custom',
-    minWidth: '180px'
-  },
-  {
-    key: 'status',
-    label: 'Status',
-    type: 'custom',
-    minWidth: '130px'
-  },
-  {
-    key: 'note',
-    label: 'Note',
-    type: 'text',
-    minWidth: '220px'
-  }
+  { key: 'window_text', label: 'Dates', type: 'readonly', minWidth: '220px' },
+  { key: 'note', label: 'Note', type: 'text', minWidth: '220px' }
 ]);
 
 const formTabs = computed<TabItem[]>(() => [
   { id: 'details', label: 'Details', icon: FileText },
-  {
-    id: 'sources',
-    label: 'Sources',
-    icon: Layers,
-    count: filledSourceRows.value.length
-  }
+  ...(form.is_integrated
+    ? [{ id: 'sources', label: 'Integrated Reports', icon: Layers, count: pickedSourceRows.value.length }]
+    : [])
 ]);
 
 // ─── Live Compiled Window Preview ────────────────────────────────────────────
@@ -361,11 +441,17 @@ function onEntityChanged() {
   form.scorecard_measure_id = '';
   form.submitted_by_employee_id = '';
   form.committee_id = '';
+  form.performance_form_template_id = '';
+  keepOfferedWindow();
 }
 
 function onScorecardChanged() {
   clearFieldError('scorecard_id');
   form.scorecard_measure_id = '';
+  keepOfferedWindow();
+  if (!templateOptions.value.some((t) => t.value === form.performance_form_template_id)) {
+    form.performance_form_template_id = '';
+  }
   const sc = scorecardsStore.value.find((s) => String(s.id) === form.scorecard_id);
   if (!sc) return;
   form.entity_id = String(sc.entity_id);
@@ -382,12 +468,16 @@ function onScorecardChanged() {
 watch(
   existingReport,
   (rec) => {
+    if (rec && !canChangeReport(rec)) {
+      router.replace(`/pms/progress-reports/${rec.id}`);
+      return;
+    }
     isHydrating.value = true;
     if (rec) {
       form.entity_id = String(rec.entity_id);
       form.scorecard_id = String(rec.scorecard_id);
       form.scorecard_measure_id = rec.scorecard_measure_id ? String(rec.scorecard_measure_id) : '';
-      form.bucket = rec.bucket || '';
+      form.bucket = rec.bucket || 'own_dates';
       form.period_from = rec.period_from;
       form.period_to = rec.period_to;
       form.submitted_by_employee_id = String(rec.submitted_by_employee_id);
@@ -445,10 +535,8 @@ watch(
 
 watch(
   () => form.is_integrated,
-  (val) => {
-    if (!val && activeTab.value === 'sources') {
-      activeTab.value = 'details';
-    }
+  (isOn) => {
+    if (!isOn) activeTab.value = 'details';
   }
 );
 
@@ -461,18 +549,14 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   }
 ]);
 
-const moreMenuItems = computed<DropdownMenuItem[]>(() => [
+const moreMenuItems: DropdownMenuItem[] = [
   {
     key: 'save-draft',
     label: 'Save as Draft',
-    icon: Bookmark,
+    icon: Save,
     onClick: () => handleSave(true)
   }
-]);
-
-function stripRichHtml(raw: string): string {
-  return (raw || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-}
+];
 
 function clearForm() {
   clearProblems();
@@ -504,60 +588,27 @@ function collectErrors(): Record<string, string> {
   const errors: Record<string, string> = {};
   if (!form.entity_id) errors.entity_id = 'Select an entity.';
   if (!form.scorecard_id) errors.scorecard_id = 'Select a scorecard.';
-  if (!form.period_from) errors.period_from = 'Select From Date.';
-  if (!form.period_to) errors.period_to = 'Select To Date.';
-  if (form.period_from && form.period_to && form.period_to < form.period_from) {
-    errors.period_to = 'To Date must be on or after From Date.';
+  if (!form.bucket) {
+    errors.bucket = 'Select an interval.';
+  } else if (form.bucket === 'day') {
+    if (!form.period_from) errors.window = 'Select the date.';
+    else if (dayProblem.value) errors.window = dayProblem.value;
+  } else if (form.bucket !== 'own_dates') {
+    if (!reportWindow.value) errors.window = 'Select the dates.';
+  } else {
+    if (!form.period_from) errors.period_from = 'Select From Date.';
+    if (!form.period_to) errors.period_to = 'Select To Date.';
+    else if (form.period_to < form.period_from) errors.period_to = 'To Date must be on or after From Date.';
   }
   if (!form.submitted_by_employee_id) {
     errors.submitted_by_employee_id = 'Select sender.';
   }
 
-  // SQL partial UNIQUE index when bucket is not null
-  if (form.scorecard_id && form.bucket && form.period_from) {
-    const scId = Number(form.scorecard_id);
-    const measId = form.scorecard_measure_id ? Number(form.scorecard_measure_id) : null;
-    const dup = progressReportsStore.value.find(
-      (r) =>
-        r.state === 'active' &&
-        r.id !== (existingReport.value?.id || -1) &&
-        r.scorecard_id === scId &&
-        r.scorecard_measure_id === measId &&
-        r.bucket === form.bucket &&
-        r.period_from === form.period_from
-    );
-    if (dup) {
-      errors.period_from = `Report ${dup.code} already exists for this bucket and start date.`;
-    }
-  }
+  // One report per scorecard, measure, interval and start date
+  const twin = sameSeriesReports.value.find((r) => r.period_from === form.period_from);
+  if (twin && form.bucket !== 'day') errors.window = `${twin.code} already reports these dates.`;
 
   return errors;
-}
-
-/** One problem per bad row: names every empty field, else the first rule the row breaks. */
-function rowProblem(
-  section: 'sources',
-  id: number | string,
-  index: number,
-  missing: Array<[isMissing: boolean, key: string, label: string]>,
-  broken: Array<[key: string, text: string | undefined]> = []
-): ChecklistProblem[] {
-  const empty = missing.filter(([isMissing]) => isMissing);
-  const rule = broken.find(([, text]) => Boolean(text));
-  if (empty.length === 0 && !rule) return [];
-  const labels = empty.map(([, , label]) => label).join(', ').replace(/, ([^,]+)$/, ' and $1');
-  const key = empty.length > 0 ? empty[0][1] : rule![0];
-  const text = empty.length > 0 ? `fill in ${labels}` : rule![1]!.replace(/\.$/, '');
-  return [
-    {
-      id: `${section}-${id}`,
-      text: `Line ${index + 1}: ${text}.`,
-      go: () => {
-        activeTab.value = section;
-        focusProblemTarget(...rowTargets(section, index, key));
-      }
-    }
-  ];
 }
 
 /** Reads the form only, so the checklist can run it on every edit. */
@@ -568,34 +619,31 @@ function collectProblems(asDraft: boolean): ChecklistProblem[] {
   // SQL Check: Integrated reports require accepted descendant source reports to submit
   if (asDraft || !form.is_integrated) return problems;
 
-  if (filledSourceRows.value.length === 0) {
+  if (pickedSourceRows.value.length === 0) {
     problems.push({
       id: 'sources',
-      text: 'Select at least one accepted source report.',
+      text: 'Select at least one accepted report to integrate.',
       go: () => {
         activeTab.value = 'sources';
         focusProblemTarget('[data-problem="sources"]');
       }
     });
   }
-  sourceRows.value.forEach((r, idx) => {
-    if (!r.source_progress_report_id && !r.note.trim()) return;
-    const isAccepted =
-      getSourceRecord(r.source_progress_report_id)?.report_state === 'accepted';
-    problems.push(
-      ...rowProblem(
-        'sources',
-        r.id,
-        idx,
-        [[!r.source_progress_report_id, 'source_progress_report_id', 'Source Report']],
-        [
-          [
-            'source_progress_report_id',
-            isAccepted ? undefined : 'this source report is not accepted yet'
-          ]
-        ]
-      )
-    );
+  sourceRows.value.forEach((r, index) => {
+    const broken = sourceProblem(r.source_progress_report_id);
+    const isUnpicked = !r.source_progress_report_id && r.note.trim();
+    if (!broken && !isUnpicked) return;
+    const code = getSourceRecord(r.source_progress_report_id)?.code ?? 'Report';
+    problems.push({
+      id: `sources-${r.id}`,
+      text: isUnpicked
+        ? `Line ${index + 1}: fill in Report.`
+        : `${code}: ${broken.charAt(0).toLowerCase()}${broken.slice(1)}.`,
+      go: () => {
+        activeTab.value = 'sources';
+        focusProblemTarget(...rowTargets('sources', index, 'source_progress_report_id'));
+      }
+    });
   });
   return problems;
 }
@@ -630,14 +678,15 @@ function validateForm(asDraft: boolean): boolean {
 }
 
 function handleSave(asDraft: boolean) {
-  if (!validateForm(asDraft)) return;
+  // An edit is stored without the checks that only matter when it is sent
+  if (!validateForm(asDraft || isEditMode.value)) return;
 
   const scId = Number(form.scorecard_id);
-  const sc = scorecardsStore.value.find((s) => s.id === scId);
   const stamp = todayIso();
   const sender = pmsEmployeesCatalog.find((e) => e.id === Number(form.submitted_by_employee_id));
-  const cleanText = stripRichHtml(form.report_text) || null;
-  const targetState = asDraft ? 'draft' : 'submitted';
+  const cleanText = isRichTextEmpty(form.report_text) ? null : safeRichHtml(form.report_text);
+  // Editing only stores; a report is sent from its page or the list
+  const isSending = !asDraft && !existingReport.value;
 
   let savedId: number;
   if (existingReport.value) {
@@ -646,7 +695,7 @@ function handleSave(asDraft: boolean) {
     existingReport.value.scorecard_measure_id = form.scorecard_measure_id
       ? Number(form.scorecard_measure_id)
       : null;
-    existingReport.value.bucket = (form.bucket || null) as TargetBucket | null;
+    existingReport.value.bucket = (form.bucket === 'own_dates' ? null : form.bucket) as TargetBucket | null;
     existingReport.value.period_from = form.period_from;
     existingReport.value.period_to = form.period_to;
     existingReport.value.submitted_by_employee_id = Number(form.submitted_by_employee_id);
@@ -656,14 +705,10 @@ function handleSave(asDraft: boolean) {
       : null;
     existingReport.value.is_integrated = form.is_integrated;
     existingReport.value.report_text = cleanText;
-    existingReport.value.report_state = targetState;
-    if (!asDraft) existingReport.value.submitted_at = stamp;
     existingReport.value.logs.unshift({
       id: Date.now(),
       actor: sender?.name || 'User',
-      action: asDraft
-        ? `saved progress report draft ${existingReport.value.code}.`
-        : `submitted progress report ${existingReport.value.code} for sign-off.`,
+      action: `edited progress report ${existingReport.value.code}.`,
       changed_at: stamp
     });
     savedId = existingReport.value.id;
@@ -677,13 +722,13 @@ function handleSave(asDraft: boolean) {
       entity_id: Number(form.entity_id),
       scorecard_id: scId,
       scorecard_measure_id: form.scorecard_measure_id ? Number(form.scorecard_measure_id) : null,
-      bucket: (form.bucket || null) as TargetBucket | null,
+      bucket: (form.bucket === 'own_dates' ? null : form.bucket) as TargetBucket | null,
       period_from: form.period_from,
       period_to: form.period_to,
       report_text: cleanText,
-      report_state: targetState,
+      report_state: 'draft',
       submitted_by_employee_id: Number(form.submitted_by_employee_id),
-      submitted_at: asDraft ? null : stamp,
+      submitted_at: null,
       committee_id: form.committee_id ? Number(form.committee_id) : null,
       performance_form_template_id: form.performance_form_template_id
         ? Number(form.performance_form_template_id)
@@ -694,9 +739,7 @@ function handleSave(asDraft: boolean) {
         {
           id: Date.now(),
           actor: sender?.name || 'User',
-          action: asDraft
-            ? `saved progress report draft ${code}.`
-            : `submitted progress report ${code} for sign-off.`,
+          action: `created progress report ${code}.`,
           changed_at: stamp
         }
       ]
@@ -710,7 +753,7 @@ function handleSave(asDraft: boolean) {
     (s) => s.progress_report_id !== savedId
   );
   if (form.is_integrated) {
-    filledSourceRows.value.forEach((row, idx) => {
+    pickedSourceRows.value.forEach((row, idx) => {
       progressReportSourcesStore.value.push({
         id: Date.now() + idx + 1,
         entity_id: Number(form.entity_id),
@@ -722,37 +765,13 @@ function handleSave(asDraft: boolean) {
     });
   }
 
-  // Ensure initial sign-off step exists on Submit
-  if (!asDraft) {
-    const hasPending = progressReportApprovalsStore.value.some(
-      (a) => a.progress_report_id === savedId && a.approval_state === 'pending'
-    );
-    if (!hasPending) {
-      const sup = sc?.supervisor_employee_id
-        ? pmsEmployeesCatalog.find((e) => e.id === sc.supervisor_employee_id)
-        : pmsEmployeesCatalog.find((e) => e.entity_id === Number(form.entity_id));
-      progressReportApprovalsStore.value.push({
-        id: Date.now() + 99,
-        entity_id: Number(form.entity_id),
-        progress_report_id: savedId,
-        step_order:
-          progressReportApprovalsStore.value.filter((a) => a.progress_report_id === savedId).length + 1,
-        step_name: 'Closest Manager',
-        approver_employee_id: sup?.id || 202,
-        approver_name: sup?.name || 'Tigist Alemu',
-        approver_role: sup?.title || 'Director',
-        approval_state: 'pending',
-        comments: null,
-        seen_at: null,
-        approved_at: null,
-        state: 'active'
-      });
-    }
-  }
+  if (isSending) submitReport(progressReportsStore.value.find((r) => r.id === savedId)!);
 
-  isDraft.value = asDraft;
+  isDraft.value = !isSending;
   isSaved.value = true;
-  toast.success(asDraft ? 'Progress report saved as draft.' : 'Progress report submitted.');
+  toast.success(
+    isSending ? 'Progress report submitted.' : isEditMode.value ? 'Progress report saved.' : 'Progress report saved as draft.'
+  );
   router.push('/pms/progress-reports');
 }
 </script>
@@ -768,7 +787,7 @@ function handleSave(asDraft: boolean) {
       </AppBreadcrumb>
 
       <div class="top-bar-actions">
-        <BaseDropdownMenu :items="moreMenuItems" align="right">
+        <BaseDropdownMenu v-if="!isEditMode" :items="moreMenuItems" align="right">
           <template #trigger="{ toggle }">
             <AppButton
               variant="secondary-gray"
@@ -798,22 +817,15 @@ function handleSave(asDraft: boolean) {
     <ProblemChecklist
       v-if="hasProblems"
       :items="problemItems"
-      :action-label="problemsAsDraft ? 'Save as Draft' : isEditMode ? 'Save' : 'Submit'"
+      :action-label="isEditMode ? 'Save' : problemsAsDraft ? 'Save as Draft' : 'Submit'"
       @select="goToProblem"
       @action="handleSave(problemsAsDraft)"
       @close="clearProblems"
     />
 
-    <!-- Primary Rounded Pill Tabs (Displayed when Integrated Report is checked) -->
-    <BaseTabs
-      v-if="form.is_integrated"
-      v-model="activeTab"
-      :tabs="formTabs"
-      type="rounded"
-    />
+    <BaseTabs v-model="activeTab" :tabs="formTabs" type="rounded" />
 
-    <!-- TAB 1: DETAILS -->
-    <div v-if="!form.is_integrated || activeTab === 'details'" class="tab-stack">
+    <div v-if="activeTab === 'details'" class="tab-stack">
       <section class="form-card">
         <div class="form-grid-3">
           <FormEntitySelect
@@ -847,36 +859,64 @@ function handleSave(asDraft: boolean) {
             :options="measureOptions"
             :clearable="true"
             :teleport="true"
+            @update:model-value="keepOfferedWindow"
           />
 
           <FormSelect
             v-model="form.bucket"
-            label="Bucket"
-            placeholder="Select Bucket"
-            :options="reportBucketOptions"
-            :clearable="true"
+            label="Interval"
+            placeholder="Select Interval"
+            :options="intervalOptions"
+            required
+            :error="fieldErrors.bucket"
+            data-problem="bucket"
             :teleport="true"
+            @update:model-value="reportWindow = ''"
           />
 
           <FormInput
-            v-model="form.period_from"
+            v-if="form.bucket === 'day'"
+            v-model="reportDay"
             type="date"
-            label="From Date"
+            label="Date"
             required
-            :error="fieldErrors.period_from"
-            data-problem="period_from"
-            @update:model-value="clearFieldError('period_from')"
+            :error="fieldErrors.window || dayProblem"
+            data-problem="window"
           />
 
-          <FormInput
-            v-model="form.period_to"
-            type="date"
-            label="To Date"
-            required
-            :error="fieldErrors.period_to"
-            data-problem="period_to"
-            @update:model-value="clearFieldError('period_to')"
-          />
+          <BaseTooltip v-else-if="form.bucket !== 'own_dates'" block :text="datesBlocked" :disabled="!datesBlocked">
+            <FormSelect
+              v-model="reportWindow"
+              label="Dates"
+              placeholder="Select Dates"
+              :options="windowOptions"
+              required
+              :disabled="Boolean(datesBlocked)"
+              :hint="windowHint"
+              :error="fieldErrors.window"
+              data-problem="window"
+              :teleport="true"
+            />
+          </BaseTooltip>
+
+          <template v-else>
+            <FormInput
+              v-model="form.period_from"
+              type="date"
+              label="From Date"
+              required
+              :error="fieldErrors.period_from"
+              data-problem="period_from"
+            />
+            <FormInput
+              v-model="form.period_to"
+              type="date"
+              label="To Date"
+              required
+              :error="fieldErrors.period_to"
+              data-problem="period_to"
+            />
+          </template>
 
           <FormSelect
             v-model="form.submitted_by_employee_id"
@@ -909,13 +949,14 @@ function handleSave(asDraft: boolean) {
           />
         </div>
 
-        <div class="controls-checkbox-grid">
+        <BaseTooltip class="integrated-tip" :text="addSourceBlocked" :disabled="!cannotIntegrate" arrow-align="start">
           <FormCheckbox
             v-model="form.is_integrated"
             label="Integrated Report"
-            description="Consolidate accepted lower-tier reports from descendant scorecards into this summary report."
+            description="Builds this report from accepted reports of the scorecards below it. Pick them in the Integrated Reports tab."
+            :disabled="cannotIntegrate"
           />
-        </div>
+        </BaseTooltip>
       </section>
 
       <!-- Optional Narrative: Zero #header-right text -->
@@ -930,7 +971,7 @@ function handleSave(asDraft: boolean) {
       <!-- Optional Live Window Compilation Preview (Count shown only when > 0) -->
       <BaseCollapsible
         v-if="form.scorecard_id && form.period_from && form.period_to"
-        title="Compiled Readings"
+        title="Results"
         :default-open="false"
         radius="lg"
         flush
@@ -938,96 +979,76 @@ function handleSave(asDraft: boolean) {
         <template v-if="previewCompiledCount > 0" #header-right>
           <span class="collapsible-count tabular-nums">{{ previewCompiledCount }} matched</span>
         </template>
-        <table class="erp-table">
-          <thead>
-            <tr>
-              <th class="th-lead">Item</th>
-              <th>Type</th>
-              <th>Window</th>
-              <th>Actual</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="act in previewActuals" :key="`act-${act.id}`">
-              <td class="td-lead">
-                <div class="lead-text-stack">
-                  <span class="cell-primary">{{ resolveActualMeasureMeta(act).measureName }}</span>
-                  <span class="cell-subtext tabular-nums">{{ act.code }}</span>
-                </div>
-              </td>
-              <td>Measure Reading</td>
-              <td class="tabular-nums">{{ formatDisplayDateRange(act.bucket_start, act.bucket_end) }}</td>
-              <td class="tabular-nums">{{ formatMeasureNumeric(act.actual_value, resolveActualMeasureMeta(act).unit, resolveActualMeasureMeta(act).currency) }}</td>
-              <td>
-                <BaseBadge :color="getDataStateColor(act.data_state)" size="sm">
-                  {{ getDataStateLabel(act.data_state) }}
-                </BaseBadge>
-              </td>
-            </tr>
-            <tr v-for="row in previewActivityTargets" :key="`tgt-${row.target.id}`">
-              <td class="td-lead">
-                <div class="lead-text-stack">
-                  <span class="cell-primary">{{ row.activity.name }}</span>
-                  <span class="cell-subtext">{{ resolveScorecardSubjectDisplay(scorecardsStore.find((s) => s.id === row.activity.scorecard_id)!).subjectName }}</span>
-                </div>
-              </td>
-              <td>Action Bucket</td>
-              <td class="tabular-nums">{{ formatDisplayDateRange(row.target.bucket_start, row.target.bucket_end) }}</td>
-              <td class="tabular-nums">
-                {{ row.target.actual_value ?? '—' }} / {{ row.target.target_value ?? '—' }}
-              </td>
-              <td>
-                <BaseBadge :color="row.target.locked_at ? 'success' : 'blue'" size="sm">
-                  {{ row.target.locked_at ? 'Locked' : 'Reported' }}
-                </BaseBadge>
-              </td>
-            </tr>
-            <tr v-if="previewCompiledCount === 0">
-              <td colspan="5" class="empty-table-cell">
-                No measure readings or activity buckets fall inside this reporting window yet.
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th class="th-lead">Item</th>
+                <th>Type</th>
+                <th>Dates</th>
+                <th>Result</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="act in previewActuals" :key="`act-${act.id}`">
+                <td class="td-lead">
+                  <div class="lead-text-stack">
+                    <span class="cell-primary">{{ resolveActualMeasureMeta(act).measureName }}</span>
+                    <span class="cell-subtext tabular-nums">{{ act.code }}</span>
+                  </div>
+                </td>
+                <td>Measure Result</td>
+                <td class="tabular-nums">{{ formatDisplayDateRange(act.bucket_start, act.bucket_end) }}</td>
+                <td class="tabular-nums">{{ formatMeasureNumeric(act.actual_value, resolveActualMeasureMeta(act).unit, resolveActualMeasureMeta(act).currency) }}</td>
+                <td>
+                  <BaseBadge :color="getDataStateColor(act.data_state)" size="sm">
+                    {{ getDataStateLabel(act.data_state) }}
+                  </BaseBadge>
+                </td>
+              </tr>
+              <tr v-for="row in previewActivityTargets" :key="`tgt-${row.target.id}`">
+                <td class="td-lead">
+                  <div class="lead-text-stack">
+                    <span class="cell-primary">{{ row.activity.name }}</span>
+                    <span class="cell-subtext">{{ resolveScorecardSubjectDisplay(scorecardsStore.find((s) => s.id === row.activity.scorecard_id)!).subjectName }}</span>
+                  </div>
+                </td>
+                <td>Activity Result</td>
+                <td class="tabular-nums">{{ formatDisplayDateRange(row.target.bucket_start, row.target.bucket_end) }}</td>
+                <td class="tabular-nums">
+                  {{ row.target.actual_value ?? '—' }} / {{ row.target.target_value ?? '—' }}
+                </td>
+                <td>
+                  <BaseBadge :color="row.target.locked_at ? 'success' : 'blue'" size="sm">
+                    {{ row.target.locked_at ? 'Locked' : 'Reported' }}
+                  </BaseBadge>
+                </td>
+              </tr>
+              <tr v-if="previewCompiledCount === 0">
+                <td colspan="5" class="empty-table-cell">
+                  No results for these dates yet.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </BaseCollapsible>
     </div>
 
-    <!-- TAB 2: INTEGRATED SOURCES (ProgressReportSource DynamicSubTable) -->
     <section v-else class="subtable-card" data-problem="sources">
-      <div class="subtable-header-row">
-        <div class="subtable-heading">
-          <h3 class="subtable-title">Source Reports</h3>
-          <p class="subtable-subtitle">
-            Select accepted lower-tier reports from descendant scorecards to consolidate into this report.
-          </p>
-        </div>
-        <div class="subtable-stat-box">
-          <span class="subtable-stat-label">Accepted</span>
-          <span class="subtable-stat-value tabular-nums">
-            {{ acceptedSourceCount }} / {{ filledSourceRows.length }}
-          </span>
-        </div>
+      <div>
+        <h3 class="subtable-title">Integrated Reports</h3>
+        <p class="subtable-subtitle">Accepted reports of the scorecards below this one, for the same dates.</p>
       </div>
-
-      <BaseAlert
-        v-if="unacceptedSourceCount > 0"
-        type="subtle"
-        status="warning"
-        title="Source Acceptance Gate"
-        :description="`${unacceptedSourceCount} selected source report(s) are not yet Accepted. Save as Draft until lower-tier approvals finish.`"
-      >
-        <template #title-badge>
-          <BaseBadge color="warning" size="sm">Gate Active</BaseBadge>
-        </template>
-      </BaseAlert>
 
       <DynamicSubTable
         v-model="sourceRows"
         :columns="sourceColumns"
-        entityName="Source"
-        entityNamePlural="Sources"
-        :newRowFactory="createDefaultSourceRow"
+        entityName="Report"
+        entityNamePlural="Reports"
+        :newRowFactory="createSourceRow"
+        :add-row-disabled-text="addSourceBlocked"
       >
         <template #cell-window_text="{ row }">
           <span class="tabular-nums">
@@ -1042,32 +1063,17 @@ function handleSave(asDraft: boolean) {
           </span>
         </template>
 
-        <template #cell-status="{ row }">
-          <BaseBadge
-            v-if="getSourceRecord(row.source_progress_report_id)"
-            :color="getReportStateColor(getSourceRecord(row.source_progress_report_id)!.report_state)"
-            size="sm"
-          >
-            {{ getReportStateLabel(getSourceRecord(row.source_progress_report_id)!.report_state) }}
-          </BaseBadge>
-          <span v-else>—</span>
-        </template>
-
         <template #expand-modal="{ row, getRowOptions }">
           <div class="modal-form-stack">
             <FormSelect
               v-model="row.source_progress_report_id"
-              label="Source Report"
+              label="Report"
               placeholder="Select Report"
               :options="getRowOptions('source_progress_report_id')"
               required
               :teleport="true"
             />
-            <FormTextarea
-              v-model="row.note"
-              label="Note"
-              :rows="3"
-            />
+            <FormTextarea v-model="row.note" label="Note" :rows="3" />
           </div>
         </template>
       </DynamicSubTable>
@@ -1113,84 +1119,19 @@ function handleSave(asDraft: boolean) {
   gap: 20px;
 }
 
+.integrated-tip {
+  align-self: flex-start;
+}
+
 .form-grid-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
 }
-
-.controls-checkbox-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px 16px;
-  padding-top: 4px;
-}
-
 .collapsible-count {
   font-size: var(--qmt-font-size-xs, 11px);
   color: var(--alias-color-text-tertiary, #737373);
 }
-
-.subtable-card {
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: var(--alias-radius-2xl, 16px);
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.subtable-header-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.subtable-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.subtable-title {
-  margin: 0;
-  font-size: var(--qmt-font-size-md, 14px);
-  line-height: 24px;
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-}
-
-.subtable-subtitle {
-  margin: 0;
-  font-size: var(--qmt-font-size-sm, 13px);
-  line-height: 20px;
-  color: var(--alias-color-text-tertiary, #737373);
-}
-
-.subtable-stat-box {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background-color: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 8px;
-  padding: 6px 12px;
-}
-
-.subtable-stat-label {
-  font-size: var(--qmt-font-size-xs, 11px);
-  color: var(--alias-color-text-tertiary, #737373);
-}
-
-.subtable-stat-value {
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-}
-
 .erp-table {
   width: 100%;
   border-collapse: collapse;
@@ -1253,13 +1194,6 @@ function handleSave(asDraft: boolean) {
   padding: 28px 24px !important;
   color: var(--alias-color-text-tertiary, #737373) !important;
 }
-
-.modal-form-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -1271,9 +1205,39 @@ function handleSave(asDraft: boolean) {
 }
 
 @media (max-width: 640px) {
-  .form-grid-3,
-  .controls-checkbox-grid {
-    grid-template-columns: 1fr;
+  .form-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.subtable-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  background-color: var(--alias-color-background-surface-elevated, #ffffff);
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: var(--alias-radius-2xl, 16px);
+}
+
+.subtable-title {
+  margin: 0;
+  font-size: var(--qmt-font-size-md, 14px);
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.subtable-subtitle {
+  margin: 0;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: 18px;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.modal-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 </style>

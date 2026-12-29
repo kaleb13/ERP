@@ -18,6 +18,10 @@ import {
 import { statusBandsCatalog } from './measureActualData';
 import { progressReportsStore } from './progressReportData';
 import { performanceAgreementsStore } from './performanceAgreementData';
+import { scorecardEvaluationsStore } from './scorecardEvaluationData';
+import { appraisalsStore } from './appraisalData';
+import type { SheetColumn } from './FormSheet.vue';
+import { todayIso } from '../../utils/dateFormat';
 import {
   pmsReviewCadenceRulesCatalog,
   reviewLevelOptions,
@@ -92,6 +96,8 @@ export interface PerformanceFormTemplateRecord {
   code: string;
   name: string;
   directive_form_number: string | null;
+  /** Null for the organisation's own form. */
+  performance_directive_id: number | null;
   purpose: FormPurposeType;
   scorecard_level_id: number | null;
   subject: ScorecardSubjectType | null;
@@ -128,9 +134,7 @@ export interface PerformanceFormColumnRecord {
 export type PositionCategoryType =
   | 'executive'
   | 'management'
-  | 'non_management'
-  | 'technical'
-  | 'support';
+  | 'non_management';
 
 export interface EvaluationSchemeScopeRecord {
   id: number;
@@ -230,10 +234,10 @@ export function getFormPurposeBadgeColor(purpose: FormPurposeType): BadgeColor {
 }
 
 export const templateGovernanceOptions: Array<{ value: GovernanceStatusType; label: string }> = [
-  { value: 'acceptForAll', label: 'Shared Globally' },
-  { value: 'acceptForThis', label: 'Adopted Locally' },
-  { value: 'pending', label: 'Pending Review' },
-  { value: 'reject', label: 'Rejected' }
+  { value: 'acceptForAll', label: 'Accept for All' },
+  { value: 'acceptForThis', label: 'Accept for This' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'reject', label: 'Reject' }
 ];
 
 export function getTemplateGovernanceLabel(status: GovernanceStatusType): string {
@@ -271,28 +275,11 @@ export const orientationOptions = [
 export const positionCategoryOptions: Array<{ value: PositionCategoryType; label: string }> = [
   { value: 'executive', label: 'Executive' },
   { value: 'management', label: 'Management' },
-  { value: 'non_management', label: 'Staff' },
-  { value: 'technical', label: 'Technical' },
-  { value: 'support', label: 'Support' }
+  { value: 'non_management', label: 'Staff' }
 ];
 
 export function getPositionCategoryLabel(cat: PositionCategoryType): string {
   return positionCategoryOptions.find((o) => o.value === cat)?.label ?? cat;
-}
-
-export function getPositionCategoryBadgeColor(cat: PositionCategoryType): BadgeColor {
-  switch (cat) {
-    case 'executive':
-      return 'purple';
-    case 'management':
-      return 'indigo';
-    case 'technical':
-      return 'blue';
-    case 'support':
-      return 'warning';
-    case 'non_management':
-      return 'primary';
-  }
 }
 
 export const formDataElementOptions = [
@@ -303,11 +290,11 @@ export const formDataElementOptions = [
   { value: 'ScorecardMeasure.name', label: 'Measure Name' },
   { value: 'ScorecardMeasure.weight_percent', label: 'Measure Weight' },
   { value: 'ScorecardMeasure.target_value', label: 'Measure Target' },
-  { value: 'ScorecardMeasureActual.actual_value', label: 'Measure Actual' },
+  { value: 'ScorecardMeasureActual.actual_value', label: 'Measure Result' },
   { value: 'ScorecardMeasureActual.achievement_percent', label: 'Achievement Percent' },
   { value: 'ScorecardActivity.name', label: 'Activity Name' },
   { value: 'ScorecardActivityTarget.target_value', label: 'Activity Target' },
-  { value: 'ScorecardActivityTarget.actual_value', label: 'Activity Actual' },
+  { value: 'ScorecardActivityTarget.actual_value', label: 'Activity Result' },
   { value: 'PerformanceReviewEmployee.period_score', label: 'Period Score' }
 ];
 
@@ -602,6 +589,7 @@ export const performanceFormTemplatesStore = ref<PerformanceFormTemplateRecord[]
     code: 'ET404_FORM_01',
     name: 'Form 1 Plan',
     directive_form_number: 'Form 1',
+    performance_directive_id: 1,
     purpose: 'plan',
     scorecard_level_id: 1,
     subject: 'entity',
@@ -622,6 +610,7 @@ export const performanceFormTemplatesStore = ref<PerformanceFormTemplateRecord[]
     code: 'ET404_FORM_03',
     name: 'Form 3 Plan',
     directive_form_number: 'Form 3',
+    performance_directive_id: 1,
     purpose: 'plan',
     scorecard_level_id: 2,
     subject: 'organization_unit',
@@ -642,6 +631,7 @@ export const performanceFormTemplatesStore = ref<PerformanceFormTemplateRecord[]
     code: 'ET404_FORM_10',
     name: 'Form 10 Plan',
     directive_form_number: 'Form 10',
+    performance_directive_id: 1,
     purpose: 'plan',
     scorecard_level_id: 4,
     subject: 'employee',
@@ -662,6 +652,7 @@ export const performanceFormTemplatesStore = ref<PerformanceFormTemplateRecord[]
     code: 'BSC_STD_PLAN',
     name: 'BSC Plan Sheet',
     directive_form_number: null,
+    performance_directive_id: null,
     purpose: 'plan',
     scorecard_level_id: 8,
     subject: 'employee',
@@ -682,6 +673,7 @@ export const performanceFormTemplatesStore = ref<PerformanceFormTemplateRecord[]
     code: 'ET404_FORM_04',
     name: 'Form 4 Action Plan',
     directive_form_number: 'Form 4',
+    performance_directive_id: 1,
     purpose: 'action_plan',
     scorecard_level_id: 2,
     subject: 'organization_unit',
@@ -702,6 +694,7 @@ export const performanceFormTemplatesStore = ref<PerformanceFormTemplateRecord[]
     code: 'ET404_FORM_14',
     name: 'Form 14 Behaviour',
     directive_form_number: 'Form 14',
+    performance_directive_id: 1,
     purpose: 'behaviour',
     scorecard_level_id: 4,
     subject: 'employee',
@@ -722,6 +715,7 @@ export const performanceFormTemplatesStore = ref<PerformanceFormTemplateRecord[]
     code: 'ET404_FORM_14',
     name: 'Form 14 Behaviour',
     directive_form_number: 'Form 14',
+    performance_directive_id: 1,
     purpose: 'behaviour',
     scorecard_level_id: 4,
     subject: 'employee',
@@ -732,6 +726,69 @@ export const performanceFormTemplatesStore = ref<PerformanceFormTemplateRecord[]
     header_note: '<p>Updated FY2019EC competency rubric adding citizen-first digital service criterion.</p>',
     footer_note: null,
     entity_id: 20,
+    is_system: false,
+    governance_status: 'acceptForThis',
+    state: 'active'
+  },
+  {
+    id: 8,
+    performance_framework_id: 1,
+    code: 'WEEKLY_REPORT',
+    name: 'Weekly Report',
+    directive_form_number: null,
+    performance_directive_id: null,
+    purpose: 'report',
+    scorecard_level_id: null,
+    subject: null,
+    version: 1,
+    effective_from: '2026-07-08',
+    effective_to: null,
+    orientation: 'portrait',
+    header_note: null,
+    footer_note: null,
+    entity_id: 20,
+    is_system: false,
+    governance_status: 'acceptForThis',
+    state: 'active'
+  },
+  {
+    id: 9,
+    performance_framework_id: 1,
+    code: 'MONTHLY_REPORT',
+    name: 'Monthly Report',
+    directive_form_number: null,
+    performance_directive_id: null,
+    purpose: 'report',
+    scorecard_level_id: null,
+    subject: null,
+    version: 1,
+    effective_from: '2026-07-08',
+    effective_to: null,
+    orientation: 'portrait',
+    header_note: null,
+    footer_note: null,
+    entity_id: 20,
+    is_system: false,
+    governance_status: 'acceptForThis',
+    state: 'active'
+  },
+  {
+    id: 10,
+    performance_framework_id: 2,
+    code: 'BSC_MONTHLY_RPT',
+    name: 'BSC Monthly Sheet',
+    directive_form_number: null,
+    performance_directive_id: null,
+    purpose: 'report',
+    scorecard_level_id: null,
+    subject: null,
+    version: 1,
+    effective_from: '2026-07-08',
+    effective_to: null,
+    orientation: 'portrait',
+    header_note: null,
+    footer_note: null,
+    entity_id: 3,
     is_system: false,
     governance_status: 'acceptForThis',
     state: 'active'
@@ -908,6 +965,380 @@ export const performanceFormColumnsStore = ref<PerformanceFormColumnRecord[]>([
     width_percent: 45,
     order: 1,
     state: 'active'
+  },
+  {
+    id: 11,
+    performance_form_template_id: 1,
+    parent_code: null,
+    code: 'OBJECTIVE',
+    label: 'Objective',
+    data_element: 'ScorecardObjective.name',
+    value_expression: null,
+    is_custom: false,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: true,
+    width_percent: 20,
+    order: 2.1,
+    state: 'active'
+  },
+  {
+    id: 12,
+    performance_form_template_id: 1,
+    parent_code: null,
+    code: 'TARGET',
+    label: 'Target',
+    data_element: 'ScorecardMeasure.target_value',
+    value_expression: null,
+    is_custom: false,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: true,
+    width_percent: 12,
+    order: 2.2,
+    state: 'active'
+  },
+  {
+    id: 13,
+    performance_form_template_id: 2,
+    parent_code: null,
+    code: 'OBJECTIVE',
+    label: 'Objective',
+    data_element: 'ScorecardObjective.name',
+    value_expression: null,
+    is_custom: false,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: true,
+    width_percent: 28,
+    order: 1,
+    state: 'active'
+  },
+  {
+    id: 14,
+    performance_form_template_id: 2,
+    parent_code: null,
+    code: 'MEASURE',
+    label: 'Measure',
+    data_element: 'ScorecardMeasure.name',
+    value_expression: null,
+    is_custom: false,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: true,
+    width_percent: 32,
+    order: 2,
+    state: 'active'
+  },
+  {
+    id: 15,
+    performance_form_template_id: 2,
+    parent_code: null,
+    code: 'WEIGHT',
+    label: 'Weight',
+    data_element: 'ScorecardMeasure.weight_percent',
+    value_expression: null,
+    is_custom: false,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: true,
+    width_percent: 12,
+    order: 3,
+    state: 'active'
+  },
+  {
+    id: 16,
+    performance_form_template_id: 2,
+    parent_code: null,
+    code: 'TARGET',
+    label: 'Target',
+    data_element: 'ScorecardMeasure.target_value',
+    value_expression: null,
+    is_custom: false,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: true,
+    width_percent: 14,
+    order: 4,
+    state: 'active'
+  },
+  {
+    id: 17,
+    performance_form_template_id: 4,
+    parent_code: null,
+    code: 'MEASURE',
+    label: 'KPI',
+    data_element: 'ScorecardMeasure.name',
+    value_expression: null,
+    is_custom: false,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: true,
+    width_percent: 50,
+    order: 1,
+    state: 'active'
+  },
+  {
+    id: 18,
+    performance_form_template_id: 4,
+    parent_code: null,
+    code: 'WEIGHT',
+    label: 'Weight',
+    data_element: 'ScorecardMeasure.weight_percent',
+    value_expression: null,
+    is_custom: false,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: true,
+    width_percent: 20,
+    order: 2,
+    state: 'active'
+  },
+  {
+    id: 19,
+    performance_form_template_id: 4,
+    parent_code: null,
+    code: 'TARGET',
+    label: 'Target',
+    data_element: 'ScorecardMeasure.target_value',
+    value_expression: null,
+    is_custom: false,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: true,
+    width_percent: 30,
+    order: 3,
+    state: 'active'
+  },
+  {
+    id: 20,
+    performance_form_template_id: 5,
+    parent_code: 'QUARTER_GROUP',
+    code: 'Q1_RESULT',
+    label: 'Q1 Result',
+    data_element: 'ScorecardActivityTarget.actual_value',
+    value_expression: null,
+    is_custom: false,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: true,
+    width_percent: 10,
+    order: 4,
+    state: 'active'
+  },
+  {
+    id: 21,
+    performance_form_template_id: 6,
+    parent_code: null,
+    code: 'SCORE',
+    label: 'Score',
+    data_element: 'PerformanceReviewEmployee.period_score',
+    value_expression: null,
+    is_custom: false,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: true,
+    width_percent: 40,
+    order: 1,
+    state: 'active'
+  },
+  {
+    id: 22,
+    performance_form_template_id: 8,
+    parent_code: null,
+    code: 'ACTIVITY',
+    label: 'Activity',
+    data_element: 'ScorecardActivity.name',
+    value_expression: null,
+    is_custom: true,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: false,
+    width_percent: 50,
+    order: 1,
+    state: 'active'
+  },
+  {
+    id: 23,
+    performance_form_template_id: 8,
+    parent_code: null,
+    code: 'TARGET',
+    label: 'Target',
+    data_element: 'ScorecardActivityTarget.target_value',
+    value_expression: null,
+    is_custom: true,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: false,
+    width_percent: 25,
+    order: 2,
+    state: 'active'
+  },
+  {
+    id: 24,
+    performance_form_template_id: 8,
+    parent_code: null,
+    code: 'RESULT',
+    label: 'Result',
+    data_element: 'ScorecardActivityTarget.actual_value',
+    value_expression: null,
+    is_custom: true,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: false,
+    width_percent: 25,
+    order: 3,
+    state: 'active'
+  },
+  {
+    id: 25,
+    performance_form_template_id: 9,
+    parent_code: null,
+    code: 'MEASURE',
+    label: 'Measure',
+    data_element: 'ScorecardMeasure.name',
+    value_expression: null,
+    is_custom: true,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: false,
+    width_percent: 40,
+    order: 1,
+    state: 'active'
+  },
+  {
+    id: 26,
+    performance_form_template_id: 9,
+    parent_code: null,
+    code: 'TARGET',
+    label: 'Target',
+    data_element: 'ScorecardMeasure.target_value',
+    value_expression: null,
+    is_custom: true,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: false,
+    width_percent: 20,
+    order: 2,
+    state: 'active'
+  },
+  {
+    id: 27,
+    performance_form_template_id: 9,
+    parent_code: null,
+    code: 'RESULT',
+    label: 'Result',
+    data_element: 'ScorecardMeasureActual.actual_value',
+    value_expression: null,
+    is_custom: true,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: false,
+    width_percent: 20,
+    order: 3,
+    state: 'active'
+  },
+  {
+    id: 28,
+    performance_form_template_id: 9,
+    parent_code: null,
+    code: 'ACHIEVED',
+    label: 'Achieved',
+    data_element: 'ScorecardMeasureActual.achievement_percent',
+    value_expression: null,
+    is_custom: true,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: false,
+    width_percent: 20,
+    order: 4,
+    state: 'active'
+  },
+  {
+    id: 29,
+    performance_form_template_id: 10,
+    parent_code: null,
+    code: 'MEASURE',
+    label: 'Measure',
+    data_element: 'ScorecardMeasure.name',
+    value_expression: null,
+    is_custom: true,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: false,
+    width_percent: 40,
+    order: 1,
+    state: 'active'
+  },
+  {
+    id: 30,
+    performance_form_template_id: 10,
+    parent_code: null,
+    code: 'TARGET',
+    label: 'Target',
+    data_element: 'ScorecardMeasure.target_value',
+    value_expression: null,
+    is_custom: true,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: false,
+    width_percent: 20,
+    order: 2,
+    state: 'active'
+  },
+  {
+    id: 31,
+    performance_form_template_id: 10,
+    parent_code: null,
+    code: 'RESULT',
+    label: 'Result',
+    data_element: 'ScorecardMeasureActual.actual_value',
+    value_expression: null,
+    is_custom: true,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: false,
+    width_percent: 20,
+    order: 3,
+    state: 'active'
+  },
+  {
+    id: 32,
+    performance_form_template_id: 10,
+    parent_code: null,
+    code: 'ACHIEVED',
+    label: 'Achieved',
+    data_element: 'ScorecardMeasureActual.achievement_percent',
+    value_expression: null,
+    is_custom: true,
+    is_required: true,
+    is_visible: true,
+    visible_scorecard_level_id: null,
+    is_editable: false,
+    width_percent: 20,
+    order: 4,
+    state: 'active'
   }
 ]);
 
@@ -1009,13 +1440,21 @@ export function syncMonitoringCatalogs() {
     }));
   pmsReviewCadenceRulesCatalog.splice(0, pmsReviewCadenceRulesCatalog.length, ...activeRules);
 
+  const today = todayIso();
   const activeTemplates = performanceFormTemplatesStore.value
     .filter((t) => t.state === 'active')
     .map((t) => ({
       id: t.id,
-      performance_framework_id: t.performance_framework_id ?? 1,
+      performance_framework_id: t.performance_framework_id,
       code: t.code,
-      name: t.name
+      name: t.name,
+      purpose: t.purpose,
+      scorecard_level_id: t.scorecard_level_id,
+      subject: t.subject,
+      usable:
+        (t.governance_status === 'acceptForAll' || t.governance_status === 'acceptForThis') &&
+        t.effective_from <= today &&
+        (!t.effective_to || t.effective_to >= today)
     }));
   pmsFormTemplatesCatalog.splice(0, pmsFormTemplatesCatalog.length, ...activeTemplates);
 }
@@ -1083,17 +1522,56 @@ export function getTemplateColumns(templateId: number): PerformanceFormColumnRec
 }
 
 export function isFormTemplateUsed(templateId: number): boolean {
-  const inScorecards = scorecardsStore.value.some(
-    (s) => s.performance_form_template_id === templateId
-  );
-  const inReports = progressReportsStore.value.some(
-    (r) => r.performance_form_template_id === templateId
-  );
-  const inAgreements = performanceAgreementsStore.value.some(
-    (a) => a.performance_form_template_id === templateId
-  );
-  return inScorecards || inReports || inAgreements;
+  return [
+    scorecardsStore.value,
+    progressReportsStore.value,
+    performanceAgreementsStore.value,
+    scorecardEvaluationsStore.value,
+    appraisalsStore.value
+  ].some((records) => records.some((r) => r.performance_form_template_id === templateId));
 }
+
+/** A prescribed form, or one already used by a record, only changes through a new version. */
+export function isFormTemplateLocked(template: PerformanceFormTemplateRecord): boolean {
+  return template.is_system || isFormTemplateUsed(template.id);
+}
+
+/** What a column shows, in the words of the form; a column over other columns shows nothing itself. */
+export function getColumnSource(column: PerformanceFormColumnRecord): string {
+  if (column.value_expression) return `Calculated: ${column.value_expression}`;
+  if (!column.data_element) return 'Heading Only';
+  return formDataElementOptions.find((o) => o.value === column.data_element)?.label ?? column.data_element;
+}
+
+/** A stable key made from a name, so nobody has to type one: `Q1 Target` gives `Q1_TARGET`. */
+export function makeFormCode(name: string, taken: Iterable<string>, fallback: string): string {
+  const used = new Set(taken);
+  const base = name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || fallback;
+  let code = base;
+  for (let n = 2; used.has(code); n += 1) code = `${base}_${n}`;
+  return code;
+}
+
+/** What `FormSheet` needs to draw a saved template. */
+export const getFormSheetProps = (t: PerformanceFormTemplateRecord) => ({
+  name: t.name,
+  entity: t.entity_id ? getEntityById(t.entity_id)?.name : '',
+  formNumber: t.directive_form_number,
+  orientation: t.orientation,
+  headerNote: t.header_note,
+  footerNote: t.footer_note,
+  columns: getTemplateColumns(t.id).map(
+    (col): SheetColumn => ({
+      key: col.code,
+      parent: col.parent_code,
+      label: col.label,
+      dataElement: col.data_element,
+      formula: col.value_expression,
+      width: col.width_percent,
+      visible: col.is_visible
+    })
+  )
+});
 
 export function getScorecardLevelLabel(levelId: number | null): string {
   if (!levelId) return 'All Levels';

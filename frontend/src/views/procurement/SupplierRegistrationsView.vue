@@ -16,7 +16,7 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { useToast } from '../../composables/useToast';
-import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+import { useStatusTransitionModal, type StatusTransitionOption } from '../../composables/useStatusTransitionModal';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate } from '../../utils/dateFormat';
 import {
@@ -27,6 +27,9 @@ import {
   originOptions,
   registrationStatusOptions,
   getEffectiveOnboardingStatus,
+  getStatusLabel,
+  getStatusBadgeColor,
+  type SupplierRegistrationStatus,
   getBusinessTypeLabel,
   getOriginLabel,
   getEntityLabel
@@ -34,8 +37,55 @@ import {
 
 const router = useRouter();
 const { toast } = useToast();
-const { openStateModal } = useStatusTransitionModal();
+const { openStateModal, openStatusModal } = useStatusTransitionModal();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
+
+/** Every decision needs verification, documents or a remark, so the menu opens the registration for it. */
+const openRegistrationStatusMenu = (reg: SupplierRegistrationRecord) => {
+  const status = getEffectiveOnboardingStatus(reg);
+  const openPage = () => {
+    router.push(`/procurement/supplier-registrations/${reg.id}`);
+  };
+  const nextByStatus: Record<SupplierRegistrationStatus, SupplierRegistrationStatus[]> = {
+    draft: ['pending_verification'],
+    pending_verification: ['pending_review'],
+    pending_review: ['approved', 'returned', 'rejected'],
+    returned: ['pending_review'],
+    approved: [],
+    rejected: [],
+    inactive: []
+  };
+  const current = reg.supplier_registration_status_lookup_value_id;
+  const qualification = reg.qualification_status_lookup_value_id;
+  const next: StatusTransitionOption[] =
+    current === 'approved' && !['approved', 'rejected'].includes(qualification ?? '')
+      ? qualification === 'returned'
+        ? [{ value: 'qualification_review', label: 'Supplier Approved', color: 'primary', openPage }]
+        : [
+            { value: 'qualified', label: 'Qualified', color: 'success', openPage },
+            { value: 'qualification_returned', label: 'Qualification Returned', color: 'purple', openPage },
+            { value: 'qualification_rejected', label: 'Qualification Rejected', color: 'error', openPage }
+          ]
+      : nextByStatus[current].map((value) => ({
+          value,
+          label: getStatusLabel(value),
+          color: getStatusBadgeColor(value),
+          openPage
+        }));
+  if (next.length === 0) {
+    toast.info(`${reg.registration_number} is ${status.label}. Its status is final.`);
+    return;
+  }
+  openStatusModal({
+    entityType: 'Supplier Registration',
+    entityName: reg.registration_number,
+    current: 'current',
+    currentLabel: status.label,
+    currentColor: status.color,
+    options: [{ value: 'current', label: status.label, color: status.color }, ...next],
+    onApply: () => {}
+  });
+};
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Supplier Registrations' }];
 
@@ -493,8 +543,11 @@ const getActionItems = (r: SupplierRegistrationRecord): DropdownMenuItem[] => [
 
             <td v-if="isColumnVisible('status')">
               <BaseBadge
+                clickable
                 size="sm"
+                title="Click to change status"
                 :color="getEffectiveOnboardingStatus(reg).color"
+                @click.stop="openRegistrationStatusMenu(reg)"
               >
                 {{ getEffectiveOnboardingStatus(reg).label }}
               </BaseBadge>

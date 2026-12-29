@@ -1127,84 +1127,86 @@ const paginatedCommittees = computed(() => {
 
         <!-- Sub-Table (Rule 11: Minimalist Inline Child Table) -->
         <div class="child-subtable-wrapper">
-          <table class="child-table">
-            <thead>
-              <tr>
-                <th class="child-th-no">#</th>
-                <th class="child-th-name">Employee</th>
-                <th class="child-th-role">Committee Role</th>
-                <th class="child-th-period">Term Period</th>
-                <th class="child-th-state">State</th>
-                <th class="child-th-actions">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <!-- Empty Members State -->
-              <tr v-if="activeCommitteeForMembers.members.length === 0">
-                <td colspan="6" class="child-empty-state">
-                  No members appointed yet. Click "Add Member" to add members to this panel.
-                </td>
-              </tr>
+          <div class="table-scroll-x">
+            <table class="child-table">
+              <thead>
+                <tr>
+                  <th class="child-th-no">#</th>
+                  <th class="child-th-name">Employee</th>
+                  <th class="child-th-role">Committee Role</th>
+                  <th class="child-th-period">Term Period</th>
+                  <th class="child-th-state">State</th>
+                  <th class="child-th-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Empty Members State -->
+                <tr v-if="activeCommitteeForMembers.members.length === 0">
+                  <td colspan="6" class="child-empty-state">
+                    No members appointed yet. Click "Add Member" to add members to this panel.
+                  </td>
+                </tr>
 
-              <!-- Member Rows -->
-              <tr v-for="(m, idx) in activeCommitteeForMembers.members" :key="m.id">
-                <td class="child-td-no">{{ idx + 1 }}</td>
-                <td class="child-td-name">
-                  <div class="member-emp-block">
-                    <span class="member-emp-name">{{ m.employee_name }}</span>
-                    <span class="member-emp-code">{{ m.employee_code }}</span>
-                  </div>
-                </td>
-                <td class="child-td-role">
-                  <span class="member-role-text" :class="m.role === 'chair' ? 'role-chair' : ''">
-                    {{ m.role_label }}
-                  </span>
-                </td>
-                <td class="child-td-period">
-                  <span class="child-tertiary-text">
-                    {{ m.start_date }} → {{ m.end_date || 'Present' }}
-                  </span>
-                </td>
-                <td class="child-td-state" @click.stop>
-                  <BaseBadge
-                    clickable
-                    :color="m.state === 'active' ? 'success' : 'gray'"
-                    @click="openCommitteeMemberStatePicker(m)"
-                  >
-                    {{ m.state === 'active' ? 'Active' : 'Inactive' }}
-                  </BaseBadge>
-                </td>
-                <td class="child-td-actions">
-                  <div class="child-actions-group">
-                    <button 
-                      type="button" 
-                      class="btn-child-icon" 
-                      @click="openEditMemberModal(m)" 
-                      title="Edit appointment"
+                <!-- Member Rows -->
+                <tr v-for="(m, idx) in activeCommitteeForMembers.members" :key="m.id">
+                  <td class="child-td-no">{{ idx + 1 }}</td>
+                  <td class="child-td-name">
+                    <div class="member-emp-block">
+                      <span class="member-emp-name">{{ m.employee_name }}</span>
+                      <span class="member-emp-code">{{ m.employee_code }}</span>
+                    </div>
+                  </td>
+                  <td class="child-td-role">
+                    <span class="member-role-text" :class="m.role === 'chair' ? 'role-chair' : ''">
+                      {{ m.role_label }}
+                    </span>
+                  </td>
+                  <td class="child-td-period">
+                    <span class="child-tertiary-text">
+                      {{ m.start_date }} → {{ m.end_date || 'Present' }}
+                    </span>
+                  </td>
+                  <td class="child-td-state" @click.stop>
+                    <BaseBadge
+                      clickable
+                      :color="m.state === 'active' ? 'success' : 'gray'"
+                      @click="openCommitteeMemberStatePicker(m)"
                     >
-                      <Edit2 :size="13" />
-                    </button>
-                    <button 
-                      type="button" 
-                      class="btn-child-icon" 
-                      @click="handleToggleMemberState(m)" 
-                      :title="m.state === 'active' ? 'Deactivate member' : 'Activate member'"
-                    >
-                      <Check :size="13" />
-                    </button>
-                    <button 
-                      type="button" 
-                      class="btn-child-icon btn-child-danger" 
-                      @click="handleRemoveMember(m.id)" 
-                      title="Remove member"
-                    >
-                      <Trash2 :size="13" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                      {{ m.state === 'active' ? 'Active' : 'Inactive' }}
+                    </BaseBadge>
+                  </td>
+                  <td class="child-td-actions">
+                    <div class="child-actions-group">
+                      <button 
+                        type="button" 
+                        class="btn-child-icon" 
+                        @click="openEditMemberModal(m)" 
+                        title="Edit appointment"
+                      >
+                        <Edit2 :size="13" />
+                      </button>
+                      <button 
+                        type="button" 
+                        class="btn-child-icon" 
+                        @click="handleToggleMemberState(m)" 
+                        :title="m.state === 'active' ? 'Deactivate member' : 'Activate member'"
+                      >
+                        <Check :size="13" />
+                      </button>
+                      <button 
+                        type="button" 
+                        class="btn-child-icon btn-child-danger" 
+                        @click="handleRemoveMember(m.id)" 
+                        title="Remove member"
+                      >
+                        <Trash2 :size="13" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </QuickCreateModal>

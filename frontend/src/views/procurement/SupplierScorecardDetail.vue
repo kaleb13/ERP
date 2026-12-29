@@ -394,53 +394,55 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             </BaseAlert>
           </div>
 
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th>KPI</th>
-                <th>Source</th>
-                <th class="th-right">Weight</th>
-                <th class="th-right">Measured</th>
-                <th class="th-right">Score</th>
-                <th class="th-right">Weighted Score</th>
-                <th>Note</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="l in lines" :key="l.id" class="erp-row">
-                <td>
-                  <span class="cell-primary">{{ getKpiGroupLineById(l.supplier_kpi_group_line_id)?.name ?? `KPI #${l.supplier_kpi_group_line_id}` }}</span>
-                </td>
-                <td>
-                  <span class="cell-muted">
-                    {{ getKpiGroupLineById(l.supplier_kpi_group_line_id) ? getCriterionSourceLabel(getKpiGroupLineById(l.supplier_kpi_group_line_id)!.source_lookup_value_id) : '—' }}
-                  </span>
-                </td>
-                <td class="td-right"><span class="numeric-cell">{{ getKpiGroupLineById(l.supplier_kpi_group_line_id)?.weight_percent ?? 0 }}%</span></td>
-                <td class="td-right">
-                  <span class="numeric-cell">
-                    {{
-                      l.measured_value !== null
-                        ? formatKpiThresholdValue(
-                            l.measured_value,
-                            getKpiGroupLineById(l.supplier_kpi_group_line_id)?.source_lookup_value_id
-                          )
-                        : 'Manual'
-                    }}
-                  </span>
-                </td>
-                <td class="td-right"><span class="numeric-cell">{{ l.score.toFixed(1) }}</span></td>
-                <td class="td-right">
-                  <span class="numeric-cell numeric-cell--weighted">
-                    {{ getWeightedScore(l.score, getKpiGroupLineById(l.supplier_kpi_group_line_id)?.weight_percent ?? 0).toFixed(1) }}%
-                  </span>
-                </td>
-                <td>
-                  <span class="cell-muted">{{ l.comment || (l.evaluator_employee_id ? getPerformanceEmployeeLabel(l.evaluator_employee_id) : '—') }}</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th>KPI</th>
+                  <th>Source</th>
+                  <th class="th-right">Weight</th>
+                  <th class="th-right">Measured</th>
+                  <th class="th-right">Score</th>
+                  <th class="th-right">Weighted Score</th>
+                  <th>Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="l in lines" :key="l.id" class="erp-row">
+                  <td>
+                    <span class="cell-primary">{{ getKpiGroupLineById(l.supplier_kpi_group_line_id)?.name ?? `KPI #${l.supplier_kpi_group_line_id}` }}</span>
+                  </td>
+                  <td>
+                    <span class="cell-muted">
+                      {{ getKpiGroupLineById(l.supplier_kpi_group_line_id) ? getCriterionSourceLabel(getKpiGroupLineById(l.supplier_kpi_group_line_id)!.source_lookup_value_id) : '—' }}
+                    </span>
+                  </td>
+                  <td class="td-right"><span class="numeric-cell">{{ getKpiGroupLineById(l.supplier_kpi_group_line_id)?.weight_percent ?? 0 }}%</span></td>
+                  <td class="td-right">
+                    <span class="numeric-cell">
+                      {{
+                        l.measured_value !== null
+                          ? formatKpiThresholdValue(
+                              l.measured_value,
+                              getKpiGroupLineById(l.supplier_kpi_group_line_id)?.source_lookup_value_id
+                            )
+                          : 'Manual'
+                      }}
+                    </span>
+                  </td>
+                  <td class="td-right"><span class="numeric-cell">{{ l.score.toFixed(1) }}</span></td>
+                  <td class="td-right">
+                    <span class="numeric-cell numeric-cell--weighted">
+                      {{ getWeightedScore(l.score, getKpiGroupLineById(l.supplier_kpi_group_line_id)?.weight_percent ?? 0).toFixed(1) }}%
+                    </span>
+                  </td>
+                  <td>
+                    <span class="cell-muted">{{ l.comment || (l.evaluator_employee_id ? getPerformanceEmployeeLabel(l.evaluator_employee_id) : '—') }}</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <!-- Secondary (Collapsed by default): Evaluation Summary -->

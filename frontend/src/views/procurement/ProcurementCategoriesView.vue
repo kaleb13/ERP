@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import BaseDropdownMenu from '../../components/common/overlays/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
@@ -643,41 +644,43 @@ onUnmounted(() => {
         <!-- Child Sub-Categories Mini Table (if this category has children) -->
         <template v-if="getChildCategories(inspectingCategory.id).length > 0">
           <div class="detail-divider"></div>
-          <table class="nested-mini-table">
-            <thead>
-              <tr>
-                <th>Sub-Category Name</th>
-                <th>Spend Class</th>
-                <th>Receipt Mode</th>
-                <th>State</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="child in getChildCategories(inspectingCategory.id)" :key="child.id" class="cursor-pointer" @click="openDetailView(child)">
-                <td class="td-primary">
-                  <span class="table-name-primary">{{ child.name }}</span>
-                  <span class="table-code-subtext">{{ child.code }}</span>
-                </td>
-                <td class="td-tertiary">{{ getSpendClassLabel(child.class_code) }}</td>
-                <td class="td-tertiary">{{ getReceiptModeLabel(child.receipt_mode) }}</td>
-                <td @click.stop>
-                  <BaseBadge
-                    clickable
-                    size="sm"
-                    :color="child.state === 'active' ? 'success' : 'gray'"
-                    @click="openStateModal({
-                      entityType: 'Procurement Category',
-                      entityName: `${child.name} (${child.code})`,
-                      current: child.state,
-                      onApply: (next) => { child.state = next; }
-                    })"
-                  >
-                    {{ child.state === 'active' ? 'Active' : 'Inactive' }}
-                  </BaseBadge>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="nested-mini-table">
+              <thead>
+                <tr>
+                  <th>Sub-Category Name</th>
+                  <th>Spend Class</th>
+                  <th>Receipt Mode</th>
+                  <th>State</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="child in getChildCategories(inspectingCategory.id)" :key="child.id" class="cursor-pointer" @click="openDetailView(child)">
+                  <td class="td-primary">
+                    <span class="table-name-primary">{{ child.name }}</span>
+                    <span class="table-code-subtext">{{ child.code }}</span>
+                  </td>
+                  <td class="td-tertiary">{{ getSpendClassLabel(child.class_code) }}</td>
+                  <td class="td-tertiary">{{ getReceiptModeLabel(child.receipt_mode) }}</td>
+                  <td @click.stop>
+                    <BaseBadge
+                      clickable
+                      size="sm"
+                      :color="child.state === 'active' ? 'success' : 'gray'"
+                      @click="openStateModal({
+                        entityType: 'Procurement Category',
+                        entityName: `${child.name} (${child.code})`,
+                        current: child.state,
+                        onApply: (next) => { child.state = next; }
+                      })"
+                    >
+                      {{ child.state === 'active' ? 'Active' : 'Inactive' }}
+                    </BaseBadge>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </template>
       </div>
 
@@ -953,15 +956,15 @@ onUnmounted(() => {
               </td>
 
               <td v-if="isColumnVisible('requires_inspection')">
-                <span class="tertiary-plain-text">{{ item.requires_inspection ? 'Yes' : 'No' }}</span>
+                <FormToggle :model-value="Boolean(item.requires_inspection)" size="sm" disabled :label="item.requires_inspection ? 'Yes' : 'No'" />
               </td>
 
               <td v-if="isColumnVisible('requires_contract')">
-                <span class="tertiary-plain-text">{{ item.requires_contract ? 'Yes' : 'No' }}</span>
+                <FormToggle :model-value="Boolean(item.requires_contract)" size="sm" disabled :label="item.requires_contract ? 'Yes' : 'No'" />
               </td>
 
               <td v-if="isColumnVisible('requires_budget_line')">
-                <span class="tertiary-plain-text">{{ item.requires_budget_line ? 'Yes' : 'No' }}</span>
+                <FormToggle :model-value="Boolean(item.requires_budget_line)" size="sm" disabled :label="item.requires_budget_line ? 'Yes' : 'No'" />
               </td>
 
               <td v-if="isColumnVisible('item_category')">

@@ -417,43 +417,45 @@ const handleDisburseSettlement = () => {
           </div>
 
           <!-- Nested Mini-Table (AGENTS.md Rule 15) -->
-          <table class="nested-mini-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Clearance Item</th>
-                <th>Department</th>
-                <th>Clearance Status</th>
-                <th>Flagged Deduction</th>
-                <th>Cleared By</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="relatedClearanceItems.length === 0">
-                <td colspan="6" class="td-empty">No clearance items provisioned for this exit case.</td>
-              </tr>
-              <tr v-for="(item, idx) in relatedClearanceItems" :key="item.id">
-                <td class="td-num">{{ idx + 1 }}</td>
-                <td class="td-title">{{ item.title }}</td>
-                <td class="td-dept">{{ item.organization_unit_name }}</td>
-                <td>
-                  <BaseBadge 
-                    :color="getClearanceItemBadgeColor(item.clearance_state)" 
-                    size="sm"
-                  >
-                    {{ CLEARANCE_STATE_MAP[item.clearance_state].label }}
-                  </BaseBadge>
-                </td>
-                <td class="font-numeric">
-                  <span v-if="item.flagged_amount" class="text-danger">
-                    {{ item.flagged_amount.toLocaleString('en-US', { minimumFractionDigits: 2 }) }} ETB
-                  </span>
-                  <span v-else>-</span>
-                </td>
-                <td class="td-cleared-by">{{ item.cleared_by_name || '-' }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="nested-mini-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Clearance Item</th>
+                  <th>Department</th>
+                  <th>Clearance Status</th>
+                  <th>Flagged Deduction</th>
+                  <th>Cleared By</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="relatedClearanceItems.length === 0">
+                  <td colspan="6" class="td-empty">No clearance items provisioned for this exit case.</td>
+                </tr>
+                <tr v-for="(item, idx) in relatedClearanceItems" :key="item.id">
+                  <td class="td-num">{{ idx + 1 }}</td>
+                  <td class="td-title">{{ item.title }}</td>
+                  <td class="td-dept">{{ item.organization_unit_name }}</td>
+                  <td>
+                    <BaseBadge 
+                      :color="getClearanceItemBadgeColor(item.clearance_state)" 
+                      size="sm"
+                    >
+                      {{ CLEARANCE_STATE_MAP[item.clearance_state].label }}
+                    </BaseBadge>
+                  </td>
+                  <td class="font-numeric">
+                    <span v-if="item.flagged_amount" class="text-danger">
+                      {{ item.flagged_amount.toLocaleString('en-US', { minimumFractionDigits: 2 }) }} ETB
+                    </span>
+                    <span v-else>-</span>
+                  </td>
+                  <td class="td-cleared-by">{{ item.cleared_by_name || '-' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <!-- TAB 3: Settlement & Terminal Pay -->
@@ -484,28 +486,30 @@ const handleDisburseSettlement = () => {
 
             <!-- Dynamic Sub-Table of Lines -->
             <h4 class="subtable-heading">Final Settlement Line Items</h4>
-            <table class="nested-mini-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Line Type</th>
-                  <th>Description</th>
-                  <th>Amount (ETB)</th>
-                  <th>Source</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(l, idx) in relatedSettlement.lines" :key="l.id">
-                  <td class="td-num">{{ idx + 1 }}</td>
-                  <td class="td-title">{{ l.line_type }}</td>
-                  <td class="td-dept">{{ l.description }}</td>
-                  <td class="font-numeric" :class="l.amount >= 0 ? 'text-success' : 'text-danger'">
-                    <MoneyValue :amount="l.amount" currency="ETB" />
-                  </td>
-                  <td class="td-cleared-by">{{ l.source_type }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-scroll-x">
+              <table class="nested-mini-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Line Type</th>
+                    <th>Description</th>
+                    <th>Amount (ETB)</th>
+                    <th>Source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(l, idx) in relatedSettlement.lines" :key="l.id">
+                    <td class="td-num">{{ idx + 1 }}</td>
+                    <td class="td-title">{{ l.line_type }}</td>
+                    <td class="td-dept">{{ l.description }}</td>
+                    <td class="font-numeric" :class="l.amount >= 0 ? 'text-success' : 'text-danger'">
+                      <MoneyValue :amount="l.amount" currency="ETB" />
+                    </td>
+                    <td class="td-cleared-by">{{ l.source_type }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
 
             <!-- Settlement Payout Governance & Sign-off Card (Schema lines 2061-2063) -->
             <div class="card-section" style="margin-top: 8px; padding-top: 20px; border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);">

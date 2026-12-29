@@ -2,7 +2,26 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  ChevronRight, ChevronDown, X, Check, Image as ImageIcon, User, Briefcase, Landmark, GraduationCap, ShieldCheck, Heart, Upload, PenTool, Info, Plus, Trash2, Table, Expand, ShieldAlert, MoreVertical, FileText
+  ChevronRight,
+  ChevronDown,
+  X,
+  Check,
+  User,
+  Briefcase,
+  Landmark,
+  GraduationCap,
+  ShieldCheck,
+  Heart,
+  Upload,
+  PenTool,
+  Info,
+  Plus,
+  Trash2,
+  Table,
+  Expand,
+  ShieldAlert,
+  MoreVertical,
+  Save
 } from 'lucide-vue-next';
 import BaseTabs from '../../components/common/navigation/BaseTabs.vue';
 import BaseButton from '../../components/common/ui/BaseButton.vue';
@@ -10,6 +29,7 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
 import FormFileUpload, { type SelectedSingleFilePayload } from '../../components/common/forms/FormFileUpload.vue';
+import PhotoUpload from '../../components/common/forms/PhotoUpload.vue';
 import FormCombobox, { type ComboboxOption } from '../../components/common/forms/FormCombobox.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
@@ -34,7 +54,6 @@ const breadcrumbItems = [
 const isSaved = ref(false);
 const isVerifying = ref(false);
 const isIdVerified = ref(false);
-const fileInput = ref<HTMLInputElement | null>(null);
 const sigFileName = ref('');
 const guaranteeFileName = ref('');
 const medicalFileInput = ref<HTMLInputElement | null>(null);
@@ -1933,19 +1952,7 @@ watch([() => form.value.hire_date, () => form.value.probation_months], ([hDate, 
 });
 
 // Media Handlers
-const triggerFileInput = () => fileInput.value?.click();
 const triggerMedicalInput = () => medicalFileInput.value?.click();
-
-const onFileSelected = (event: Event) => {
-  const target = event.target as HTMLInputElement;
-  if (target.files && target.files[0]) {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      form.value.avatar = e.target?.result as string;
-    };
-    reader.readAsDataURL(target.files[0]);
-  }
-};
 
 const resolvedSigFileRef = computed<string>({
   get: () => sigFileName.value || (form.value.signature ? 'signature-specimen.png' : ''),
@@ -2348,7 +2355,7 @@ onUnmounted(() => {
           
           <div v-if="showMoreMenu" class="header-more-dropdown" @click.stop>
             <button type="button" class="more-menu-item" @click="handleSaveAsDraft">
-              <FileText :size="14" class="menu-item-icon" />
+              <Save :size="14" class="menu-item-icon" />
               <span>Save as Draft</span>
             </button>
           </div>
@@ -2389,24 +2396,7 @@ onUnmounted(() => {
       <!-- Master Party Card (Always Open) -->
       <div class="clean-card master-party-card">
         <!-- Avatar Section -->
-        <div class="avatar-photo-row">
-          <div class="avatar-circle-box">
-            <img v-if="form.avatar" :src="form.avatar" class="avatar-circle-img" alt="Photo" />
-            <div v-else class="no-media-content">
-              <ImageIcon :size="26" class="no-media-icon" />
-              <span class="no-media-text">No Media</span>
-            </div>
-          </div>
-          <div class="avatar-meta-col">
-            <input ref="fileInput" type="file" accept="image/*" class="hidden-file-input" @change="onFileSelected" />
-            <AppButton variant="outline" size="md" @click="triggerFileInput">
-              Upload New Photo
-            </AppButton>
-            <span class="avatar-advice-text">
-              At least 800×800 px recommended and size should be less than 10MB. JPG or PNG is allowed
-            </span>
-          </div>
-        </div>
+        <PhotoUpload v-model="form.avatar" class="avatar-photo-row" />
 
         <!-- National ID Verification Row -->
         <div class="national-id-row">
@@ -3716,6 +3706,10 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.avatar-photo-row {
+  margin-bottom: 16px;
+}
+
 /* ─── Page Container & Header ─── */
 .employee-create-page {
   padding: 0;
@@ -3967,81 +3961,8 @@ onUnmounted(() => {
 }
 
 /* ─── Master Card Specifics (Avatar, ID, Subtitle) ─── */
-.avatar-photo-row {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  margin-bottom: 22px;
-}
-
-.avatar-circle-box {
-  width: 90px;
-  height: 90px;
-  border-radius: 50%;
-  background-color: var(--alias-color-background-hover, #f5f5f5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.avatar-circle-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.no-media-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.no-media-icon {
-  color: var(--alias-color-text-tertiary, #a1a1a1);
-}
-
-.no-media-text {
-  font-size: var(--qmt-font-size-xs, 11px);
-  color: var(--alias-color-text-tertiary, #a1a1a1);
-  margin-top: 3px;
-  font-weight: 500;
-}
-
-.avatar-meta-col {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-
 .hidden-file-input {
   display: none;
-}
-
-.btn-upload-photo {
-  height: 34px;
-  padding: 0 14px;
-  background: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  border-radius: 8px;
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 500;
-  color: var(--alias-color-text-secondary, #404040);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-.btn-upload-photo:hover {
-  background-color: var(--alias-color-background-primary, #fafafa);
-  border-color: var(--alias-color-border-primary, #d4d4d4);
-}
-
-.avatar-advice-text {
-  font-size: var(--qmt-font-size-xs, 11px);
-  color: var(--alias-color-text-tertiary, #737373);
-  line-height: 1.4;
 }
 
 /* National ID Verification Row */

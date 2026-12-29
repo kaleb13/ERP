@@ -451,58 +451,60 @@ const formatDate = (val?: string | null) => {
           </div>
 
           <div class="schedule-table-wrap">
-            <table class="schedule-table">
-              <thead>
-                <tr>
-                  <th class="th-no">No.</th>
-                  <th>Request Document</th>
-                  <th>Authorized Period</th>
-                  <th>Deducted Days</th>
-                  <th>Request Status</th>
-                  <th class="th-action">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr 
-                  v-for="(item, idx) in allocation.consumptions" 
-                  :key="item.request_id"
-                  class="table-row-clickable"
-                  @click="router.push(`/hr/leave-requests/${item.request_id}`)"
-                >
-                  <td class="td-no">{{ idx + 1 }}</td>
-                  <td>
-                    <span class="doc-code-link tabular-nums">{{ item.request_code }}</span>
-                  </td>
-                  <td class="td-meta-text">{{ item.date_range }}</td>
-                  <td>
-                    <span class="td-days-bold">{{ item.deducted_days.toFixed(1) }} Days</span>
-                  </td>
-                  <td>
-                    <BaseBadge color="success" size="sm">
-                      {{ item.request_status }}
-                    </BaseBadge>
-                  </td>
-                  <td class="td-action" @click.stop>
-                    <button 
-                      type="button"
-                      class="btn-icon-link" 
-                      @click="router.push(`/hr/leave-requests/${item.request_id}`)"
-                      title="Inspect Leave Request"
-                    >
-                      <ArrowUpRight :size="16" />
-                    </button>
-                  </td>
-                </tr>
+            <div class="table-scroll-x">
+              <table class="schedule-table">
+                <thead>
+                  <tr>
+                    <th class="th-no">No.</th>
+                    <th>Request Document</th>
+                    <th>Authorized Period</th>
+                    <th>Deducted Days</th>
+                    <th>Request Status</th>
+                    <th class="th-action">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr 
+                    v-for="(item, idx) in allocation.consumptions" 
+                    :key="item.request_id"
+                    class="table-row-clickable"
+                    @click="router.push(`/hr/leave-requests/${item.request_id}`)"
+                  >
+                    <td class="td-no">{{ idx + 1 }}</td>
+                    <td>
+                      <span class="doc-code-link tabular-nums">{{ item.request_code }}</span>
+                    </td>
+                    <td class="td-meta-text">{{ item.date_range }}</td>
+                    <td>
+                      <span class="td-days-bold">{{ item.deducted_days.toFixed(1) }} Days</span>
+                    </td>
+                    <td>
+                      <BaseBadge color="success" size="sm">
+                        {{ item.request_status }}
+                      </BaseBadge>
+                    </td>
+                    <td class="td-action" @click.stop>
+                      <button 
+                        type="button"
+                        class="btn-icon-link" 
+                        @click="router.push(`/hr/leave-requests/${item.request_id}`)"
+                        title="Inspect Leave Request"
+                      >
+                        <ArrowUpRight :size="16" />
+                      </button>
+                    </td>
+                  </tr>
 
-                <!-- Empty State -->
-                <tr v-if="allocation.consumptions.length === 0">
-                  <td colspan="6" class="empty-table-cell">
-                    <Clock :size="22" class="empty-icon text-muted" />
-                    <p class="empty-text">No employee leave requests have drawn from this allocation bucket yet.</p>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                  <!-- Empty State -->
+                  <tr v-if="allocation.consumptions.length === 0">
+                    <td colspan="6" class="empty-table-cell">
+                      <Clock :size="22" class="empty-icon text-muted" />
+                      <p class="empty-text">No employee leave requests have drawn from this allocation bucket yet.</p>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 

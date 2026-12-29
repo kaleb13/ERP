@@ -203,9 +203,16 @@ export interface PmsEvaluationSchemeRef {
 
 export interface PmsFormTemplateRef {
   id: number;
-  performance_framework_id: number;
+  /** Null when the form fits every framework. */
+  performance_framework_id: number | null;
   code: string;
   name: string;
+  purpose?: string;
+  /** Null or missing when the form is for every level or subject. */
+  scorecard_level_id?: number | null;
+  subject?: ScorecardSubjectType | null;
+  /** Accepted, and today falls inside its dates. */
+  usable?: boolean;
 }
 
 export const pmsScorecardLevelsCatalog: PmsScorecardLevelRef[] = [
@@ -279,6 +286,25 @@ export const pmsEvaluationSchemesCatalog: PmsEvaluationSchemeRef[] = [
   { id: 4, performance_framework_id: 2, code: 'BSC_EMPLOYEE_360', name: 'Corporate 360' },
   { id: 5, performance_framework_id: 3, code: 'RBM_PROGRAMME', name: 'Programme LogFrame' }
 ];
+
+/** Forms that may be picked now for these purposes; the one a record already uses always stays. */
+export function getUsableFormTemplates(
+  purposes: string[],
+  frameworkId?: number | null,
+  keepId?: number | null,
+  scorecardLevelId?: number | null
+): PmsFormTemplateRef[] {
+  const level = pmsScorecardLevelsCatalog.find((l) => l.id === scorecardLevelId);
+  return pmsFormTemplatesCatalog.filter(
+    (t) =>
+      t.id === keepId ||
+      (t.usable !== false &&
+        (!t.purpose || purposes.includes(t.purpose)) &&
+        (!frameworkId || t.performance_framework_id === null || t.performance_framework_id === frameworkId) &&
+        (!level || !t.scorecard_level_id || t.scorecard_level_id === level.id) &&
+        (!level || !t.subject || t.subject === level.subject))
+  );
+}
 
 export const pmsFormTemplatesCatalog: PmsFormTemplateRef[] = [
   { id: 1, performance_framework_id: 1, code: 'ET404_FORM_01', name: 'Form 1 Plan' },
@@ -581,7 +607,7 @@ export const measureDimensionOptions: Array<{ value: MeasureDimension; label: st
 export const measureAggregationOptions: Array<{ value: MeasureAggregation; label: string }> = [
   { value: 'sum', label: 'Sum' },
   { value: 'average', label: 'Average' },
-  { value: 'last', label: 'Last Reading' },
+  { value: 'last', label: 'Last Result' },
   { value: 'min', label: 'Minimum' },
   { value: 'max', label: 'Maximum' },
   { value: 'weighted_average', label: 'Weighted Average' }
@@ -753,6 +779,22 @@ export const getScorecardLevelById = (id?: number | null) =>
 export const getPerspectiveRefById = (id?: number | null) =>
   scorecardPerspectiveRefs().find((p) => p.id === id) || null;
 
+/** The logged-in employee: the same person as in the top bar, until the backend provides the session. */
+export const SIGNED_IN_EMPLOYEE_ID = 44;
+
+export const employeeEmail = (e: PmsEmployeeRef): string =>
+  `${e.name.toLowerCase().replace(/[^a-z]+/g, '.')}@haleta.et`;
+
+/** How every employee dropdown lists people: photo, name and email. */
+export const employeeOption = (e: PmsEmployeeRef) => ({
+  value: String(e.id),
+  label: e.name,
+  description: employeeEmail(e),
+  avatar: e.avatar,
+  avatarName: e.name,
+  tooltip: e.title
+});
+
 export const getEmployeeRefById = (id?: number | null) =>
   pmsEmployeesCatalog.find((e) => e.id === id) || null;
 
@@ -892,7 +934,7 @@ export const scorecardsStore = ref<ScorecardRecord[]>([
     adequacy_note: null,
     adequacy_checked_at: '2026-07-15',
     adequacy_checked_by_employee_id: 201,
-    monitoring_modality: 'Monthly executive review with Plan & Change Directorate verified readings and citizen wing half-year survey.',
+    monitoring_modality: 'Monthly executive review with Plan & Change Directorate verified results and citizen wing half-year survey.',
     locked_at: '2026-07-20',
     locked_by_employee_id: 201,
     reviewed_by_employee_id: 201,
@@ -1141,7 +1183,7 @@ export const scorecardsStore = ref<ScorecardRecord[]>([
     adequacy_note: null,
     adequacy_checked_at: null,
     adequacy_checked_by_employee_id: null,
-    monitoring_modality: 'Monthly desk review of verified readings, with a quarterly joint session with the institution.',
+    monitoring_modality: 'Monthly desk review of verified results, with a quarterly joint session with the institution.',
     locked_at: null,
     locked_by_employee_id: null,
     reviewed_by_employee_id: null,

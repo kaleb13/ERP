@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 import {
+  SIGNED_IN_EMPLOYEE_ID,
   scorecardsStore,
   scorecardObjectivesStore,
   scorecardMeasuresStore,
@@ -21,8 +22,9 @@ import {
 } from './scorecardData';
 import { frameworksStore } from './d1/pmsFrameworkData';
 import { computeMeasureAchievementPercent, getFrameworkIdForScorecard } from './measureActualData';
-import { bucketFitsPeriod, type TargetWindow } from './targetWindows';
+import { listTargetWindows, bucketFitsPeriod, type TargetWindow } from './targetWindows';
 import type { UploadedDocumentFile } from '../../components/common/forms/FormFileUpload.vue';
+import { formatDisplayDate } from '../../utils/dateFormat';
 
 // ═════════════════════════════════════════════════════════════════════════════
 // HR SECTION 14.6 — ACTION PLANS (3 SQL TABLES)
@@ -132,10 +134,10 @@ export interface ScorecardActivityTargetRecord {
 
 // ─── Options & Semantic Badge Helpers ────────────────────────────────────────
 
-export const activityGroupOptions: Array<{ value: ActivityGroupType; label: string }> = [
-  { value: 'objective', label: 'Objective' },
-  { value: 'initiative', label: 'Initiative' },
-  { value: 'learning_growth', label: 'Learning' }
+export const activityGroupOptions: Array<{ value: ActivityGroupType; label: string; description: string }> = [
+  { value: 'objective', label: 'Objective', description: 'Work toward a scorecard objective' },
+  { value: 'initiative', label: 'Initiative', description: 'A part of a strategic project' },
+  { value: 'learning_growth', label: 'Learning', description: 'Builds a person’s skills' }
 ];
 
 export const activityStateOptions: Array<{ value: ActivityState; label: string }> = [
@@ -147,12 +149,12 @@ export const activityStateOptions: Array<{ value: ActivityState; label: string }
   { value: 'carried_over', label: 'Carried Over' }
 ];
 
-export const activityRoleOptions: Array<{ value: ActivityRoleType; label: string }> = [
-  { value: 'responsible', label: 'Responsible' },
-  { value: 'accountable', label: 'Accountable' },
-  { value: 'consulted', label: 'Consulted' },
-  { value: 'informed', label: 'Informed' },
-  { value: 'support', label: 'Support' }
+export const activityRoleOptions: Array<{ value: ActivityRoleType; label: string; description: string }> = [
+  { value: 'responsible', label: 'Responsible', description: 'Does the work' },
+  { value: 'accountable', label: 'Accountable', description: 'Answers for the result' },
+  { value: 'consulted', label: 'Consulted', description: 'Gives advice when work starts' },
+  { value: 'informed', label: 'Informed', description: 'Told when it is done or delayed' },
+  { value: 'support', label: 'Support', description: 'Helps do the work' }
 ];
 
 export const activityBucketOptions: Array<{ value: TargetBucket; label: string }> = [
@@ -178,8 +180,9 @@ export function getActivityStateLabel(s: ActivityState): string {
 
 export function getActivityStateColor(s: ActivityState): BadgeColor {
   switch (s) {
+    // Purple, because blue looks the same as In Progress on tinted cards
     case 'planned':
-      return 'blue';
+      return 'purple';
     case 'in_progress':
       return 'primary';
     case 'done':
@@ -249,6 +252,72 @@ export const plannableScorecards = (): ScorecardRecord[] =>
     (s) => s.state === 'active' && !['cancelled', 'closed', 'evaluated'].includes(s.scorecard_state)
   );
 
+/** Scorecards a person plans work on: their own, their unit's or position's, and those they supervise. */
+export function scorecardsOf(employeeId: number): ScorecardRecord[] {
+  const me = getEmployeeRefById(employeeId);
+  return plannableScorecards().filter(
+    (s) =>
+      s.employee_id === employeeId ||
+      s.supervisor_employee_id === employeeId ||
+      (me &&
+        !s.employee_id &&
+        ((s.organization_unit_id !== null && s.organization_unit_id === me.organization_unit_id) ||
+          (s.job_position_id !== null && s.job_position_id === me.job_position_id && s.entity_id === me.entity_id)))
+  );
+}
+
+/** How work is counted unless a measure or the user says otherwise, so nobody has to choose it. */
+export const DEFAULT_SCORING = {
+  unit: 'number',
+  polarity: 'higher_is_better',
+  scoring_method: 'capped_linear'
+} as const;
+
+/** What the page already knows when Create Activity is clicked there. */
+export interface ActivityPrefill {
+  scorecardId?: number;
+  group?: ActivityGroupType;
+  objectiveId?: number;
+  initiativeId?: number;
+  parentId?: number;
+}
+
+/** Adds one activity; anything not given starts empty. */
+export function addActivity(
+  fields: Pick<ScorecardActivityRecord, 'name' | 'scorecard_id' | 'entity_id'> & Partial<ScorecardActivityRecord>,
+  actor: string
+): ScorecardActivityRecord {
+  const created: ScorecardActivityRecord = {
+    activity_group: 'objective',
+    scorecard_objective_id: null,
+    remark: null,
+    scorecard_measure_id: null,
+    strategic_initiative_id: null,
+    parent_id: null,
+    parent_scorecard_activity_id: null,
+    ...DEFAULT_SCORING,
+    weight_percent: null,
+    target_value: null,
+    responsible_employee_id: null,
+    job_position_id: null,
+    carried_from_activity_id: null,
+    carry_reason: null,
+    means_of_verification: null,
+    requires_evidence: false,
+    is_continuous: false,
+    start_date: null,
+    due_date: null,
+    activity_state: 'planned',
+    order: scorecardActivitiesStore.value.length + 1,
+    state: 'active',
+    logs: [{ id: Date.now(), category: 'lifecycle', actor, action: 'created this activity.', changed_at: todayIso() }],
+    ...fields,
+    id: scorecardActivitiesStore.value.reduce((max, a) => Math.max(max, a.id), 0) + 1
+  };
+  scorecardActivitiesStore.value.unshift(created);
+  return scorecardActivitiesStore.value[0];
+}
+
 export const countActivities = (scorecardId: number): number =>
   scorecardActivitiesStore.value.filter((a) => a.scorecard_id === scorecardId && a.state === 'active').length;
 
@@ -267,6 +336,36 @@ export function resolveActivityOwnerLabel(act: ScorecardActivityRecord): string 
   }
   return 'Unassigned';
 }
+
+/** What an employee does on an activity: the work itself, helping with it, or answering for it. */
+export type MyRole = 'doing' | 'support' | 'accountable';
+
+/** An employee's part in an activity, by name or through their position. Null when they have none of these. */
+export function myRoleOn(act: ScorecardActivityRecord, employeeId: number): MyRole | null {
+  const me = getEmployeeRefById(employeeId);
+  if (!me) return null;
+  const holds = (positionId: number | null) => positionId === me.job_position_id && act.entity_id === me.entity_id;
+  const owned = act.responsible_employee_id
+    ? act.responsible_employee_id === me.id
+    : act.job_position_id
+      ? holds(act.job_position_id)
+      : scorecardsStore.value.find((s) => s.id === act.scorecard_id)?.employee_id === me.id;
+  const has = (role: ActivityRoleType) =>
+    scorecardActivityAssignmentsStore.value.some(
+      (a) =>
+        a.scorecard_activity_id === act.id &&
+        a.state === 'active' &&
+        a.role === role &&
+        (a.employee_id === me.id || holds(a.job_position_id))
+    );
+  if (owned || has('responsible')) return 'doing';
+  if (has('support')) return 'support';
+  return has('accountable') ? 'accountable' : null;
+}
+
+/** Someone who supports or answers for the work sees its results, but the people doing it enter them. */
+export const isEnteredByOthers = (act: ScorecardActivityRecord, employeeId: number): boolean =>
+  ['support', 'accountable'].includes(myRoleOn(act, employeeId) ?? '');
 
 export function resolveAssignmentPartyDisplay(a: ScorecardActivityAssignmentRecord): {
   name: string;
@@ -310,6 +409,35 @@ export function getActivityAssignments(activityId: number) {
   return scorecardActivityAssignmentsStore.value
     .filter((a) => a.scorecard_activity_id === activityId && a.state === 'active')
     .sort((a, b) => a.order - b.order);
+}
+
+/** Planned work the evaluation cannot score yet, because it has no weight. */
+export const activitiesWithoutWeight = (scorecardId: number): ScorecardActivityRecord[] =>
+  scorecardActivitiesStore.value.filter(
+    (a) =>
+      a.scorecard_id === scorecardId &&
+      a.state === 'active' &&
+      !['dropped', 'carried_over'].includes(a.activity_state) &&
+      !a.weight_percent
+  );
+
+export function setActivityWeight(act: ScorecardActivityRecord, weight: number) {
+  act.weight_percent = weight;
+  act.logs.unshift({ id: Date.now(), category: 'lifecycle', actor: signedInName(), action: `set the weight to ${weight}%.`, changed_at: todayIso() });
+}
+
+/** The person who makes a change is the one the activity log names. */
+export const signedInName = (): string => getEmployeeRefById(SIGNED_IN_EMPLOYEE_ID)?.name ?? 'User';
+
+export const LOCKED_MOVE = 'Its results are locked, so it stays in Done.';
+
+/** "Results locked by X on Oct 12, 2026" for finished work with every result locked: it stays in Done. Else empty. */
+export function lockedText(act: ScorecardActivityRecord): string {
+  const targets = getActivityTargets(act.id);
+  if (act.activity_state !== 'done' || !targets.length || targets.some((t) => !t.locked_at)) return '';
+  const last = targets.reduce((a, b) => (a.locked_at! >= b.locked_at! ? a : b));
+  const by = getEmployeeRefById(last.locked_by_employee_id ?? 0)?.name;
+  return `Results locked${by ? ` by ${by}` : ''} on ${formatDisplayDate(last.locked_at!)}`;
 }
 
 export function getActivityTargets(activityId: number) {
@@ -398,6 +526,154 @@ export function rollUpActuals(activityId: number) {
   rollUpActuals(parent.id);
 }
 
+// ─── The plan of one scorecard ───────────────────────────────────────────────
+
+export const todayIso = (): string => new Date().toISOString().slice(0, 10);
+
+export const isOpenActivity = (act: ScorecardActivityRecord): boolean =>
+  act.state === 'active' && ['planned', 'in_progress', 'delayed'].includes(act.activity_state);
+
+export const isLateActivity = (act: ScorecardActivityRecord): boolean =>
+  isOpenActivity(act) &&
+  (act.activity_state === 'delayed' || Boolean(!act.is_continuous && act.due_date && act.due_date < todayIso()));
+
+/** Targets whose work is reported by the people the activity was passed down to. */
+export const isAddedUp = (row: ScorecardActivityTargetRecord): boolean =>
+  getPassedDownActivities(row.scorecard_activity_id).some((a) =>
+    getActivityTargets(a.id).some((t) => t.bucket_start >= row.bucket_start && t.bucket_end <= row.bucket_end)
+  );
+
+const openTargets = (act: ScorecardActivityRecord) =>
+  isOpenActivity(act)
+    ? getActivityTargets(act.id).filter((t) => !t.locked_at && t.bucket_start <= todayIso() && !isAddedUp(t))
+    : [];
+
+/** The first date an open activity asks for something: a target without a result, or its own due date. */
+export function nextDue(act: ScorecardActivityRecord): string {
+  if (!isOpenActivity(act)) return '';
+  const dates = getActivityTargets(act.id)
+    .filter((t) => t.actual_value === null && !t.locked_at && !isAddedUp(t))
+    .map((t) => t.bucket_end);
+  if (!act.is_continuous && act.due_date) dates.push(act.due_date);
+  return dates.sort()[0] ?? '';
+}
+
+export function addDays(iso: string, days: number): string {
+  const date = new Date(`${iso}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Weeks run from Monday to Sunday. */
+export const endOfWeek = (iso: string): string => addDays(iso, (7 - new Date(`${iso}T00:00:00Z`).getUTCDay()) % 7);
+
+/** The oldest target whose dates have passed without a result. */
+export const dueTarget = (act: ScorecardActivityRecord): ScorecardActivityTargetRecord | undefined =>
+  openTargets(act).find((t) => t.actual_value === null && t.bucket_end < todayIso());
+
+/** What Report opens: the due target, else the one running now. */
+export const reportableTarget = (act: ScorecardActivityRecord): ScorecardActivityTargetRecord | undefined =>
+  dueTarget(act) ?? openTargets(act).pop();
+
+export interface PlanGroup {
+  key: string;
+  kind: ActivityGroupType;
+  /** The objective or initiative; null for learning. */
+  id: number | null;
+  name: string;
+  /** The objective above this one. */
+  partOf: string;
+  activities: ScorecardActivityRecord[];
+}
+
+const planActivities = (scorecardId: number, withInactive = false) =>
+  scorecardActivitiesStore.value
+    .filter((a) => a.scorecard_id === scorecardId && (withInactive || a.state === 'active'))
+    .sort((a, b) => a.order - b.order);
+
+/** Every objective with the activities that reach it, then initiatives and learning without an objective. */
+export function planGroups(scorecardId: number, withInactive = false): PlanGroup[] {
+  const activities = planActivities(scorecardId, withInactive);
+  const objectives = scorecardObjectivesStore.value
+    .filter((o) => o.scorecard_id === scorecardId)
+    .sort((a, b) => a.order - b.order);
+  const groups: PlanGroup[] = objectives
+    .map((o) => ({
+      key: `objective-${o.id}`,
+      kind: 'objective' as const,
+      id: o.id,
+      name: o.name,
+      partOf: objectives.find((p) => p.id === o.parent_id)?.name ?? '',
+      activities: activities.filter((a) => a.scorecard_objective_id === o.id)
+    }))
+    // An objective split into smaller ones is planned through them
+    .filter((g) => g.activities.length > 0 || !objectives.some((o) => o.parent_id === g.id));
+  const rest = activities.filter((a) => !objectives.some((o) => o.id === a.scorecard_objective_id));
+  new Set(rest.filter((a) => a.strategic_initiative_id).map((a) => a.strategic_initiative_id)).forEach((id) =>
+    groups.push({
+      key: `initiative-${id}`,
+      kind: 'initiative',
+      id,
+      name: pmsInitiativesCatalog.find((i) => i.id === id)?.name ?? 'Initiative',
+      partOf: '',
+      activities: rest.filter((a) => a.strategic_initiative_id === id)
+    })
+  );
+  const learning = rest.filter((a) => !a.strategic_initiative_id);
+  if (learning.length) {
+    groups.push({ key: 'learning', kind: 'learning_growth', id: null, name: 'Learning', partOf: '', activities: learning });
+  }
+  return groups;
+}
+
+export interface PlanLine {
+  activity: ScorecardActivityRecord;
+  depth: number;
+  childCount: number;
+  /** Set when the major activity is listed under another objective. */
+  stepOf: string;
+}
+
+/** Each activity followed by its steps, skipping steps under a closed one. */
+export function planLines(activities: ScorecardActivityRecord[], closed: ReadonlySet<number>): PlanLine[] {
+  const ids = new Set(activities.map((a) => a.id));
+  const lines: PlanLine[] = [];
+  const walk = (list: ScorecardActivityRecord[], depth: number) =>
+    list.forEach((activity) => {
+      const steps = activities.filter((a) => a.parent_id === activity.id);
+      const above = depth === 0 ? scorecardActivitiesStore.value.find((a) => a.id === activity.parent_id) : undefined;
+      lines.push({ activity, depth, childCount: steps.length, stepOf: above?.name ?? '' });
+      if (!closed.has(activity.id)) walk(steps, depth + 1);
+    });
+  walk(activities.filter((a) => a.parent_id === null || !ids.has(a.parent_id)), 0);
+  return lines;
+}
+
+/** Dropped and carried-over activities are no longer part of the work to finish. */
+export function countDone(activities: ScorecardActivityRecord[]) {
+  const counted = activities.filter(
+    (a) => a.state === 'active' && !['dropped', 'carried_over'].includes(a.activity_state)
+  );
+  const done = counted.filter((a) => a.activity_state === 'done').length;
+  return { done, total: counted.length, percent: counted.length ? (done / counted.length) * 100 : 0 };
+}
+
+export function planSummary(scorecardId: number) {
+  const activities = planActivities(scorecardId);
+  const today = todayIso();
+  const dueDates = activities
+    .filter((a) => isOpenActivity(a) && !a.is_continuous && a.due_date && a.due_date >= today)
+    .map((a) => a.due_date!)
+    .sort();
+  return {
+    ...countDone(activities),
+    late: activities.filter(isLateActivity).length,
+    reportsDue: activities.filter((a) => dueTarget(a)).length,
+    nextDue: dueDates[0] ?? '',
+    unplanned: planGroups(scorecardId).filter((g) => g.activities.length === 0).length
+  };
+}
+
 // ─── Time targets ────────────────────────────────────────────────────────────
 
 export function activityPeriod(scorecardId: number): TargetWindow | null {
@@ -435,20 +711,40 @@ export const activityEvidenceStore = ref<Record<number, UploadedDocumentFile[]>>
   ]
 });
 
+/** What the people who do not do the work themselves read while its document is missing. */
+export const waitingForEvidence = (act: ScorecardActivityRecord): string =>
+  `${resolveActivityOwnerLabel(act)} needs to attach a document before this can be marked Done.`;
+
 export const doneBlocker = (act: ScorecardActivityRecord): string =>
   act.requires_evidence && !activityEvidenceStore.value[act.id]?.length
-    ? 'Attach the evidence first. This activity needs it before it is Done.'
+    ? 'Attach evidence first. This activity needs a document before it can be Done.'
     : '';
+
+/**
+ * Where an activity can move: any other status, forwards or back. Only open work can be carried over, and once its
+ * copy runs on a later scorecard the old activity stays put, so the same work never counts twice.
+ */
+export function possibleActivityStates(act: ScorecardActivityRecord): ActivityState[] {
+  if (act.state !== 'active' || lockedText(act)) return [];
+  const continued =
+    act.activity_state === 'carried_over' &&
+    scorecardActivitiesStore.value.some((a) => a.carried_from_activity_id === act.id && a.state === 'active');
+  if (continued) return [];
+  return activityStateOptions
+    .map((o) => o.value)
+    .filter((value) => value !== act.activity_state && (value !== 'carried_over' || isOpenActivity(act)));
+}
 
 /** Returns why the change is refused, or an empty text once it is made. */
 export function changeActivityState(act: ScorecardActivityRecord, next: ActivityState, reason = ''): string {
+  if (lockedText(act)) return LOCKED_MOVE;
   if (next === 'done' && doneBlocker(act)) return doneBlocker(act);
   const from = getActivityStateLabel(act.activity_state);
   act.activity_state = next;
   act.logs.unshift({
     id: Date.now(),
     category: 'lifecycle',
-    actor: resolveActivityOwnerLabel(act),
+    actor: signedInName(),
     action: `moved activity from ${from} to ${getActivityStateLabel(next)}${reason.trim() ? ` (${reason.trim()})` : ''}.`,
     changed_at: new Date().toISOString().slice(0, 10)
   });
@@ -595,6 +891,44 @@ export function passActivityDown(act: ScorecardActivityRecord, options: CopyOpti
   return copy;
 }
 
+/** Results are entered on dated targets, so a total without any gets one over the activity's own dates. */
+export function addTotalTarget(act: ScorecardActivityRecord) {
+  const period = activityPeriod(act.scorecard_id);
+  if (act.target_value === null || !period || getActivityTargets(act.id).length) return;
+  const end = act.due_date ?? period.end;
+  const start = act.start_date ?? (act.due_date ? end : period.start);
+  // The shortest interval that holds the whole activity, else the longest one its last day is in
+  const windows = activityBucketsFor(act.scorecard_id)
+    .reverse()
+    .flatMap(({ value }) => listTargetWindows(value, period).map((w) => ({ bucket: value, ...w })))
+    .filter((w) => w.start <= end && w.end >= end);
+  const window = windows.find((w) => w.start <= start) ?? windows.pop();
+  if (!window) return;
+  scorecardActivityTargetsStore.value.push({
+    id: nextRowId(scorecardActivityTargetsStore.value),
+    entity_id: act.entity_id,
+    scorecard_activity_id: act.id,
+    bucket: window.bucket,
+    bucket_start: window.start,
+    bucket_end: window.end,
+    target_value: act.target_value,
+    actual_value: null,
+    achievement_percent: null,
+    problems: null,
+    solutions: null,
+    reported_at: null,
+    reported_by_employee_id: null,
+    progress_report_id: null,
+    locked_at: null,
+    locked_by_employee_id: null,
+    correction_reason: null,
+    corrected_by_employee_id: null,
+    correction_approved_by_employee_id: null,
+    corrected_at: null,
+    state: 'active'
+  });
+}
+
 /** A named doer's own scorecard gets the activity by itself when it is clear where it goes. */
 export function passDownToDoers(act: ScorecardActivityRecord): ScorecardActivityRecord[] {
   const doers = getActivityAssignments(act.id)
@@ -668,7 +1002,7 @@ export const scorecardActivitiesStore = ref<ScorecardActivityRecord[]>([
         id: 7102,
         category: 'bucket',
         actor: 'Tigist Alemu',
-        action: 'locked Q1 bucket reading (158 / 150 files — 105.3%) during quarterly review.',
+        action: 'locked Q1 bucket result (158 / 150 files — 105.3%) during quarterly review.',
         changed_at: '2026-10-12'
       },
       {
@@ -881,6 +1215,254 @@ export const scorecardActivitiesStore = ref<ScorecardActivityRecord[]>([
         changed_at: '2026-12-09'
       }
     ]
+  },
+  {
+    id: 7,
+    name: 'Digitise Old Files',
+    entity_id: 20,
+    scorecard_id: 2,
+    scorecard_objective_id: 7,
+    activity_group: 'objective',
+    remark: null,
+    scorecard_measure_id: null,
+    strategic_initiative_id: null,
+    parent_id: null,
+    parent_scorecard_activity_id: null,
+    unit: 'number',
+    polarity: 'higher_is_better',
+    scoring_method: 'capped_linear',
+    weight_percent: 30,
+    target_value: 600,
+    responsible_employee_id: 202,
+    job_position_id: null,
+    carried_from_activity_id: null,
+    carry_reason: null,
+    means_of_verification: null,
+    requires_evidence: false,
+    is_continuous: false,
+    start_date: '2026-07-08',
+    due_date: '2027-03-31',
+    activity_state: 'in_progress',
+    order: 2,
+    state: 'active',
+    logs: []
+  },
+  {
+    id: 8,
+    name: 'Scan Paper Files',
+    entity_id: 20,
+    scorecard_id: 2,
+    scorecard_objective_id: 7,
+    activity_group: 'objective',
+    remark: null,
+    scorecard_measure_id: null,
+    strategic_initiative_id: null,
+    parent_id: 7,
+    parent_scorecard_activity_id: null,
+    unit: 'number',
+    polarity: 'higher_is_better',
+    scoring_method: 'capped_linear',
+    weight_percent: 20,
+    target_value: 400,
+    responsible_employee_id: 202,
+    job_position_id: null,
+    carried_from_activity_id: null,
+    carry_reason: null,
+    means_of_verification: null,
+    requires_evidence: false,
+    is_continuous: false,
+    start_date: '2026-07-08',
+    due_date: '2026-12-20',
+    activity_state: 'in_progress',
+    order: 3,
+    state: 'active',
+    logs: []
+  },
+  {
+    id: 9,
+    name: 'Call Renewal Clients',
+    entity_id: 20,
+    scorecard_id: 2,
+    scorecard_objective_id: 8,
+    activity_group: 'objective',
+    remark: null,
+    scorecard_measure_id: null,
+    strategic_initiative_id: null,
+    parent_id: null,
+    parent_scorecard_activity_id: null,
+    unit: 'number',
+    polarity: 'higher_is_better',
+    scoring_method: 'capped_linear',
+    weight_percent: 30,
+    target_value: 60,
+    responsible_employee_id: 202,
+    job_position_id: null,
+    carried_from_activity_id: null,
+    carry_reason: null,
+    means_of_verification: null,
+    requires_evidence: false,
+    is_continuous: false,
+    start_date: '2027-01-09',
+    due_date: '2027-04-30',
+    activity_state: 'planned',
+    order: 4,
+    state: 'active',
+    logs: []
+  },
+  {
+    id: 10,
+    name: 'Review Monthly Close',
+    entity_id: 3,
+    scorecard_id: 5,
+    scorecard_objective_id: 18,
+    activity_group: 'objective',
+    remark: null,
+    scorecard_measure_id: null,
+    strategic_initiative_id: null,
+    parent_id: null,
+    parent_scorecard_activity_id: null,
+    unit: 'number',
+    polarity: 'higher_is_better',
+    scoring_method: 'exact_target',
+    weight_percent: 15,
+    target_value: 12,
+    responsible_employee_id: 44,
+    job_position_id: null,
+    carried_from_activity_id: null,
+    carry_reason: null,
+    means_of_verification: null,
+    requires_evidence: false,
+    is_continuous: true,
+    start_date: null,
+    due_date: null,
+    activity_state: 'in_progress',
+    order: 2,
+    state: 'active',
+    logs: []
+  },
+  {
+    id: 11,
+    name: 'Approve Tax Returns',
+    entity_id: 3,
+    scorecard_id: 5,
+    scorecard_objective_id: 19,
+    activity_group: 'objective',
+    remark: null,
+    scorecard_measure_id: null,
+    strategic_initiative_id: null,
+    parent_id: null,
+    parent_scorecard_activity_id: null,
+    unit: 'number',
+    polarity: 'higher_is_better',
+    scoring_method: 'exact_target',
+    weight_percent: 15,
+    target_value: 6,
+    responsible_employee_id: 44,
+    job_position_id: null,
+    carried_from_activity_id: null,
+    carry_reason: null,
+    means_of_verification: null,
+    requires_evidence: true,
+    is_continuous: false,
+    start_date: '2026-07-08',
+    due_date: todayIso(), // Always due today, so the Today view has something to show
+    activity_state: 'in_progress',
+    order: 3,
+    state: 'active',
+    logs: []
+  },
+  {
+    id: 12,
+    name: 'Train Payroll Team',
+    entity_id: 3,
+    scorecard_id: 5,
+    scorecard_objective_id: 18,
+    activity_group: 'objective',
+    remark: null,
+    scorecard_measure_id: null,
+    strategic_initiative_id: null,
+    parent_id: null,
+    parent_scorecard_activity_id: null,
+    unit: 'number',
+    polarity: 'higher_is_better',
+    scoring_method: 'exact_target',
+    weight_percent: 10,
+    target_value: 8,
+    responsible_employee_id: 44,
+    job_position_id: null,
+    carried_from_activity_id: null,
+    carry_reason: null,
+    means_of_verification: null,
+    requires_evidence: false,
+    is_continuous: false,
+    start_date: '2027-01-11',
+    due_date: '2027-02-28',
+    activity_state: 'planned',
+    order: 4,
+    state: 'active',
+    logs: []
+  },
+  {
+    id: 13,
+    name: 'Update Close Checklist',
+    entity_id: 3,
+    scorecard_id: 5,
+    scorecard_objective_id: 18,
+    activity_group: 'objective',
+    remark: null,
+    scorecard_measure_id: null,
+    strategic_initiative_id: null,
+    parent_id: null,
+    parent_scorecard_activity_id: null,
+    unit: 'number',
+    polarity: 'higher_is_better',
+    scoring_method: 'exact_target',
+    weight_percent: 10,
+    target_value: 1,
+    responsible_employee_id: 44,
+    job_position_id: null,
+    carried_from_activity_id: null,
+    carry_reason: null,
+    means_of_verification: null,
+    requires_evidence: false,
+    is_continuous: false,
+    start_date: '2026-09-11',
+    due_date: '2026-10-30',
+    activity_state: 'done',
+    order: 5,
+    state: 'active',
+    logs: []
+  },
+  {
+    id: 14,
+    name: 'File Pension Returns',
+    entity_id: 3,
+    scorecard_id: 5,
+    scorecard_objective_id: 19,
+    activity_group: 'objective',
+    remark: null,
+    scorecard_measure_id: null,
+    strategic_initiative_id: null,
+    parent_id: null,
+    parent_scorecard_activity_id: null,
+    unit: 'number',
+    polarity: 'higher_is_better',
+    scoring_method: 'exact_target',
+    weight_percent: null,
+    target_value: 2,
+    responsible_employee_id: 22,
+    job_position_id: null,
+    carried_from_activity_id: null,
+    carry_reason: null,
+    means_of_verification: null,
+    requires_evidence: false,
+    is_continuous: false,
+    start_date: '2026-09-11',
+    due_date: '2026-10-09',
+    activity_state: 'done',
+    order: 6,
+    state: 'active',
+    logs: []
   }
 ]);
 
@@ -893,8 +1475,17 @@ export const scorecardActivityAssignmentsStore = ref<ScorecardActivityAssignment
   { id: 6, entity_id: 20, scorecard_activity_id: 3, role: 'responsible', employee_id: 202, job_position_id: null, organization_unit_id: null, committee_id: null, note: 'Leads backlog clearance across Teams 1 & 2.', order: 1, state: 'active' },
   { id: 7, entity_id: 20, scorecard_activity_id: 3, role: 'accountable', employee_id: 201, job_position_id: null, organization_unit_id: null, committee_id: null, note: 'Approves final backlog closure sign-off.', order: 2, state: 'active' },
   { id: 8, entity_id: 3, scorecard_activity_id: 4, role: 'responsible', employee_id: 22, job_position_id: null, organization_unit_id: null, committee_id: null, note: 'Prepares monthly bank & payroll reconciliation.', order: 1, state: 'active' },
-  { id: 9, entity_id: 3, scorecard_activity_id: 4, role: 'accountable', employee_id: null, job_position_id: null, organization_unit_id: null, committee_id: 6, note: 'Group Executive Committee financial close oversight.', order: 2, state: 'active' },
-  { id: 10, entity_id: 30, scorecard_activity_id: 5, role: 'responsible', employee_id: 301, job_position_id: null, organization_unit_id: null, committee_id: null, note: 'Coordinates woreda WASH field trainers.', order: 1, state: 'active' }
+  { id: 9, entity_id: 3, scorecard_activity_id: 4, role: 'accountable', employee_id: 44, job_position_id: null, organization_unit_id: null, committee_id: null, note: 'Checks the reconciliation before the month closes.', order: 2, state: 'active' },
+  { id: 10, entity_id: 30, scorecard_activity_id: 5, role: 'responsible', employee_id: 301, job_position_id: null, organization_unit_id: null, committee_id: null, note: 'Coordinates woreda WASH field trainers.', order: 1, state: 'active' },
+  { id: 11, entity_id: 3, scorecard_activity_id: 10, role: 'responsible', employee_id: 44, job_position_id: null, organization_unit_id: null, committee_id: null, note: null, order: 1, state: 'active' },
+  { id: 12, entity_id: 3, scorecard_activity_id: 11, role: 'responsible', employee_id: 44, job_position_id: null, organization_unit_id: null, committee_id: null, note: null, order: 1, state: 'active' },
+  { id: 13, entity_id: 3, scorecard_activity_id: 12, role: 'responsible', employee_id: 44, job_position_id: null, organization_unit_id: null, committee_id: null, note: null, order: 1, state: 'active' },
+  { id: 14, entity_id: 3, scorecard_activity_id: 13, role: 'responsible', employee_id: 44, job_position_id: null, organization_unit_id: null, committee_id: null, note: null, order: 1, state: 'active' },
+  { id: 15, entity_id: 3, scorecard_activity_id: 10, role: 'support', employee_id: 22, job_position_id: null, organization_unit_id: null, committee_id: null, note: 'Prepares the reconciliation pack.', order: 2, state: 'active' },
+  { id: 16, entity_id: 3, scorecard_activity_id: 10, role: 'informed', employee_id: null, job_position_id: null, organization_unit_id: 6, committee_id: null, note: 'Told when the month is closed.', order: 3, state: 'active' },
+  { id: 17, entity_id: 3, scorecard_activity_id: 12, role: 'support', employee_id: 22, job_position_id: null, organization_unit_id: null, committee_id: null, note: 'Books the room and sends invitations.', order: 2, state: 'active' },
+  { id: 18, entity_id: 3, scorecard_activity_id: 14, role: 'responsible', employee_id: 22, job_position_id: null, organization_unit_id: null, committee_id: null, note: null, order: 1, state: 'active' },
+  { id: 19, entity_id: 3, scorecard_activity_id: 14, role: 'support', employee_id: 44, job_position_id: null, organization_unit_id: null, committee_id: null, note: 'Explains the new pension rules.', order: 2, state: 'active' }
 ]);
 
 export const scorecardActivityTargetsStore = ref<ScorecardActivityTargetRecord[]>([
@@ -1053,6 +1644,260 @@ export const scorecardActivityTargetsStore = ref<ScorecardActivityTargetRecord[]
     progress_report_id: null,
     locked_at: null,
     locked_by_employee_id: null,
+    correction_reason: null,
+    corrected_by_employee_id: null,
+    correction_approved_by_employee_id: null,
+    corrected_at: null,
+    state: 'active'
+  },
+  {
+    id: 8,
+    entity_id: 20,
+    scorecard_activity_id: 7,
+    bucket: 'quarter',
+    bucket_start: '2026-07-08',
+    bucket_end: '2026-10-10',
+    target_value: 200,
+    actual_value: 185,
+    achievement_percent: 92.5,
+    problems: null,
+    solutions: null,
+    reported_at: '2026-10-10',
+    reported_by_employee_id: 202,
+    progress_report_id: null,
+    locked_at: null,
+    locked_by_employee_id: null,
+    correction_reason: null,
+    corrected_by_employee_id: null,
+    correction_approved_by_employee_id: null,
+    corrected_at: null,
+    state: 'active'
+  },
+  {
+    id: 9,
+    entity_id: 20,
+    scorecard_activity_id: 7,
+    bucket: 'quarter',
+    bucket_start: '2026-10-11',
+    bucket_end: '2027-01-08',
+    target_value: 200,
+    actual_value: null,
+    achievement_percent: null,
+    problems: null,
+    solutions: null,
+    reported_at: null,
+    reported_by_employee_id: null,
+    progress_report_id: null,
+    locked_at: null,
+    locked_by_employee_id: null,
+    correction_reason: null,
+    corrected_by_employee_id: null,
+    correction_approved_by_employee_id: null,
+    corrected_at: null,
+    state: 'active'
+  },
+  {
+    id: 10,
+    entity_id: 20,
+    scorecard_activity_id: 8,
+    bucket: 'month',
+    bucket_start: '2026-10-11',
+    bucket_end: '2026-11-09',
+    target_value: 200,
+    actual_value: 140,
+    achievement_percent: 70,
+    problems: null,
+    solutions: null,
+    reported_at: '2026-11-09',
+    reported_by_employee_id: 202,
+    progress_report_id: null,
+    locked_at: null,
+    locked_by_employee_id: null,
+    correction_reason: null,
+    corrected_by_employee_id: null,
+    correction_approved_by_employee_id: null,
+    corrected_at: null,
+    state: 'active'
+  },
+  {
+    id: 11,
+    entity_id: 20,
+    scorecard_activity_id: 8,
+    bucket: 'month',
+    bucket_start: '2026-11-10',
+    bucket_end: '2026-12-09',
+    target_value: 200,
+    actual_value: null,
+    achievement_percent: null,
+    problems: null,
+    solutions: null,
+    reported_at: null,
+    reported_by_employee_id: null,
+    progress_report_id: null,
+    locked_at: null,
+    locked_by_employee_id: null,
+    correction_reason: null,
+    corrected_by_employee_id: null,
+    correction_approved_by_employee_id: null,
+    corrected_at: null,
+    state: 'active'
+  },
+  {
+    id: 12,
+    entity_id: 3,
+    scorecard_activity_id: 10,
+    bucket: 'month',
+    bucket_start: '2026-10-11',
+    bucket_end: '2026-11-09',
+    target_value: 1,
+    actual_value: 1,
+    achievement_percent: 100.0,
+    problems: null,
+    solutions: null,
+    reported_at: '2026-11-10',
+    reported_by_employee_id: 44,
+    progress_report_id: null,
+    locked_at: null,
+    locked_by_employee_id: null,
+    correction_reason: null,
+    corrected_by_employee_id: null,
+    correction_approved_by_employee_id: null,
+    corrected_at: null,
+    state: 'active'
+  },
+  {
+    id: 13,
+    entity_id: 3,
+    scorecard_activity_id: 10,
+    bucket: 'month',
+    bucket_start: '2026-11-10',
+    bucket_end: '2026-12-09',
+    target_value: 1,
+    actual_value: null,
+    achievement_percent: null,
+    problems: null,
+    solutions: null,
+    reported_at: null,
+    reported_by_employee_id: null,
+    progress_report_id: null,
+    locked_at: null,
+    locked_by_employee_id: null,
+    correction_reason: null,
+    corrected_by_employee_id: null,
+    correction_approved_by_employee_id: null,
+    corrected_at: null,
+    state: 'active'
+  },
+  {
+    id: 14,
+    entity_id: 3,
+    scorecard_activity_id: 11,
+    bucket: 'quarter',
+    bucket_start: '2026-07-08',
+    bucket_end: '2026-10-10',
+    target_value: 3,
+    actual_value: 3,
+    achievement_percent: 100.0,
+    problems: null,
+    solutions: null,
+    reported_at: '2026-10-11',
+    reported_by_employee_id: 44,
+    progress_report_id: null,
+    locked_at: null,
+    locked_by_employee_id: null,
+    correction_reason: null,
+    corrected_by_employee_id: null,
+    correction_approved_by_employee_id: null,
+    corrected_at: null,
+    state: 'active'
+  },
+  {
+    id: 15,
+    entity_id: 3,
+    scorecard_activity_id: 11,
+    bucket: 'quarter',
+    bucket_start: '2026-10-11',
+    bucket_end: '2027-01-07',
+    target_value: 3,
+    actual_value: null,
+    achievement_percent: null,
+    problems: null,
+    solutions: null,
+    reported_at: null,
+    reported_by_employee_id: null,
+    progress_report_id: null,
+    locked_at: null,
+    locked_by_employee_id: null,
+    correction_reason: null,
+    corrected_by_employee_id: null,
+    correction_approved_by_employee_id: null,
+    corrected_at: null,
+    state: 'active'
+  },
+  // Always this week, so the This Week view has something to show
+  {
+    id: 90,
+    entity_id: 3,
+    scorecard_activity_id: 4,
+    bucket: 'week',
+    bucket_start: addDays(endOfWeek(todayIso()), -6),
+    bucket_end: endOfWeek(todayIso()),
+    target_value: 1,
+    actual_value: null,
+    achievement_percent: null,
+    problems: null,
+    solutions: null,
+    reported_at: null,
+    reported_by_employee_id: null,
+    progress_report_id: null,
+    locked_at: null,
+    locked_by_employee_id: null,
+    correction_reason: null,
+    corrected_by_employee_id: null,
+    correction_approved_by_employee_id: null,
+    corrected_at: null,
+    state: 'active'
+  },
+  {
+    id: 16,
+    entity_id: 3,
+    scorecard_activity_id: 13,
+    bucket: 'quarter',
+    bucket_start: '2026-07-08',
+    bucket_end: '2026-10-10',
+    target_value: 1,
+    actual_value: 1,
+    achievement_percent: 100.0,
+    problems: null,
+    solutions: null,
+    reported_at: '2026-10-11',
+    reported_by_employee_id: 44,
+    progress_report_id: null,
+    locked_at: null,
+    locked_by_employee_id: null,
+    correction_reason: null,
+    corrected_by_employee_id: null,
+    correction_approved_by_employee_id: null,
+    corrected_at: null,
+    state: 'active'
+  },
+  {
+    id: 17,
+    entity_id: 3,
+    scorecard_activity_id: 14,
+    bucket: 'quarter',
+    bucket_start: '2026-07-08',
+    bucket_end: '2026-10-10',
+    target_value: 2,
+    actual_value: 2,
+    achievement_percent: 100.0,
+    problems: null,
+    solutions: null,
+    reported_at: '2026-10-11',
+    reported_by_employee_id: 22,
+    progress_report_id: null,
+    locked_at: '2026-10-12',
+    locked_by_employee_id: 44,
     correction_reason: null,
     corrected_by_employee_id: null,
     correction_approved_by_employee_id: null,

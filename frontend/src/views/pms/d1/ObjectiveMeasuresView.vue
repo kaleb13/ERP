@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../../components/common/forms/FormToggle.vue';
 import { computed, reactive, ref, watch } from 'vue';
 import {
   Plus,
@@ -745,11 +746,12 @@ function getTargetActions(row: MeasureTargetRow): DropdownMenuItem[] {
         <table class="d1-table">
           <thead>
             <tr>
+              <th class="th-checkbox">
+                <FormCheckbox :modelValue="isAllSelected" :indeterminate="isPartialSelected" size="sm" @update:modelValue="(v) => toggleSelectAll(Boolean(v))" />
+              </th>
+              <th class="th-row-num">#</th>
               <th class="d1-th-lead d1-th-sortable" @click="handleSort('measure')">
                 <div class="d1-lead-wrap">
-                  <div @click.stop>
-                    <FormCheckbox :modelValue="isAllSelected" :indeterminate="isPartialSelected" size="sm" @update:modelValue="(v) => toggleSelectAll(Boolean(v))" />
-                  </div>
                   <span class="d1-th-inner">
                     Measure & Objective
                     <ArrowUp v-if="sortKey === 'measure' && sortOrder === 'asc'" :size="16" class="d1-sort-icon" />
@@ -784,11 +786,14 @@ function getTargetActions(row: MeasureTargetRow): DropdownMenuItem[] {
             </tr>
           </thead>
           <tbody>
-            <tr v-if="!pagedBindings.length"><td :colspan="visibleColCount" class="d1-empty-row">No measure bindings match the current filters.</td></tr>
-            <tr v-for="row in pagedBindings" :key="row.id" class="d1-row-clickable" @click="drawerBinding = row">
+            <tr v-if="!pagedBindings.length"><td :colspan="visibleColCount + 2" class="d1-empty-row">No measure bindings match the current filters.</td></tr>
+            <tr v-for="(row, rowIndex) in pagedBindings" :key="row.id" class="d1-row-clickable" @click="drawerBinding = row">
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox :modelValue="selectedBindingIds.includes(row.id)" size="sm" @update:modelValue="(v) => toggleRow(row.id, Boolean(v))" />
+              </td>
+              <td class="td-row-num tabular-nums">{{ (currentPage - 1) * perPage + rowIndex + 1 }}</td>
               <td class="d1-td-lead" @click.stop>
                 <div class="d1-lead-wrap">
-                  <FormCheckbox :modelValue="selectedBindingIds.includes(row.id)" size="sm" @update:modelValue="(v) => toggleRow(row.id, Boolean(v))" />
                   <div class="d1-cell-stack">
                     <span class="d1-cell-primary d1-cell-primary--link" @click="drawerBinding = row">{{ getMeasureName(row.measure_id) }}</span>
                     <span class="d1-cell-sub">{{ getMeasureCode(row.measure_id) }} · {{ getObjectiveLabel(row.strategic_objective_id) }}</span>
@@ -806,10 +811,7 @@ function getTargetActions(row: MeasureTargetRow): DropdownMenuItem[] {
                 <span v-else>{{ row.baseline_text || '—' }}</span>
               </td>
               <td v-if="isColVisible('cumulative')">
-                <div class="d1-lead-wrap" style="gap: 8px">
-                  <FormCheckbox :modelValue="row.targets_cumulative" size="sm" disabled :aria-label="`Cumulative for ${row.id}`" />
-                  <span>{{ row.targets_cumulative ? 'Yes' : 'No' }}</span>
-                </div>
+                <FormToggle :model-value="Boolean(row.targets_cumulative)" size="sm" disabled :label="row.targets_cumulative ? 'Yes' : 'No'" :aria-label="`Cumulative for ${row.id}`" />
               </td>
               <td v-if="isColVisible('targets')">
                 <BaseBadge :color="getTargetsForBinding(row.id).length ? 'indigo' : 'warning'" size="sm">
@@ -944,7 +946,7 @@ function getTargetActions(row: MeasureTargetRow): DropdownMenuItem[] {
           <div class="d1-kv-item"><span class="d1-kv-label">Weight</span><span class="d1-kv-value d1-tabular">{{ drawerBinding.weight_percent !== null ? `${drawerBinding.weight_percent}%` : '—' }}</span></div>
           <div class="d1-kv-item"><span class="d1-kv-label">Baseline</span><span class="d1-kv-value d1-tabular">{{ drawerBinding.baseline_value ?? (drawerBinding.baseline_text || '—') }}</span></div>
           <div class="d1-kv-item"><span class="d1-kv-label">Baseline Date</span><span class="d1-kv-value d1-tabular">{{ drawerBinding.baseline_date ? formatDisplayDate(drawerBinding.baseline_date) : '—' }}</span></div>
-          <div class="d1-kv-item"><span class="d1-kv-label">Cumulative</span><span class="d1-kv-value">{{ drawerBinding.targets_cumulative ? 'Yes' : 'No' }}</span></div>
+          <div class="d1-kv-item"><span class="d1-kv-label">Cumulative</span><span class="d1-kv-value"><FormToggle :model-value="Boolean(drawerBinding.targets_cumulative)" size="sm" disabled :label="drawerBinding.targets_cumulative ? 'Yes' : 'No'" /></span></div>
         </div>
 
         <div v-if="drawerBinding.baseline_note" class="d1-subcard">

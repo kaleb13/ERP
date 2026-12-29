@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
@@ -317,12 +318,12 @@ const paginatedTypes = computed(() => {
 
                 <!-- Document Required -->
                 <td v-if="isColVisible('requires_attachment')" class="td-cell-text">
-                  {{ item.requires_attachment ? 'Yes' : 'No' }}
+                  <FormToggle :model-value="Boolean(item.requires_attachment)" size="sm" disabled :label="item.requires_attachment ? 'Yes' : 'No'" />
                 </td>
 
                 <!-- Affects Attendance -->
                 <td v-if="isColVisible('affects_attendance')" class="td-cell-text">
-                  {{ item.affects_attendance ? 'Yes' : 'No' }}
+                  <FormToggle :model-value="Boolean(item.affects_attendance)" size="sm" disabled :label="item.affects_attendance ? 'Yes' : 'No'" />
                 </td>
 
                 <!-- State Column -->

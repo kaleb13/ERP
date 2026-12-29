@@ -120,7 +120,7 @@ const coverageWarning = computed<{ title: string; description: string } | null>(
     return {
       title: 'Minimum 2 Active Bands Recommended',
       description:
-        'Define at least 2 active achievement bands (including a 0.00% floor) so measure readings convert across the full performance range.'
+        'Define at least 2 active achievement bands (including a 0.00% floor) so measure results convert across the full performance range.'
     };
   }
   if (!hasZeroFloor.value && lowestActiveFloor.value !== null) {

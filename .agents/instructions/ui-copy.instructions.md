@@ -65,7 +65,7 @@ The button that commits a create form, popup or record action uses one of these 
 | `Request` | Permission or a change is asked for and can be refused | Leave, Leave Encashment, Overtime, Shift Swap, HR Service Request, Policy Exception, Approval Delegation |
 
 - Submits on create but only stores on edit: `Save` in edit mode.
-- `ApprovalWorkflowRail` button: always `Submit`.
+- `ApprovalWorkflowRail` button: `Submit`. When the chosen option is not a verdict (`In Review`, marked `isProgress`), Remark is hidden and the button reads `Save`.
 - A row menu item that only chooses an action keeps its short action name (`Issue`, `Cancel`); the commit button in the popup it opens follows the table above.
 - `Save` never carries an icon.
 
@@ -100,3 +100,11 @@ Approve/reject decisions; openers and navigation (`Edit`, `Continue to…`, `Con
 ## Clear parent labels
 
 **Clear parent labels:** the label names what the link points to (`Parent Scorecard`, `Parent Period`), never a bare `Parent`; the placeholder stays two words (`Select Scorecard`).
+
+**Evaluation Scheme, in full:** a field, column, filter or error that picks an evaluation scheme reads `Evaluation Scheme`, never a bare `Scheme`. The placeholder stays `Select Scheme`.
+
+- **Measure Results:** the page, buttons and messages for what a measure achieved say `Measure Results`, `Create Result`, `Edit Result`, never Actual or Reading. Popups still commit with `Submit` (or `Save` when nobody signs). The schema table stays `ScorecardMeasureActual`.
+- **Unit in the label:** the input for a result shows the measure's unit in its label (`Result (%)`, `Result (days)`, `Result (ETB)`); a plain count shows none. Use `withUnit`.
+- **Target Status:** the coloured band of a result is labelled `Target Status`, never a bare `Band`, and always shows its colour and name together as a badge. In a form or summary card the badge sits beside the achievement percentage instead of in a field of its own.
+
+**Disabled menu items** say why through `disabledReason` on the `BaseDropdownMenu` item, as disabled inputs do with `BaseTooltip`.

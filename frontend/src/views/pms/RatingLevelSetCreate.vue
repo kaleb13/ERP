@@ -28,14 +28,15 @@ import {
   getSetLevels,
   getFrameworkScoreMaxForSet,
   getExistingDefaultSetForFramework,
-  nextRatingLevelSetId,
-  nextRatingLevelId
+  nextRatingLevelSetId
 } from './ratingLevelSetData';
+import { syncChildRows, findRemovedChildRows } from './pmsLineSync';
 import {
   performanceFrameworksStore,
   isFrameworkVersionLocked
 } from './performanceFrameworkData';
-import { getRatingLevelSetLockInfo } from './pmsReferenceGuards';
+import { getRatingLevelSetLockInfo, getRatingLevelReferenceSummary } from './pmsReferenceGuards';
+import { recordPmsActivityChange } from './pmsActivityLogData';
 import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
 import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
@@ -297,7 +298,7 @@ function isRowBlank(row: LevelDraftRow): boolean {
 const filledLevels = computed(() => levelRows.value.filter((r) => !isRowBlank(r)));
 
 const formTabs = computed<TabItem<FormTabId>[]>(() => [
-  { id: 'details', label: 'Details', icon: Award },
+  { id: 'details', label: 'Rating Level Set Detail', icon: Award },
   { id: 'levels', label: 'Rating Levels', icon: Layers, count: filledLevels.value.length }
 ]);
 
@@ -645,6 +646,22 @@ function collectProblems(): ChecklistProblem[] {
   ) {
     add('levels-guide', `Guide (%) must total 100%, now ${guideStats.value.total.toFixed(2)}%.`);
   }
+
+  // A level that other records already use cannot be removed.
+  if (existingSet.value) {
+    for (const removed of findRemovedChildRows(getSetLevels(existingSet.value.id), filledLevels.value)) {
+      const refs = getRatingLevelReferenceSummary(removed.id);
+      if (!refs) continue;
+      problems.push({
+        id: `removed-${removed.id}`,
+        text: `"${removed.name}" cannot be removed. ${refs} Use Undo Change to restore it.`,
+        go: () => {
+          activeTab.value = 'levels';
+          focusProblemTarget('[data-problem="levels"]');
+        }
+      });
+    }
+  }
   return problems;
 }
 
@@ -675,6 +692,7 @@ function handleSave() {
   const fwId = Number(form.performance_framework_id);
   const entityId = form.entity_id ? Number(form.entity_id) : null;
   const descriptionValue = stripRichHtml(form.description) ? form.description : null;
+  const hadChangesOnEdit = isEditMode.value && !isSaved.value;
   let savedSetId: number;
 
   // Enforce single default per framework version
@@ -716,42 +734,51 @@ function handleSave() {
     });
   }
 
-  // Replace RatingLevel rows (order derived automatically: 1 = best / highest min_score)
-  ratingLevelsStore.value = ratingLevelsStore.value.filter(
-    (l) => l.rating_level_set_id !== savedSetId
-  );
+  // Save RatingLevel rows in place (order derived automatically: 1 = best / highest min_score).
+  // Existing bands keep their ids so outcome rules, evaluations and appraisals stay linked.
   const takenBandCodes = new Set<string>();
-  let nextLvlId = nextRatingLevelId();
   const orderedLevels = [...filledLevels.value].sort(
     (a, b) => Number(b.min_score) - Number(a.min_score)
   );
-  orderedLevels.forEach((row, idx) => {
-    const existingRowCode = String(row.code ?? '').trim().toUpperCase();
-    const bandCode =
-      existingRowCode && !takenBandCodes.has(existingRowCode)
-        ? (takenBandCodes.add(existingRowCode), existingRowCode)
-        : mintSlugCode(String(row.name), `BAND_${nextLvlId}`, takenBandCodes);
-
-    ratingLevelsStore.value.push({
-      id: nextLvlId,
-      uuid: `rl-${savedSetId}-${nextLvlId}`,
-      rating_level_set_id: savedSetId,
-      code: bandCode,
-      name: String(row.name).trim(),
-      min_score: Math.round(Number(row.min_score) * 100) / 100,
-      guide_percent:
-        !useDistributionGuide.value || String(row.guide_percent ?? '').trim() === ''
-          ? null
-          : Math.round(Number(row.guide_percent) * 100) / 100,
-      is_reward_eligible: Boolean(row.is_reward_eligible),
-      is_underperformance: Boolean(row.is_underperformance),
-      description: String(row.description ?? '').trim() || null,
-      colour: String(row.colour ?? '').trim() || null,
-      order: idx + 1,
-      state: row.state || 'active'
-    });
-    nextLvlId += 1;
+  syncChildRows({
+    store: ratingLevelsStore,
+    belongs: (l) => l.rating_level_set_id === savedSetId,
+    drafts: orderedLevels,
+    build: (row, id, idx, _idMap, existing) => {
+      const existingRowCode = String(row.code ?? '').trim().toUpperCase();
+      const bandCode =
+        existingRowCode && !takenBandCodes.has(existingRowCode)
+          ? (takenBandCodes.add(existingRowCode), existingRowCode)
+          : mintSlugCode(String(row.name), `BAND_${id}`, takenBandCodes);
+      return {
+        id,
+        uuid: existing?.uuid ?? `rl-${savedSetId}-${id}`,
+        rating_level_set_id: savedSetId,
+        code: bandCode,
+        name: String(row.name).trim(),
+        min_score: Math.round(Number(row.min_score) * 100) / 100,
+        guide_percent:
+          !useDistributionGuide.value || String(row.guide_percent ?? '').trim() === ''
+            ? null
+            : Math.round(Number(row.guide_percent) * 100) / 100,
+        is_reward_eligible: Boolean(row.is_reward_eligible),
+        is_underperformance: Boolean(row.is_underperformance),
+        description: String(row.description ?? '').trim() || null,
+        colour: String(row.colour ?? '').trim() || null,
+        order: idx + 1,
+        state: row.state || 'active'
+      };
+    }
   });
+
+  if (hadChangesOnEdit) {
+    recordPmsActivityChange({
+      entityKind: 'rating_level_set',
+      recordId: savedSetId,
+      category: 'edit',
+      action: `updated band set details and ${orderedLevels.length} rating levels`
+    });
+  }
 
   isSaved.value = true;
   toast.success(isEditMode.value ? 'Rating level set updated.' : 'Rating level set created.');
@@ -776,7 +803,7 @@ function handleSave() {
         <FormClearUndoButton
           v-if="!isLockedSet"
           :is-undo="canUndo"
-          size="md"
+          size="sm"
           @clear="clearForm"
           @undo="undoChanges"
         />
@@ -787,12 +814,12 @@ function handleSave() {
           theme="dark"
         >
           <span>
-            <AppButton variant="primary" size="md" disabled>
+            <AppButton variant="primary" size="sm" disabled>
               Save
             </AppButton>
           </span>
         </BaseTooltip>
-        <AppButton v-else variant="primary" size="md" @click="handleSave">
+        <AppButton v-else variant="primary" size="sm" @click="handleSave">
           Save
         </AppButton>
       </div>
@@ -856,13 +883,21 @@ function handleSave() {
           />
         </div>
 
-        <div class="form-toggle-row">
+        <div class="controls-checkbox-grid">
           <FormCheckbox
             v-model="form.is_default"
             size="md"
             label="Default Set"
             :description="defaultCheckboxDescription"
             :disabled="isLockedSet"
+          />
+          <FormCheckbox
+            :model-value="useDistributionGuide"
+            size="md"
+            label="Use Distribution Guide (%)"
+            description="Enables expected population share percentages across all bands (must sum to 100.00%, or remain unchecked so every band saves NULL)."
+            :disabled="isLockedSet"
+            @update:model-value="(v) => handleToggleDistributionGuide(Boolean(v))"
           />
         </div>
       </section>
@@ -890,7 +925,7 @@ function handleSave() {
         <div class="subtable-heading">
           <h3 class="subtable-title">Rating Levels</h3>
           <p class="subtable-subtitle">
-            Define ordered result bands, minimum score cutoffs (0.00–{{ targetScoreMax.toFixed(2) }}), optional distribution guide shares, and reward/consequence flags.
+            Define ordered result bands, minimum score cutoffs (0.00–{{ targetScoreMax.toFixed(2) }}), and reward/consequence flags.
           </p>
         </div>
         <div class="subtable-stats-group">
@@ -898,22 +933,11 @@ function handleSave() {
             <span class="subtable-stat-label">Bands</span>
             <span class="subtable-stat-value tabular-nums">{{ filledLevels.length }}</span>
           </div>
-          <div class="subtable-stat-box">
+          <div v-if="useDistributionGuide" class="subtable-stat-box">
             <span class="subtable-stat-label">Guide Total</span>
             <span class="subtable-stat-value tabular-nums">{{ guideTotalDisplay }}</span>
           </div>
         </div>
-      </div>
-
-      <div class="guide-toggle-strip">
-        <FormCheckbox
-          :model-value="useDistributionGuide"
-          size="md"
-          label="Use Distribution Guide (%)"
-          description="Enables expected population share percentages across all bands (must sum to 100.00%, or remain unchecked so every band saves NULL)."
-          :disabled="isLockedSet"
-          @update:model-value="(v) => handleToggleDistributionGuide(Boolean(v))"
-        />
       </div>
 
       <BaseAlert
@@ -1059,12 +1083,11 @@ function handleSave() {
   align-items: start;
 }
 
-.form-toggle-row {
-  margin-top: 0;
-}
-
-.guide-toggle-strip {
-  padding: 2px 0;
+.controls-checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 16px;
+  align-items: start;
 }
 
 @media (max-width: 960px) {
@@ -1074,7 +1097,8 @@ function handleSave() {
 }
 
 @media (max-width: 640px) {
-  .form-grid-3 {
+  .form-grid-3,
+  .controls-checkbox-grid {
     grid-template-columns: 1fr;
   }
 }

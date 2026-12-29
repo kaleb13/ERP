@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../../components/common/forms/FormToggle.vue';
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { CopyPlus, Edit2, MoreVertical } from 'lucide-vue-next';
@@ -289,231 +290,247 @@ function handleStatusClick() {
     <div class="d1-card">
       <!-- PERSPECTIVES -->
       <div v-if="activeTab === 'perspectives'" class="d1-table-wrap">
-        <table class="d1-table">
-          <thead>
-            <tr>
-              <th>Perspective</th>
-              <th>Weight</th>
-              <th>Display Order</th>
-              <th>State</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="!perspectives.length"><td colspan="4" class="d1-empty-row">No perspectives configured for this plan.</td></tr>
-            <tr v-for="p in perspectives" :key="p.id">
-              <td><span class="d1-cell-primary">{{ getPerspectiveName(p.perspective_id) }}</span></td>
-              <td class="d1-tabular">{{ p.weight_percent !== null ? `${p.weight_percent}%` : '—' }}</td>
-              <td class="d1-tabular">{{ p.order }}</td>
-              <td><BaseBadge :color="p.state === 'active' ? 'success' : 'gray'" size="sm">{{ p.state === 'active' ? 'Active' : 'Inactive' }}</BaseBadge></td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="d1-table">
+            <thead>
+              <tr>
+                <th>Perspective</th>
+                <th>Weight</th>
+                <th>Display Order</th>
+                <th>State</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="!perspectives.length"><td colspan="4" class="d1-empty-row">No perspectives configured for this plan.</td></tr>
+              <tr v-for="p in perspectives" :key="p.id">
+                <td><span class="d1-cell-primary">{{ getPerspectiveName(p.perspective_id) }}</span></td>
+                <td class="d1-tabular">{{ p.weight_percent !== null ? `${p.weight_percent}%` : '—' }}</td>
+                <td class="d1-tabular">{{ p.order }}</td>
+                <td><BaseBadge :color="p.state === 'active' ? 'success' : 'gray'" size="sm">{{ p.state === 'active' ? 'Active' : 'Inactive' }}</BaseBadge></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- THEMES -->
       <div v-else-if="activeTab === 'themes'" class="d1-table-wrap">
-        <table class="d1-table">
-          <thead>
-            <tr>
-              <th>Theme</th>
-              <th>Category</th>
-              <th>Owner</th>
-              <th>Strategic Result</th>
-              <th>Order</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="!themes.length"><td colspan="5" class="d1-empty-row">No strategic themes defined.</td></tr>
-            <tr v-for="t in themes" :key="t.id">
-              <td>
-                <div class="d1-cell-stack">
-                  <span class="d1-cell-primary">{{ t.name }}</span>
-                  <span class="d1-cell-sub">{{ t.code }}</span>
-                </div>
-              </td>
-              <td>
-                <BaseBadge v-if="t.category" color="indigo" size="sm">{{ humanizeCode(t.category) }}</BaseBadge>
-                <span v-else>—</span>
-              </td>
-              <td>{{ getD1EmployeeName(t.owner_employee_id) }}</td>
-              <td>{{ t.strategic_result || t.description || '—' }}</td>
-              <td class="d1-tabular">{{ t.order }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="d1-table">
+            <thead>
+              <tr>
+                <th>Theme</th>
+                <th>Category</th>
+                <th>Owner</th>
+                <th>Strategic Result</th>
+                <th>Order</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="!themes.length"><td colspan="5" class="d1-empty-row">No strategic themes defined.</td></tr>
+              <tr v-for="t in themes" :key="t.id">
+                <td>
+                  <div class="d1-cell-stack">
+                    <span class="d1-cell-primary">{{ t.name }}</span>
+                    <span class="d1-cell-sub">{{ t.code }}</span>
+                  </div>
+                </td>
+                <td>
+                  <BaseBadge v-if="t.category" color="indigo" size="sm">{{ humanizeCode(t.category) }}</BaseBadge>
+                  <span v-else>—</span>
+                </td>
+                <td>{{ getD1EmployeeName(t.owner_employee_id) }}</td>
+                <td>{{ t.strategic_result || t.description || '—' }}</td>
+                <td class="d1-tabular">{{ t.order }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- ASSESSMENT -->
       <template v-else-if="activeTab === 'assessment'">
         <div class="d1-table-wrap">
-          <table class="d1-table">
-            <thead>
-              <tr>
-                <th>Finding</th>
-                <th>Method</th>
-                <th>Item Type</th>
-                <th>Impact</th>
-                <th>Theme / Directive</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="!assessments.length"><td colspan="5" class="d1-empty-row">No assessment findings recorded.</td></tr>
-              <tr v-for="a in assessments" :key="a.id">
-                <td>
-                  <div class="d1-cell-stack">
-                    <span class="d1-cell-primary">{{ a.title }}</span>
-                    <span v-if="a.evidence" class="d1-cell-sub">{{ a.evidence }}</span>
-                  </div>
-                </td>
-                <td>{{ humanizeCode(a.method) }}</td>
-                <td><BaseBadge :color="getAssessmentTypeColor(a.item_type)" size="sm">{{ humanizeCode(a.item_type) }}</BaseBadge></td>
-                <td>
-                  <BaseBadge v-if="a.impact" :color="a.impact === 'high' ? 'error' : a.impact === 'medium' ? 'warning' : 'blue'" size="sm">
-                    {{ humanizeCode(a.impact) }}
-                  </BaseBadge>
-                  <span v-else>—</span>
-                </td>
-                <td>{{ a.performance_directive_id ? getDirectiveName(a.performance_directive_id) : getStrategicThemeName(a.strategic_theme_id) }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="d1-table">
+              <thead>
+                <tr>
+                  <th>Finding</th>
+                  <th>Method</th>
+                  <th>Item Type</th>
+                  <th>Impact</th>
+                  <th>Theme / Directive</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="!assessments.length"><td colspan="5" class="d1-empty-row">No assessment findings recorded.</td></tr>
+                <tr v-for="a in assessments" :key="a.id">
+                  <td>
+                    <div class="d1-cell-stack">
+                      <span class="d1-cell-primary">{{ a.title }}</span>
+                      <span v-if="a.evidence" class="d1-cell-sub">{{ a.evidence }}</span>
+                    </div>
+                  </td>
+                  <td>{{ humanizeCode(a.method) }}</td>
+                  <td><BaseBadge :color="getAssessmentTypeColor(a.item_type)" size="sm">{{ humanizeCode(a.item_type) }}</BaseBadge></td>
+                  <td>
+                    <BaseBadge v-if="a.impact" :color="a.impact === 'high' ? 'error' : a.impact === 'medium' ? 'warning' : 'blue'" size="sm">
+                      {{ humanizeCode(a.impact) }}
+                    </BaseBadge>
+                    <span v-else>—</span>
+                  </td>
+                  <td>{{ a.performance_directive_id ? getDirectiveName(a.performance_directive_id) : getStrategicThemeName(a.strategic_theme_id) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <div v-if="assessmentLinks.length" class="d1-subcard">
           <span class="d1-kv-label">Composite Finding Lineage</span>
           <div class="d1-table-wrap">
-            <table class="d1-table">
-              <thead>
-                <tr>
-                  <th>Composite Finding</th>
-                  <th>Source Finding</th>
-                  <th>Note</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="lnk in assessmentLinks" :key="lnk.id">
-                  <td>{{ getAssessmentTitle(lnk.strategic_plan_assessment_id) }}</td>
-                  <td>{{ getAssessmentTitle(lnk.source_assessment_id) }}</td>
-                  <td>{{ lnk.note || '—' }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-scroll-x">
+              <table class="d1-table">
+                <thead>
+                  <tr>
+                    <th>Composite Finding</th>
+                    <th>Source Finding</th>
+                    <th>Note</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="lnk in assessmentLinks" :key="lnk.id">
+                    <td>{{ getAssessmentTitle(lnk.strategic_plan_assessment_id) }}</td>
+                    <td>{{ getAssessmentTitle(lnk.source_assessment_id) }}</td>
+                    <td>{{ lnk.note || '—' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </template>
 
       <!-- STATEMENTS -->
       <div v-else-if="activeTab === 'statements'" class="d1-table-wrap">
-        <table class="d1-table">
-          <thead>
-            <tr>
-              <th>Type</th>
-              <th>Statement</th>
-              <th>Horizon</th>
-              <th>Order</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="!statements.length"><td colspan="4" class="d1-empty-row">No guiding statements recorded.</td></tr>
-            <tr v-for="s in statements" :key="s.id">
-              <td><BaseBadge :color="getStatementTypeColor(s.statement_type)" size="sm">{{ humanizeCode(s.statement_type) }}</BaseBadge></td>
-              <td>
-                <div class="d1-cell-stack">
-                  <span v-if="s.title" class="d1-cell-primary">{{ s.title }}</span>
-                  <span :class="s.title ? 'd1-cell-sub' : 'd1-cell-primary'">{{ s.body }}</span>
-                </div>
-              </td>
-              <td class="d1-tabular">{{ s.horizon_date ? formatDisplayDate(s.horizon_date) : '—' }}</td>
-              <td class="d1-tabular">{{ s.order }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="d1-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Statement</th>
+                <th>Horizon</th>
+                <th>Order</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="!statements.length"><td colspan="4" class="d1-empty-row">No guiding statements recorded.</td></tr>
+              <tr v-for="s in statements" :key="s.id">
+                <td><BaseBadge :color="getStatementTypeColor(s.statement_type)" size="sm">{{ humanizeCode(s.statement_type) }}</BaseBadge></td>
+                <td>
+                  <div class="d1-cell-stack">
+                    <span v-if="s.title" class="d1-cell-primary">{{ s.title }}</span>
+                    <span :class="s.title ? 'd1-cell-sub' : 'd1-cell-primary'">{{ s.body }}</span>
+                  </div>
+                </td>
+                <td class="d1-tabular">{{ s.horizon_date ? formatDisplayDate(s.horizon_date) : '—' }}</td>
+                <td class="d1-tabular">{{ s.order }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- STAKEHOLDERS -->
       <template v-else>
         <div class="d1-table-wrap">
-          <table class="d1-table">
-            <thead>
-              <tr>
-                <th>Segment</th>
-                <th>Type</th>
-                <th>Customer</th>
-                <th>Owner</th>
-                <th>Size Estimate</th>
-                <th>Influence Rank</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="!segments.length"><td colspan="6" class="d1-empty-row">No stakeholder segments recorded.</td></tr>
-              <tr v-for="seg in segments" :key="seg.id">
-                <td>
-                  <div class="d1-cell-stack">
-                    <span class="d1-cell-primary">{{ seg.name }}</span>
-                    <span class="d1-cell-sub">{{ seg.code }}</span>
-                  </div>
-                </td>
-                <td><BaseBadge color="indigo" size="sm">{{ humanizeCode(seg.segment_type) }}</BaseBadge></td>
-                <td>{{ seg.is_customer ? 'Yes' : 'No' }}</td>
-                <td>{{ getD1EmployeeName(seg.owner_employee_id) }}</td>
-                <td class="d1-tabular">{{ seg.size_estimate !== null ? seg.size_estimate.toLocaleString('en-US') : '—' }}</td>
-                <td class="d1-tabular">{{ seg.influence_rank ?? '—' }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div v-if="propositions.length" class="d1-subcard">
-          <span class="d1-kv-label">Value Propositions</span>
-          <div class="d1-table-wrap">
+          <div class="table-scroll-x">
             <table class="d1-table">
               <thead>
                 <tr>
                   <th>Segment</th>
                   <th>Type</th>
-                  <th>Statement</th>
-                  <th>Service Standard</th>
-                  <th>Charter</th>
+                  <th>Customer</th>
+                  <th>Owner</th>
+                  <th>Size Estimate</th>
+                  <th>Influence Rank</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="vp in propositions" :key="vp.id">
-                  <td>{{ getStakeholderSegmentName(vp.stakeholder_segment_id) }}</td>
-                  <td><BaseBadge color="blue" size="sm">{{ humanizeCode(vp.proposition_type) }}</BaseBadge></td>
-                  <td>{{ vp.statement }}</td>
-                  <td>{{ vp.service_standard || '—' }}</td>
+                <tr v-if="!segments.length"><td colspan="6" class="d1-empty-row">No stakeholder segments recorded.</td></tr>
+                <tr v-for="seg in segments" :key="seg.id">
                   <td>
-                    <BaseBadge :color="vp.is_published ? 'success' : 'gray'" size="sm">
-                      {{ vp.is_published ? 'Published' : 'Internal' }}
-                    </BaseBadge>
+                    <div class="d1-cell-stack">
+                      <span class="d1-cell-primary">{{ seg.name }}</span>
+                      <span class="d1-cell-sub">{{ seg.code }}</span>
+                    </div>
                   </td>
+                  <td><BaseBadge color="indigo" size="sm">{{ humanizeCode(seg.segment_type) }}</BaseBadge></td>
+                  <td><FormToggle :model-value="Boolean(seg.is_customer)" size="sm" disabled :label="seg.is_customer ? 'Yes' : 'No'" /></td>
+                  <td>{{ getD1EmployeeName(seg.owner_employee_id) }}</td>
+                  <td class="d1-tabular">{{ seg.size_estimate !== null ? seg.size_estimate.toLocaleString('en-US') : '—' }}</td>
+                  <td class="d1-tabular">{{ seg.influence_rank ?? '—' }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
 
+        <div v-if="propositions.length" class="d1-subcard">
+          <span class="d1-kv-label">Value Propositions</span>
+          <div class="d1-table-wrap">
+            <div class="table-scroll-x">
+              <table class="d1-table">
+                <thead>
+                  <tr>
+                    <th>Segment</th>
+                    <th>Type</th>
+                    <th>Statement</th>
+                    <th>Service Standard</th>
+                    <th>Charter</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="vp in propositions" :key="vp.id">
+                    <td>{{ getStakeholderSegmentName(vp.stakeholder_segment_id) }}</td>
+                    <td><BaseBadge color="blue" size="sm">{{ humanizeCode(vp.proposition_type) }}</BaseBadge></td>
+                    <td>{{ vp.statement }}</td>
+                    <td>{{ vp.service_standard || '—' }}</td>
+                    <td>
+                      <BaseBadge :color="vp.is_published ? 'success' : 'gray'" size="sm">
+                        {{ vp.is_published ? 'Published' : 'Internal' }}
+                      </BaseBadge>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
         <div v-if="ratings.length" class="d1-subcard">
           <span class="d1-kv-label">Segment Attribute Ratings</span>
           <div class="d1-table-wrap">
-            <table class="d1-table">
-              <thead>
-                <tr>
-                  <th>Segment</th>
-                  <th>Attribute</th>
-                  <th>Rating</th>
-                  <th>Note</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="rt in ratings" :key="rt.id">
-                  <td>{{ getStakeholderSegmentName(rt.stakeholder_segment_id) }}</td>
-                  <td>{{ humanizeCode(rt.attribute) }}</td>
-                  <td><BaseBadge :color="getRatingColor(rt.rating_scale_point_id)" size="sm">{{ getRatingLabel(rt.rating_scale_point_id) }}</BaseBadge></td>
-                  <td>{{ rt.note || '—' }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-scroll-x">
+              <table class="d1-table">
+                <thead>
+                  <tr>
+                    <th>Segment</th>
+                    <th>Attribute</th>
+                    <th>Rating</th>
+                    <th>Note</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="rt in ratings" :key="rt.id">
+                    <td>{{ getStakeholderSegmentName(rt.stakeholder_segment_id) }}</td>
+                    <td>{{ humanizeCode(rt.attribute) }}</td>
+                    <td><BaseBadge :color="getRatingColor(rt.rating_scale_point_id)" size="sm">{{ getRatingLabel(rt.rating_scale_point_id) }}</BaseBadge></td>
+                    <td>{{ rt.note || '—' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </template>

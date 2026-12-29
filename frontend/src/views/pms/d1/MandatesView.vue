@@ -448,11 +448,12 @@ function getActions(row: PerformanceMandateRecord): DropdownMenuItem[] {
         <table class="d1-table">
           <thead>
             <tr>
+              <th class="th-checkbox">
+                <FormCheckbox :modelValue="isAllPageSelected" :indeterminate="isPagePartial" size="sm" @update:modelValue="(v) => toggleSelectAll(Boolean(v))" />
+              </th>
+              <th class="th-row-num">#</th>
               <th class="d1-th-lead d1-th-sortable" @click="handleSort('holder')">
                 <div class="d1-lead-wrap">
-                  <div @click.stop>
-                    <FormCheckbox :modelValue="isAllPageSelected" :indeterminate="isPagePartial" size="sm" @update:modelValue="(v) => toggleSelectAll(Boolean(v))" />
-                  </div>
                   <span class="d1-th-inner">
                     Holder
                     <ArrowUp v-if="sortKey === 'holder' && sortOrder === 'asc'" :size="16" class="d1-sort-icon" />
@@ -489,12 +490,15 @@ function getActions(row: PerformanceMandateRecord): DropdownMenuItem[] {
           </thead>
           <tbody>
             <tr v-if="!pagedRows.length">
-              <td :colspan="visibleColCount" class="d1-empty-row">No mandates match the current filters.</td>
+              <td :colspan="visibleColCount + 2" class="d1-empty-row">No mandates match the current filters.</td>
             </tr>
-            <tr v-for="row in pagedRows" :key="row.id" class="d1-row-clickable" @click="drawerMandate = row">
+            <tr v-for="(row, rowIndex) in pagedRows" :key="row.id" class="d1-row-clickable" @click="drawerMandate = row">
+              <td class="td-checkbox" @click.stop>
+                <FormCheckbox :modelValue="selectedRowIds.includes(row.id)" size="sm" @update:modelValue="(v) => toggleRow(row.id, Boolean(v))" />
+              </td>
+              <td class="td-row-num tabular-nums">{{ (currentPage - 1) * perPage + rowIndex + 1 }}</td>
               <td class="d1-td-lead" @click.stop>
                 <div class="d1-lead-wrap">
-                  <FormCheckbox :modelValue="selectedRowIds.includes(row.id)" size="sm" @update:modelValue="(v) => toggleRow(row.id, Boolean(v))" />
                   <div class="d1-cell-stack">
                     <span class="d1-cell-primary d1-cell-primary--link" @click="drawerMandate = row">{{ getHolderName(row) }}</span>
                     <span class="d1-cell-sub">{{ humanizeCode(getHolderType(row)) }}</span>

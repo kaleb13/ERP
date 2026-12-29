@@ -2,8 +2,13 @@
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  X, GitBranch, FolderTree, Calendar,
-  ChevronDown, MoreVertical, FileText
+  X,
+  GitBranch,
+  FolderTree,
+  Calendar,
+  ChevronDown,
+  MoreVertical,
+  Save
 } from 'lucide-vue-next';
 import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
@@ -324,7 +329,7 @@ onUnmounted(() => {
           
           <div v-if="showMoreMenu" class="header-more-dropdown" @click.stop>
             <button type="button" class="more-menu-item" @click="handleSaveAsDraft">
-              <FileText :size="14" class="menu-item-icon" />
+              <Save :size="14" class="menu-item-icon" />
               <span>Save as Draft</span>
             </button>
           </div>

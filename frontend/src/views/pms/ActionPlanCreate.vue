@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ClipboardList, Users, CalendarRange } from 'lucide-vue-next';
+import { ClipboardList, Users, CalendarRange, ExternalLink } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
 import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
 import DynamicSubTable, { type DynamicTableColumn } from '../../components/common/tables/DynamicSubTable.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormCheckboxCard from '../../components/common/forms/FormCheckboxCard.vue';
 import FormClearUndoButton from '../../components/common/forms/FormClearUndoButton.vue';
+import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
 import FormInput from '../../components/common/forms/FormInput.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
@@ -18,6 +20,8 @@ import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { pmsEntitiesCatalog } from './performancePeriodData';
 import {
+  SIGNED_IN_EMPLOYEE_ID,
+  employeeOption,
   scorecardsStore,
   scorecardObjectivesStore,
   scorecardMeasuresStore,
@@ -36,6 +40,9 @@ import {
   type TargetBucket
 } from './scorecardData';
 import {
+  addActivity,
+  addTotalTarget,
+  DEFAULT_SCORING,
   scorecardActivitiesStore,
   scorecardActivityAssignmentsStore,
   scorecardActivityTargetsStore,
@@ -55,19 +62,27 @@ import {
   activityAchievement,
   type ActivityGroupType,
   type ActivityRoleType,
+  myRoleOn,
+  signedInName,
   type ScorecardActivityRecord
 } from './actionPlanData';
 import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
 import { listTargetWindows, nextTargetWindow, windowsOverlap } from './targetWindows';
 import { evaluationCriteriaSetsStore } from './evaluationCriteriaSetData';
 import { formatDisplayDateRange } from '../../utils/dateFormat';
+import SplitTargetModal, { type TargetPart } from './SplitTargetModal.vue';
 import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
 const { toast } = useToast();
 
-const editId = computed(() => (route.params.id ? Number(route.params.id) : null));
+/** Given by the drawer on the Action Plans board; the page itself reads its address. */
+const props = defineProps<{ activityId?: number; tab?: string }>();
+const emit = defineEmits<{ (e: 'saved'): void }>();
+const inDrawer = computed(() => props.activityId !== undefined);
+
+const editId = computed(() => props.activityId ?? (route.params.id ? Number(route.params.id) : null));
 const isEditMode = computed(() => Boolean(editId.value));
 
 const existingActivity = computed<ScorecardActivityRecord | null>(() =>
@@ -96,12 +111,12 @@ const emptyForm = () => ({
   parent_scorecard_activity_id: '',
   performance_improvement_plan_action_id: '',
   collection_criteria_set_id: '',
-  unit: '' as MeasureUnitType | '',
-  polarity: '' as MeasurePolarity | '',
-  scoring_method: '' as MeasureScoringMethod | '',
+  unit: DEFAULT_SCORING.unit as MeasureUnitType | '',
+  polarity: DEFAULT_SCORING.polarity as MeasurePolarity | '',
+  scoring_method: DEFAULT_SCORING.scoring_method as MeasureScoringMethod | '',
   target_value: '',
   weight_percent: '',
-  start_date: '',
+  start_date: todayIso(),
   due_date: '',
   carried_from_activity_id: '',
   requires_evidence: false,
@@ -304,6 +319,32 @@ const owner = computed(() => {
   };
 });
 
+/** A unit scorecard needs a name; choosing one writes the first Responsible row on the Roles tab. */
+const canPickOwner = computed(() => {
+  const row = assignmentRows.value.find((x) => x.role === 'responsible');
+  return Boolean(selectedScorecard.value && !selectedScorecard.value.employee_id && (!row || row.holder_type !== 'job_position'));
+});
+const ownerId = computed({
+  get: () => assignmentRows.value.find((x) => x.role === 'responsible' && x.holder_type === 'employee')?.holder_id ?? '',
+  set: (id: string) => {
+    const row = assignmentRows.value.find((x) => x.role === 'responsible');
+    if (!id) assignmentRows.value = assignmentRows.value.filter((x) => x !== row);
+    else if (row) Object.assign(row, { holder_type: 'employee', holder_id: id });
+    else assignmentRows.value.unshift({ ...createDefaultAssignmentRow(), role: 'responsible', holder_type: 'employee', holder_id: id });
+  }
+});
+
+// ─── Optional sections ───────────────────────────────────────────────────────
+
+const linksOpen = ref(false);
+const scoringOpen = ref(false);
+
+/** The measure decides how the work is counted. */
+function onMeasureChanged() {
+  const measure = scorecardMeasuresStore.value.find((m) => String(m.id) === form.scorecard_measure_id);
+  if (measure) Object.assign(form, { unit: measure.unit, polarity: measure.polarity, scoring_method: measure.scoring_method });
+}
+
 // ─── Tab 2: RACI Assignments DynamicSubTable ─────────────────────────────────
 
 const holderTypeOptions = [
@@ -312,6 +353,9 @@ const holderTypeOptions = [
   { value: 'organization_unit', label: 'Unit' },
   { value: 'committee', label: 'Committee' }
 ];
+
+/** The input is named after what it lists: Employee, Position, Unit or Committee. */
+const holderLabel = (type: string): string => holderTypeOptions.find((o) => o.value === type)?.label ?? 'Party';
 
 function getHolderOptionsForType(holderType: AssignmentHolderType | '') {
   if (!holderType) return [];
@@ -340,10 +384,7 @@ function getHolderOptionsForType(holderType: AssignmentHolderType | '') {
   }
   return pmsEmployeesCatalog
     .filter((e) => !entId || e.entity_id === entId)
-    .map((e) => ({
-      value: String(e.id),
-      label: `${e.name} (${e.title})`
-    }));
+    .map(employeeOption);
 }
 
 const accountableCount = computed(
@@ -397,9 +438,9 @@ const assignmentColumns = computed<DynamicTableColumn[]>(() => [
   },
   {
     key: 'holder_id',
-    label: 'Party',
+    label: 'Assigned To',
     type: 'select',
-    placeholder: 'Select Party',
+    placeholder: (row) => `Select ${holderLabel(row.holder_type)}`,
     minWidth: '240px',
     rowOptions: (row) => getHolderOptionsForType(row.holder_type),
     disabled: (row) => !row.holder_type,
@@ -540,6 +581,31 @@ function createDefaultTargetRow(): TargetDraftRow {
   return { id, bucket, window: next ? `${next.start}|${next.end}` : '', target_value: '', is_reported: false };
 }
 
+const splitModal = ref<InstanceType<typeof SplitTargetModal> | null>(null);
+const splitBlocker = computed(() =>
+  !form.scorecard_id
+    ? 'Choose a scorecard on the Details tab first.'
+    : Number(form.target_value) > 0
+      ? ''
+      : 'Enter a target on the Details tab first.'
+);
+const reportedTargets = computed(() =>
+  targetRows.value.filter((t) => t.is_reported && t.window).map((t) => ({ ...toWindow(t.window), target: Number(t.target_value || 0) }))
+);
+function applySplit(parts: TargetPart[]) {
+  const first = Date.now();
+  targetRows.value = [
+    ...targetRows.value.filter((t) => t.is_reported),
+    ...parts.map((p, i) => ({
+      id: first + i,
+      bucket: p.bucket,
+      window: `${p.start}|${p.end}`,
+      target_value: p.target,
+      is_reported: false
+    }))
+  ];
+}
+
 // ─── Hydration & Reactive Watchers ───────────────────────────────────────────
 
 function onEntityChanged() {
@@ -567,6 +633,17 @@ function onScorecardChanged() {
   form.parent_scorecard_activity_id = '';
   form.performance_improvement_plan_action_id = '';
   form.carried_from_activity_id = '';
+  suggestStart();
+}
+
+let suggestedStart = todayIso();
+/** Today, or the first day of a period that is not running today; a date the user picked stays. */
+function suggestStart() {
+  if (isEditMode.value || form.start_date !== suggestedStart) return;
+  const period = periodWindow.value;
+  const today = todayIso();
+  suggestedStart = period && (today < period.start || today > period.end) ? period.start : today;
+  form.start_date = suggestedStart;
 }
 
 /** A measure belongs to one objective, so another objective drops it. */
@@ -577,7 +654,7 @@ function onObjectiveChanged() {
 
 const periodHint = computed(() => {
   const period = periodWindow.value;
-  return period && !form.is_continuous
+  return period
     ? `The scorecard runs ${formatDisplayDateRange(period.start, period.end)}.`
     : '';
 });
@@ -684,18 +761,39 @@ function hydrateForm() {
     captureBaseline();
   } else {
     Object.assign(form, emptyForm());
-    // The scorecard page opens this form with its scorecard already chosen
+    suggestedStart = form.start_date;
+    // The scorecard and plan pages open this form with what the user picked there
     const from = plannableScorecards().find((s) => String(s.id) === route.query.scorecardId);
     if (from) {
       form.scorecard_id = String(from.id);
       form.entity_id = String(from.entity_id);
+      const { objectiveId, initiativeId, parentId, group } = route.query;
+      if (activityGroupOptions.some((g) => g.value === group)) form.activity_group = group as ActivityGroupType;
+      if (objectiveOptions.value.some((o) => o.value === objectiveId)) form.scorecard_objective_id = String(objectiveId);
+      if (initiativeOptions.value.some((i) => i.value === initiativeId)) form.strategic_initiative_id = String(initiativeId);
+      if (parentActivityOptions.value.some((p) => p.value === parentId)) form.parent_id = String(parentId);
+      suggestStart();
     }
+    // Continue with what was typed in the short form
+    const typed = (key: string) => (typeof route.query[key] === 'string' ? (route.query[key] as string) : '');
+    form.name = typed('name');
+    if (typed('start')) form.start_date = typed('start');
+    form.due_date = typed('due');
+    form.target_value = typed('target');
+    form.is_continuous = typed('continuous') === '1';
 
     assignmentRows.value = [];
     targetRows.value = [];
+    if (typed('ownerId')) ownerId.value = typed('ownerId');
     isDraft.value = false;
     isSaved.value = false;
   }
+
+  // Links already chosen stay in sight
+  linksOpen.value = Boolean(
+    form.scorecard_measure_id || form.parent_id || form.parent_scorecard_activity_id || form.carried_from_activity_id ||
+      (form.strategic_initiative_id && form.activity_group !== 'initiative')
+  );
 
   nextTick(() => {
     isHydrating.value = false;
@@ -704,6 +802,7 @@ function hydrateForm() {
 
 onMounted(() => {
   hydrateForm();
+  if ((props.tab ?? route.query.tab) === 'targets') activeTab.value = 'targets';
 });
 
 watch(editId, () => {
@@ -714,7 +813,7 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
   if (isEditMode.value && existingActivity.value) {
     return [
       { label: 'Action Plans', to: '/pms/action-plans' },
-      { label: existingActivity.value.name, to: `/pms/action-plans/${existingActivity.value.id}` },
+      { label: existingActivity.value.name, to: `/pms/action-plans?activity=${existingActivity.value.id}` },
       { label: 'Edit' }
     ];
   }
@@ -728,6 +827,7 @@ function clearForm() {
   clearProblems();
   Object.keys(errors).forEach((k) => delete errors[k]);
   Object.assign(form, emptyForm());
+  suggestedStart = form.start_date;
   assignmentRows.value = [];
   targetRows.value = [];
   isDraft.value = false;
@@ -790,8 +890,10 @@ function rowProblem(
 
 /** Reads the form only, so the checklist can run it on every edit. */
 function collectProblems(): ChecklistProblem[] {
-  const problems = fieldProblems(collectErrors(), () => {
+  const found = collectErrors();
+  const problems = fieldProblems(found, () => {
     activeTab.value = 'details';
+    if (found.weight_percent) scoringOpen.value = true;
   });
 
   assignmentRows.value.forEach((r, idx) => {
@@ -799,7 +901,7 @@ function collectProblems(): ChecklistProblem[] {
       ...rowProblem('assignments', r.id, idx, [
         [!r.role, 'role', 'Role'],
         [!r.holder_type, 'holder_type', 'Type'],
-        [!r.holder_id, 'holder_id', 'Party']
+        [!r.holder_id, 'holder_id', holderLabel(r.holder_type)]
       ], [['holder_id', getPartyError(r)]])
     );
   });
@@ -879,8 +981,7 @@ function saveActivity() {
   const stamp = todayIso();
   const entId = Number(form.entity_id);
   const scId = Number(form.scorecard_id);
-  const actorName =
-    getEmployeeRefById(owner.value.employee_id)?.name || 'Plan Owner';
+  const actorName = signedInName();
 
   let actId: number;
 
@@ -918,55 +1019,43 @@ function saveActivity() {
       id: Date.now(),
       category: 'lifecycle',
       actor: actorName,
-      action: 'updated activity definition, RACI roles, and time-bucket schedule.',
+      action: 'updated this activity, its roles and its targets.',
       changed_at: stamp
     });
   } else {
-    actId =
-      scorecardActivitiesStore.value.reduce((max, a) => Math.max(max, a.id), 0) + 1;
-    const created: ScorecardActivityRecord = {
-      id: actId,
-      name: form.name.trim(),
-      entity_id: entId,
-      scorecard_id: scId,
-      activity_group: form.activity_group,
-      scorecard_objective_id: Number(form.scorecard_objective_id) || null,
-      strategic_initiative_id: Number(form.strategic_initiative_id) || null,
-      scorecard_measure_id: form.scorecard_measure_id
-        ? Number(form.scorecard_measure_id)
-        : null,
-      parent_id: form.parent_id ? Number(form.parent_id) : null,
-      ...linkedFields(),
-      unit: form.unit || null,
-      polarity: form.polarity || null,
-      scoring_method: form.scoring_method || null,
-      target_value: form.target_value !== '' ? Number(form.target_value) : null,
-      weight_percent: form.weight_percent !== '' ? Number(form.weight_percent) : null,
-      is_continuous: form.is_continuous,
-      start_date: form.is_continuous ? null : form.start_date || null,
-      due_date: form.is_continuous ? null : form.due_date || null,
-      carried_from_activity_id: form.carried_from_activity_id
-        ? Number(form.carried_from_activity_id)
-        : null,
-      carry_reason:
-        form.carried_from_activity_id && hasCarryReasonText.value ? form.carry_reason : null,
-      requires_evidence: form.requires_evidence,
-      means_of_verification: hasMeansText.value ? form.means_of_verification : null,
-      remark: hasRemarkText.value ? form.remark : null,
-      activity_state: 'planned',
-      order: scorecardActivitiesStore.value.length + 1,
-      state: 'active',
-      logs: [
-        {
-          id: Date.now(),
-          category: 'lifecycle',
-          actor: actorName,
-          action: 'created action plan activity and time-bucket schedule.',
-          changed_at: stamp
-        }
-      ]
-    };
-    scorecardActivitiesStore.value.unshift(created);
+    actId = addActivity(
+      {
+        name: form.name.trim(),
+        entity_id: entId,
+        scorecard_id: scId,
+        activity_group: form.activity_group,
+        scorecard_objective_id: Number(form.scorecard_objective_id) || null,
+        strategic_initiative_id: Number(form.strategic_initiative_id) || null,
+        scorecard_measure_id: form.scorecard_measure_id
+          ? Number(form.scorecard_measure_id)
+          : null,
+        parent_id: form.parent_id ? Number(form.parent_id) : null,
+        ...linkedFields(),
+        unit: form.unit || null,
+        polarity: form.polarity || null,
+        scoring_method: form.scoring_method || null,
+        target_value: form.target_value !== '' ? Number(form.target_value) : null,
+        weight_percent: form.weight_percent !== '' ? Number(form.weight_percent) : null,
+        is_continuous: form.is_continuous,
+        start_date: form.is_continuous ? null : form.start_date || null,
+        due_date: form.is_continuous ? null : form.due_date || null,
+        carried_from_activity_id: form.carried_from_activity_id
+          ? Number(form.carried_from_activity_id)
+          : null,
+        carry_reason:
+          form.carried_from_activity_id && hasCarryReasonText.value ? form.carry_reason : null,
+        requires_evidence: form.requires_evidence,
+        means_of_verification: hasMeansText.value ? form.means_of_verification : null,
+        remark: hasRemarkText.value ? form.remark : null,
+        activity_state: 'planned'
+      },
+      actorName
+    ).id;
   }
 
   // Replace RACI assignments for this activity (filtering untouched blank holder_id rows)
@@ -1036,6 +1125,7 @@ function saveActivity() {
   });
 
   const saved = scorecardActivitiesStore.value.find((a) => a.id === actId)!;
+  if (!isEditMode.value) addTotalTarget(saved);
   // Polarity decides which way the percentage runs
   getActivityTargets(actId).forEach((t) => {
     if (!t.locked_at) t.achievement_percent = activityAchievement(t.actual_value, t.target_value, saved.polarity);
@@ -1056,15 +1146,21 @@ function saveActivity() {
 
   toast.success(isEditMode.value ? 'Activity updated.' : 'Activity created.');
   if (passedDown.length) toast.info(`Also added to ${getEmployeeRefById(passedDown[0].responsible_employee_id)?.name ?? 'the owner'}'s own scorecard.`);
-  router.push('/pms/action-plans');
+  if (inDrawer.value) return emit('saved');
+  // Action Plans lists only the user's own work, so someone else's activity opens on its scorecard
+  const onList = !route.query.scorecardId && myRoleOn(saved, SIGNED_IN_EMPLOYEE_ID);
+  router.push(onList ? '/pms/action-plans' : `/pms/scorecards/${scId}?tab=plan`);
 }
+
+defineExpose({ isSaved });
 </script>
 
 <template>
   <div class="create-page">
     <!-- Transparent Top Breadcrumb Bar with Sealed SaveStateBadge -->
     <div class="create-top-bar">
-      <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
+      <SaveStateBadge v-if="inDrawer" :isSaved="isSaved" :isDraft="isDraft" />
+      <AppBreadcrumb v-else :items="breadcrumbItems" :noMargin="true">
         <template #badge>
           <SaveStateBadge :isSaved="isSaved" :isDraft="isDraft" />
         </template>
@@ -1114,15 +1210,6 @@ function saveActivity() {
             @update:model-value="onEntityChanged"
           />
 
-          <FormInput
-            v-model="form.name"
-            label="Name"
-            :error="errors.name"
-            data-problem="name"
-            required
-            @update:model-value="delete errors.name"
-          />
-
           <FormSelect
             v-model="form.scorecard_id"
             label="Scorecard"
@@ -1147,6 +1234,19 @@ function saveActivity() {
           />
 
           <FormSelect
+            v-if="form.activity_group === 'initiative'"
+            v-model="form.strategic_initiative_id"
+            label="Initiative"
+            placeholder="Select Initiative"
+            :options="initiativeOptions"
+            :error="errors.strategic_initiative_id"
+            data-problem="strategic_initiative_id"
+            required
+            :teleport="true"
+            @update:model-value="delete errors.strategic_initiative_id"
+          />
+
+          <FormSelect
             v-if="form.activity_group === 'learning_growth'"
             v-model="form.performance_improvement_plan_action_id"
             label="Improvement Plan Action"
@@ -1161,53 +1261,124 @@ function saveActivity() {
             :teleport="true"
           />
 
-          <FormSelect
-            v-model="form.scorecard_objective_id"
-            label="Objective"
-            placeholder="Select Objective"
-            :options="objectiveOptions"
-            :disabled="!form.scorecard_id"
-            :hint="form.scorecard_id ? '' : 'Choose a scorecard first.'"
-            :error="errors.scorecard_objective_id"
-            data-problem="scorecard_objective_id"
-            :required="form.activity_group === 'objective'"
-            :clearable="form.activity_group !== 'objective'"
-            :teleport="true"
-            @update:model-value="onObjectiveChanged"
+          <BaseTooltip block text="Select a scorecard first." :disabled="Boolean(form.scorecard_id)">
+            <FormSelect
+              v-model="form.scorecard_objective_id"
+              label="Objective"
+              placeholder="Select Objective"
+              :options="objectiveOptions"
+              :disabled="!form.scorecard_id"
+              :error="errors.scorecard_objective_id"
+              data-problem="scorecard_objective_id"
+              :required="form.activity_group === 'objective'"
+              :clearable="form.activity_group !== 'objective'"
+              :teleport="true"
+              @update:model-value="onObjectiveChanged"
+            />
+          </BaseTooltip>
+
+          <FormInput
+            v-model="form.name"
+            label="Name"
+            :error="errors.name"
+            data-problem="name"
+            required
+            @update:model-value="delete errors.name"
+          />
+
+          <FormInput
+            v-model="form.target_value"
+            type="number"
+            label="Target"
+            hint="Leave empty if the work is not counted. Split it by date on the Targets tab."
+            :min="0"
+            :error="errors.target_value"
+            data-problem="target_value"
           />
 
           <FormSelect
+            v-if="canPickOwner"
+            v-model="ownerId"
+            label="Owner"
+            placeholder="Select Employee"
+            :options="getHolderOptionsForType('employee')"
+            :clearable="true"
+            :teleport="true"
+          />
+          <FormInput
+            v-else
+            :model-value="owner.label"
+            label="Owner"
+            :hint="selectedScorecard?.employee_id ? 'The person on this scorecard.' : 'Set by the first Responsible party on the Roles tab.'"
+            disabled
+          />
+
+        </div>
+
+        <div>
+          <FormCheckboxCard
+            class="schedule-card"
+            v-model="form.is_continuous"
+            label="Continuous"
+            description="Runs for the whole scorecard period, so it needs no start or due date."
+            :expand-when-checked="false"
+          >
+            <div class="date-grid">
+              <FormInput v-model="form.start_date" type="date" label="Start Date" :hint="periodHint" />
+              <FormInput
+                v-model="form.due_date"
+                type="date"
+                label="Due Date"
+                :error="errors.due_date"
+                data-problem="due_date"
+              />
+            </div>
+          </FormCheckboxCard>
+        </div>
+      </section>
+
+      <BaseCollapsible v-model="linksOpen" title="Links" radius="lg">
+        <div class="form-grid-3">
+          <FormSelect
+            v-if="form.activity_group !== 'initiative'"
             v-model="form.strategic_initiative_id"
             label="Initiative"
             placeholder="Select Initiative"
             :options="initiativeOptions"
             :error="errors.strategic_initiative_id"
             data-problem="strategic_initiative_id"
-            :required="form.activity_group === 'initiative'"
-            :clearable="form.activity_group !== 'initiative'"
+            :clearable="true"
             :teleport="true"
             @update:model-value="delete errors.strategic_initiative_id"
           />
 
-          <FormSelect
-            v-model="form.scorecard_measure_id"
-            label="Measure"
-            placeholder="Select Measure"
-            :options="measureOptions"
-            :disabled="!form.scorecard_id"
-            :clearable="true"
-            :teleport="true"
-          />
+          <BaseTooltip block text="Select a scorecard first." :disabled="Boolean(form.scorecard_id)">
+            <FormSelect
+              v-model="form.scorecard_measure_id"
+              label="Measure"
+              placeholder="Select Measure"
+              :options="measureOptions"
+              :hint="form.scorecard_measure_id ? 'Fills in Scoring below.' : 'The scorecard measure this work helps to reach.'"
+              :hint-tone="form.scorecard_measure_id ? 'info' : undefined"
+              :disabled="!form.scorecard_id"
+              :clearable="true"
+              :teleport="true"
+              @update:model-value="onMeasureChanged"
+            />
+          </BaseTooltip>
 
-          <FormSelect
-            v-model="form.parent_id"
-            label="Parent Activity"
-            placeholder="Select Activity"
-            :options="parentActivityOptions"
-            :disabled="!form.scorecard_id"
-            :clearable="true"
-            :teleport="true"
-          />
+          <BaseTooltip block text="Select a scorecard first." :disabled="Boolean(form.scorecard_id)">
+            <FormSelect
+              v-model="form.parent_id"
+              label="Parent Activity"
+              placeholder="Select Activity"
+              :options="parentActivityOptions"
+              hint="Choose one if this is a step of a bigger activity."
+              :disabled="!form.scorecard_id"
+              :clearable="true"
+              :teleport="true"
+            />
+          </BaseTooltip>
 
           <FormSelect
             v-if="activityAboveOptions.length > 0"
@@ -1220,17 +1391,37 @@ function saveActivity() {
             :teleport="true"
           />
 
-          <FormInput
-            :model-value="owner.label"
-            label="Owner"
-            hint="Set by the first Responsible party on the Roles tab."
-            disabled
-          />
+          <BaseTooltip block text="Select a scorecard first." :disabled="Boolean(form.scorecard_id)">
+            <FormSelect
+              v-model="form.carried_from_activity_id"
+              label="Carried From"
+              placeholder="Select Activity"
+              :options="carryFromOptions"
+              :disabled="!form.scorecard_id"
+              :hint="form.carried_from_activity_id ? 'Add the Carry Reason below.' : 'Unfinished work from an earlier period that this continues.'"
+              :hint-tone="form.carried_from_activity_id ? 'info' : undefined"
+              :clearable="true"
+              :teleport="true"
+            />
+          </BaseTooltip>
         </div>
+      </BaseCollapsible>
+
+      <section v-if="form.carried_from_activity_id" class="form-card">
+        <FormRichText
+          v-model="form.carry_reason"
+          label="Carry Reason"
+          required
+          :error="errors.carry_reason"
+          data-problem="carry_reason"
+          placeholder=""
+          :max-length="5000"
+          @update:model-value="delete errors.carry_reason"
+        />
       </section>
 
-      <!-- Card 2: Measurement, Weight, Schedule & Governance Checkboxes -->
-      <section class="form-card">
+      <!-- Collapsed Optional Narratives -->
+      <BaseCollapsible v-model="scoringOpen" title="Scoring" radius="lg">
         <div class="form-grid-3">
           <FormSelect
             v-model="form.unit"
@@ -1260,83 +1451,18 @@ function saveActivity() {
           />
 
           <FormInput
-            v-model="form.target_value"
-            type="number"
-            label="Target"
-            :min="0"
-            :error="errors.target_value"
-            data-problem="target_value"
-          />
-
-          <FormInput
             v-model="form.weight_percent"
             type="number"
             label="Weight (%)"
+            hint="How much this activity counts in the whole action plan."
             :min="0"
             :max="100"
             :error="errors.weight_percent"
             data-problem="weight_percent"
           />
-
-          <FormSelect
-            v-model="form.carried_from_activity_id"
-            label="Carried From"
-            placeholder="Select Activity"
-            :options="carryFromOptions"
-            :disabled="!form.scorecard_id"
-            :hint="form.carried_from_activity_id ? 'Add the Carry Reason below.' : ''"
-            hint-tone="info"
-            :clearable="true"
-            :teleport="true"
-          />
-
-          <FormInput
-            v-model="form.start_date"
-            type="date"
-            label="Start Date"
-            :hint="periodHint"
-            :disabled="form.is_continuous"
-          />
-
-          <FormInput
-            v-model="form.due_date"
-            type="date"
-            label="Due Date"
-            :disabled="form.is_continuous"
-            :error="errors.due_date"
-            data-problem="due_date"
-          />
         </div>
+      </BaseCollapsible>
 
-        <div class="controls-checkbox-grid">
-          <FormCheckbox
-            v-model="form.requires_evidence"
-            label="Requires Evidence"
-            description="A document must be attached on the activity page before this can be marked Done."
-          />
-
-          <FormCheckbox
-            v-model="form.is_continuous"
-            label="Continuous"
-            description="Runs throughout the entire performance period without fixed start and finish dates."
-          />
-        </div>
-      </section>
-
-      <section v-if="form.carried_from_activity_id" class="form-card">
-        <FormRichText
-          v-model="form.carry_reason"
-          label="Carry Reason"
-          required
-          :error="errors.carry_reason"
-          data-problem="carry_reason"
-          placeholder=""
-          :max-length="5000"
-          @update:model-value="delete errors.carry_reason"
-        />
-      </section>
-
-      <!-- Collapsed Optional Narratives -->
       <BaseCollapsible
         title="Verification"
         :default-open="false"
@@ -1357,6 +1483,11 @@ function saveActivity() {
           label="Proof"
           placeholder=""
           :max-length="5000"
+        />
+        <FormCheckbox
+          v-model="form.requires_evidence"
+          label="Requires Evidence"
+          description="A document must be attached before this can be marked Done."
         />
       </BaseCollapsible>
 
@@ -1420,16 +1551,18 @@ function saveActivity() {
                 required
                 :teleport="true"
               />
-              <FormSelect
-                v-model="row.holder_id"
-                label="Party"
-                placeholder="Select Party"
-                :options="getHolderOptionsForType(row.holder_type)"
-                :disabled="!row.holder_type"
-                :error="getPartyError(row)"
-                required
-                :teleport="true"
-              />
+              <BaseTooltip block text="Select a type first." :disabled="Boolean(row.holder_type)">
+                <FormSelect
+                  v-model="row.holder_id"
+                  :label="holderLabel(row.holder_type)"
+                  :placeholder="`Select ${holderLabel(row.holder_type)}`"
+                  :options="getHolderOptionsForType(row.holder_type)"
+                  :disabled="!row.holder_type"
+                  :error="getPartyError(row)"
+                  required
+                  :teleport="true"
+                />
+              </BaseTooltip>
             </div>
 
             <FormTextarea
@@ -1451,11 +1584,19 @@ function saveActivity() {
             Split the target over the period. Reported rows keep their results and cannot be changed here.
           </p>
         </div>
-        <div class="subtable-stat-outline">
-          <span class="subtable-stat-label">Planned Sum</span>
-          <span class="subtable-stat-value tabular-nums">
-            {{ plannedBucketSum }}{{ form.target_value ? ` / ${form.target_value}` : '' }}
-          </span>
+        <div class="target-tools">
+          <BaseTooltip :text="splitBlocker" :disabled="!splitBlocker">
+            <AppButton variant="secondary-gray" size="md" :disabled="Boolean(splitBlocker)" @click="splitModal?.open()">
+              Split Target
+              <template #icon-right><ExternalLink :size="15" /></template>
+            </AppButton>
+          </BaseTooltip>
+          <div class="subtable-stat-outline">
+            <span class="subtable-stat-label">Planned Sum</span>
+            <span class="subtable-stat-value tabular-nums">
+              {{ plannedBucketSum }}{{ form.target_value ? ` / ${form.target_value}` : '' }}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -1464,50 +1605,74 @@ function saveActivity() {
         :columns="targetColumns"
         entityName="Target"
         entityNamePlural="Targets"
-        :canAddRow="Boolean(form.scorecard_id)"
-        addRowDisabledText="Choose a scorecard first."
+        :addRowDisabledText="form.scorecard_id ? '' : 'Choose a scorecard on the Details tab first.'"
         :isRowLocked="isReportedRow"
         :rowLockedTitle="REPORTED_TEXT"
         :newRowFactory="createDefaultTargetRow"
       >
         <template #expand-modal="{ row, getRowOptions }">
           <div class="modal-grid-2">
-            <FormSelect
-              v-model="row.bucket"
-              label="Interval"
-              placeholder="Select Interval"
-              :options="getRowOptions('bucket')"
-              :disabled="row.is_reported"
-              :error="getBucketError(row)"
-              required
-              :teleport="true"
-              @update:model-value="row.window = ''"
-            />
-            <FormSelect
-              v-model="row.window"
-              label="Dates"
-              placeholder="Select Dates"
-              :options="windowOptionsFor(row)"
-              :disabled="!row.bucket || row.is_reported"
-              :error="getWindowError(row)"
-              required
-              :teleport="true"
-            />
-            <FormInput
-              v-model="row.target_value"
-              type="number"
-              label="Target"
-              :disabled="row.is_reported"
-              required
-            />
+            <BaseTooltip block :text="REPORTED_TEXT" :disabled="!row.is_reported">
+              <FormSelect
+                v-model="row.bucket"
+                label="Interval"
+                placeholder="Select Interval"
+                :options="getRowOptions('bucket')"
+                :disabled="row.is_reported"
+                :error="getBucketError(row)"
+                required
+                :teleport="true"
+                @update:model-value="row.window = ''"
+              />
+            </BaseTooltip>
+            <BaseTooltip block :text="row.is_reported ? REPORTED_TEXT : 'Select an interval first.'" :disabled="Boolean(row.bucket) && !row.is_reported">
+              <FormSelect
+                v-model="row.window"
+                label="Dates"
+                placeholder="Select Dates"
+                :options="windowOptionsFor(row)"
+                :disabled="!row.bucket || row.is_reported"
+                :error="getWindowError(row)"
+                required
+                :teleport="true"
+              />
+            </BaseTooltip>
+            <BaseTooltip block :text="REPORTED_TEXT" :disabled="!row.is_reported">
+              <FormInput
+                v-model="row.target_value"
+                type="number"
+                label="Target"
+                :disabled="row.is_reported"
+                required
+              />
+            </BaseTooltip>
           </div>
         </template>
       </DynamicSubTable>
+
+      <SplitTargetModal
+        ref="splitModal"
+        :total="Number(form.target_value) || 0"
+        :unit="form.unit"
+        :buckets="bucketOptions"
+        :period="periodWindow"
+        :dates="form.is_continuous ? { start: '', end: '' } : { start: form.start_date, end: form.due_date }"
+        :reported="reportedTargets"
+        :replaced="targetRows.length - reportedTargets.length"
+        @split="applySplit"
+      />
     </section>
   </div>
 </template>
 
 <style scoped>
+.target-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
 .create-page {
   display: flex;
   flex-direction: column;
@@ -1557,11 +1722,17 @@ function saveActivity() {
   gap: 20px;
 }
 
-.controls-checkbox-grid {
+/* Two columns of the form plus the box's own padding and border, so each date is as wide as the inputs above */
+.schedule-card {
+  box-sizing: border-box;
+  width: calc((100% - 40px) * 2 / 3 + 20px + 34px);
+}
+
+.date-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px 16px;
-  padding-top: 4px;
+  align-items: start;
+  gap: 20px;
 }
 
 .subtable-header-row {
@@ -1634,9 +1805,13 @@ function saveActivity() {
 
 @media (max-width: 960px) {
   .form-grid-3,
-  .controls-checkbox-grid,
+  .date-grid,
   .modal-grid-2 {
     grid-template-columns: 1fr;
+  }
+
+  .schedule-card {
+    width: 100%;
   }
 }
 </style>

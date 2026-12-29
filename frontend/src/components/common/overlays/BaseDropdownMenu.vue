@@ -27,6 +27,8 @@ export interface DropdownMenuItem {
   destructive?: boolean;
   tone?: DropdownMenuItemTone;
   disabled?: boolean;
+  /** Shown on hover while the item is disabled. */
+  disabledReason?: string;
   divider?: boolean;
   onClick?: () => void;
 }
@@ -271,6 +273,7 @@ defineExpose({ open, close, toggle, isOpen });
               'is-disabled': item.disabled
             }"
             :disabled="item.disabled"
+            :title="item.disabled ? item.disabledReason : undefined"
             @click="handleItemClick(item)"
           >
             <img

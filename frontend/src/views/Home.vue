@@ -274,7 +274,7 @@ const sections = ref([
       { 
         id: 'pms', 
         title: 'Performance Management', 
-        desc: 'Manage performance periods, balanced scorecards, action plans, measure actuals, reviews, and feedback.', 
+        desc: 'Manage performance periods, balanced scorecards, action plans, measure results, reviews, and feedback.', 
         icon: Gauge, 
         iconColor: 'var(--alias-color-icon-warning, #E17100)',
         iconBg: 'var(--alias-color-background-warning-surface, #FFFBEB)',

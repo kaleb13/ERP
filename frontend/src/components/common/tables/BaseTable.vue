@@ -49,6 +49,8 @@ interface Props {
   view?: ListViewMode;
   /** localStorage key that remembers the chosen view for this page. */
   viewStorageKey?: string;
+  /** Places the card view directly on the page below this section, for boards that need the room. */
+  cardsOnPage?: boolean;
   activeFilters?: { key: string; label: string }[];
   title?: string;
   subtitle?: string;
@@ -56,6 +58,8 @@ interface Props {
   searchQuery?: string;
   showSearch?: boolean;
   showFilter?: boolean;
+  /** Shows only the filter icon, for a toolbar with a page's own control beside it. */
+  filterIconOnly?: boolean;
   filterCount?: number;
   showSort?: boolean;
   sortOptions?: SortOption[];
@@ -84,6 +88,7 @@ const props = withDefaults(defineProps<Props>(), {
   searchQuery: '',
   showSearch: true,
   showFilter: true,
+  filterIconOnly: false,
   filterCount: 0,
   showSort: false,
   sortOptions: () => [],
@@ -435,20 +440,24 @@ onUnmounted(() => {
           </button>
         </div>
 
+        <!-- A page's own view option; it keeps its place when Sort comes and goes -->
+        <slot name="before-filter" />
+
         <!-- Filter Toggle Button (Full on Desktop, Icon-Only on Mobile <= 768px) -->
         <button
           v-if="props.showFilter && $slots['filter-panel']"
           type="button"
           class="toolbar-btn filter-toggle-btn"
-          :class="{ 'btn-active': props.filterCount > 0 || showFilterPanel }"
+          :class="{ 'btn-active': props.filterCount > 0 || showFilterPanel, 'is-icon-only': props.filterIconOnly }"
+          :aria-expanded="showFilterPanel"
           title="Filter"
           aria-label="Filter table"
           @click.stop="showFilterPanel = !showFilterPanel; showSortDropdown = false; showColumnsDropdown = false;"
         >
           <Filter :size="15" :stroke-width="2.5" class="icon-bold" />
-          <span class="filter-label-desktop">Filter</span>
+          <span v-if="!props.filterIconOnly" class="filter-label-desktop">Filter</span>
           <span v-if="props.filterCount > 0" class="filter-count-badge">{{ props.filterCount }}</span>
-          <ChevronDown :size="12" :stroke-width="2.5" class="filter-chevron-desktop opacity-60 transition-transform icon-bold" :class="{ 'rotate-180': showFilterPanel }" />
+          <ChevronDown v-if="!props.filterIconOnly" :size="12" :stroke-width="2.5" class="filter-chevron-desktop opacity-60 transition-transform icon-bold" :class="{ 'rotate-180': showFilterPanel }" />
         </button>
 
         <!-- Sort Button & Dropdown (Desktop; consolidated into Mobile 3-dot on <= 768px) -->
@@ -623,13 +632,13 @@ onUnmounted(() => {
     </div>
 
     <!-- Card view of the same records -->
-    <div v-if="showCards" class="cards-container">
+    <div v-if="showCards && !props.cardsOnPage" class="cards-container">
       <slot name="cards" />
     </div>
 
     <!-- Table Container -->
     <div
-      v-else
+      v-else-if="!showCards"
       class="table-container"
       :class="[`table-density--${props.cellDensity}`, `table-header--${props.headerColor}`]"
     >
@@ -647,10 +656,17 @@ onUnmounted(() => {
       @update:perPage="(val) => emit('update:perPage', val)"
     />
     </div>
+    <div v-if="showCards && props.cardsOnPage" class="cards-on-page">
+      <slot name="cards" />
+    </div>
   </div>
 </template>
 
 <style scoped>
+.cards-on-page {
+  margin-top: 16px;
+}
+
 .cards-container {
   padding: 16px 24px;
   border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
@@ -822,6 +838,13 @@ onUnmounted(() => {
   gap: var(--alias-spacing-md, 8px);
   cursor: pointer;
   transition: all 0.15s ease;
+}
+
+.filter-toggle-btn.is-icon-only {
+  justify-content: center;
+  min-width: 36px;
+  padding: 0 9px;
+  gap: 5px;
 }
 
 .toolbar-btn:hover {

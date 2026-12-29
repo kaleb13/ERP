@@ -360,51 +360,53 @@ onMounted(() => {
           </div>
         </div>
 
-        <table class="erp-table">
-          <thead>
-            <tr>
-              <th>Exception Type</th>
-              <th>Scheduled vs Actual</th>
-              <th>Requested Times</th>
-              <th>Justification Note</th>
-              <th>State</th>
-              <th class="th-actions">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="linkedExceptions.length === 0">
-              <td colspan="6" class="empty-table-cell">
-                No attendance exceptions created for this day.
-              </td>
-            </tr>
-            <tr v-for="ex in linkedExceptions" :key="ex.id">
-              <td>
-                <BaseBadge type="pill-color" :color="getExceptionTypeColor(ex.exception_type)" size="sm">
-                  {{ formatExceptionType(ex.exception_type) }}
-                </BaseBadge>
-              </td>
-              <td class="cell-secondary">{{ ex.scheduled_time }} – {{ ex.actual_time }}</td>
-              <td class="cell-tertiary">
-                {{ ex.requested_in || ex.requested_out ? `${ex.requested_in || '—'} – ${ex.requested_out || '—'}` : '—' }}
-              </td>
-              <td class="cell-tertiary">{{ ex.employee_note || 'No note provided' }}</td>
-              <td>
-                <BaseBadge type="pill-color" :color="getExceptionStateColor(ex.exception_state)" size="sm">
-                  {{ formatExceptionState(ex.exception_state) }}
-                </BaseBadge>
-              </td>
-              <td class="td-actions">
-                <BaseDropdownMenu :items="getExceptionRowMenuItems(ex)">
-                  <template #trigger="{ toggle }">
-                    <button type="button" class="btn-action-dots" aria-label="Exception actions" @click="toggle">
-                      <MoreVertical :size="16" />
-                    </button>
-                  </template>
-                </BaseDropdownMenu>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th>Exception Type</th>
+                <th>Scheduled vs Actual</th>
+                <th>Requested Times</th>
+                <th>Justification Note</th>
+                <th>State</th>
+                <th class="th-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="linkedExceptions.length === 0">
+                <td colspan="6" class="empty-table-cell">
+                  No attendance exceptions created for this day.
+                </td>
+              </tr>
+              <tr v-for="ex in linkedExceptions" :key="ex.id">
+                <td>
+                  <BaseBadge type="pill-color" :color="getExceptionTypeColor(ex.exception_type)" size="sm">
+                    {{ formatExceptionType(ex.exception_type) }}
+                  </BaseBadge>
+                </td>
+                <td class="cell-secondary">{{ ex.scheduled_time }} – {{ ex.actual_time }}</td>
+                <td class="cell-tertiary">
+                  {{ ex.requested_in || ex.requested_out ? `${ex.requested_in || '—'} – ${ex.requested_out || '—'}` : '—' }}
+                </td>
+                <td class="cell-tertiary">{{ ex.employee_note || 'No note provided' }}</td>
+                <td>
+                  <BaseBadge type="pill-color" :color="getExceptionStateColor(ex.exception_state)" size="sm">
+                    {{ formatExceptionState(ex.exception_state) }}
+                  </BaseBadge>
+                </td>
+                <td class="td-actions">
+                  <BaseDropdownMenu :items="getExceptionRowMenuItems(ex)">
+                    <template #trigger="{ toggle }">
+                      <button type="button" class="btn-action-dots" aria-label="Exception actions" @click="toggle">
+                        <MoreVertical :size="16" />
+                      </button>
+                    </template>
+                  </BaseDropdownMenu>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <!-- 5. Recorded Punches Card (AttendanceLog) -->
@@ -416,45 +418,47 @@ onMounted(() => {
           </div>
         </div>
 
-        <table class="erp-table">
-          <thead>
-            <tr>
-              <th>Punched At</th>
-              <th>Direction</th>
-              <th>Source</th>
-              <th>Attendance Device</th>
-              <th>Verification Method</th>
-              <th>Work Location</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="dayPunches.length === 0">
-              <td colspan="6" class="empty-table-cell">
-                No punch logs recorded for this attendance date.
-              </td>
-            </tr>
-            <tr v-for="punch in dayPunches" :key="punch.id">
-              <td class="cell-secondary">{{ punch.time_display }}</td>
-              <td>
-                <BaseBadge
-                  type="pill-color"
-                  :color="punch.direction === 'out' ? 'primary' : 'success'"
-                  size="sm"
-                >
-                  <template #icon-left>
-                    <ArrowUpRight v-if="punch.direction === 'out'" :size="12" />
-                    <ArrowDownLeft v-else :size="12" />
-                  </template>
-                  {{ punch.direction === 'out' ? 'Out' : 'In' }}
-                </BaseBadge>
-              </td>
-              <td class="cell-tertiary">{{ punch.source.charAt(0).toUpperCase() + punch.source.slice(1) }}</td>
-              <td class="cell-secondary">{{ punch.device_name }}</td>
-              <td class="cell-tertiary">{{ punch.verification_method }}</td>
-              <td class="cell-tertiary">{{ punch.entity_name }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll-x">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th>Punched At</th>
+                <th>Direction</th>
+                <th>Source</th>
+                <th>Attendance Device</th>
+                <th>Verification Method</th>
+                <th>Work Location</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="dayPunches.length === 0">
+                <td colspan="6" class="empty-table-cell">
+                  No punch logs recorded for this attendance date.
+                </td>
+              </tr>
+              <tr v-for="punch in dayPunches" :key="punch.id">
+                <td class="cell-secondary">{{ punch.time_display }}</td>
+                <td>
+                  <BaseBadge
+                    type="pill-color"
+                    :color="punch.direction === 'out' ? 'primary' : 'success'"
+                    size="sm"
+                  >
+                    <template #icon-left>
+                      <ArrowUpRight v-if="punch.direction === 'out'" :size="12" />
+                      <ArrowDownLeft v-else :size="12" />
+                    </template>
+                    {{ punch.direction === 'out' ? 'Out' : 'In' }}
+                  </BaseBadge>
+                </td>
+                <td class="cell-tertiary">{{ punch.source.charAt(0).toUpperCase() + punch.source.slice(1) }}</td>
+                <td class="cell-secondary">{{ punch.device_name }}</td>
+                <td class="cell-tertiary">{{ punch.verification_method }}</td>
+                <td class="cell-tertiary">{{ punch.entity_name }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
 

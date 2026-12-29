@@ -1,4 +1,5 @@
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
+import { frameworksStore as d1FrameworksStore } from './d1/pmsFrameworkData';
 import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
 import {
   pmsEntitiesCatalog,
@@ -360,6 +361,91 @@ export function syncSharedFrameworksCatalog(): void {
 
 syncSharedFrameworksCatalog();
 
+// ═════════════════════════════════════════════════════════════════════════════
+// DESIGNER 1 -> SHARED FRAMEWORK BRIDGE
+// Designer 1's `Frameworks` page keeps its own store (`d1/pmsFrameworkData.ts`) with its own id
+// space, while Designer 2 and Designer 3 (periods, level sets, criteria sets, schemes, outcome
+// rules) key everything on `performanceFrameworksStore`. Until the two seeds are merged into one
+// store, this bridge makes a framework version created or edited in Designer 1 appear live in
+// every Designer 2 / Designer 3 framework picker.
+// - Match is by the schema's natural key: UNIQUE (entity_id, code, version).
+// - A Designer 1 framework with no match is added here under a fresh shared id.
+// - A seeded framework that already exists on both sides is left untouched (the two seeds
+//   disagree on id and publication state; reconciling them is a data decision, not done here).
+// - Deleting a bridged framework in Designer 1 only deactivates it here, so records that
+//   already point at it keep resolving.
+// ═════════════════════════════════════════════════════════════════════════════
+
+/** Designer 1 framework id -> shared framework id. */
+const d1FrameworkIdBridge = new Map<number, number>();
+/** Shared ids this bridge created (and therefore keeps in step with Designer 1). */
+const bridgeOwnedFrameworkIds = new Set<number>();
+
+export function getSharedFrameworkIdForD1(d1FrameworkId: number): number | null {
+  return d1FrameworkIdBridge.get(d1FrameworkId) ?? null;
+}
+
+export function syncFrameworksFromD1(): void {
+  const seenD1Ids = new Set<number>();
+  for (const d1 of d1FrameworksStore) {
+    seenD1Ids.add(d1.id);
+    // Designer 1 keeps entity ids as text and state as 1 / 0.
+    const entityId = d1.entity_id === null ? null : Number(d1.entity_id);
+    const bridgedId = d1FrameworkIdBridge.get(d1.id);
+    const shared =
+      (bridgedId !== undefined
+        ? performanceFrameworksStore.value.find((f) => f.id === bridgedId)
+        : undefined) ??
+      performanceFrameworksStore.value.find(
+        (f) => f.entity_id === entityId && f.code === d1.code && f.version === d1.version
+      );
+
+    const mapped = {
+      code: d1.code,
+      name: d1.name,
+      description: d1.description || null,
+      framework_type_lookup_value_id: d1.framework_type_lookup_value_id as FrameworkType,
+      entity_id: entityId,
+      version: d1.version,
+      effective_from: d1.effective_from,
+      effective_to: d1.effective_to,
+      locked_at: d1.locked_at,
+      publication_state_lookup_value_id: d1.publication_state_lookup_value_id,
+      evaluation_period_type_lookup_value_id: d1.evaluation_period_type_lookup_value_id,
+      default_scoring_method_lookup_value_id: (d1.default_scoring_method_lookup_value_id ?? 'linear') as MeasureScoringMethod,
+      score_max: d1.score_max,
+      is_system: d1.is_system,
+      status_lookup_value_id: d1.status_lookup_value_id as LookupValueStatus,
+      state: d1.state === 1 ? ('active' as const) : ('inactive' as const)
+    };
+
+    if (shared) {
+      d1FrameworkIdBridge.set(d1.id, shared.id);
+      if (bridgeOwnedFrameworkIds.has(shared.id)) Object.assign(shared, mapped);
+      continue;
+    }
+
+    const newId = nextPerformanceFrameworkId();
+    performanceFrameworksStore.value.push({
+      id: newId,
+      uuid: `fw-d1-${d1.id}`,
+      has_period_scorecards: false,
+      ...mapped
+    });
+    d1FrameworkIdBridge.set(d1.id, newId);
+    bridgeOwnedFrameworkIds.add(newId);
+  }
+
+  for (const [d1Id, sharedId] of d1FrameworkIdBridge) {
+    if (seenD1Ids.has(d1Id) || !bridgeOwnedFrameworkIds.has(sharedId)) continue;
+    const orphan = performanceFrameworksStore.value.find((f) => f.id === sharedId);
+    if (orphan) orphan.state = 'inactive';
+    d1FrameworkIdBridge.delete(d1Id);
+  }
+
+  syncSharedFrameworksCatalog();
+}
+
 export function getPerformanceFrameworkRecordById(
   id: number | null | undefined
 ): PerformanceFrameworkRecord | null {
@@ -383,3 +469,4 @@ export {
 };
 export type { PerformancePeriodType, LookupValueStatus };
 
+watch(d1FrameworksStore, syncFrameworksFromD1, { deep: true, immediate: true });

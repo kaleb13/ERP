@@ -1,11 +1,14 @@
 import { ref } from 'vue';
 import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
+import { formatDisplayDateRange, todayIso } from '../../utils/dateFormat';
+import { listTargetWindows, type TargetWindow } from './targetWindows';
 import { getFrameworkById } from './performancePeriodData';
 import {
   scorecardsStore,
   scorecardMeasuresStore,
   getEmployeeRefById,
   getPeriodRefById,
+  pmsFormTemplatesCatalog,
   resolveScorecardSubjectDisplay,
   type TargetBucket
 } from './scorecardData';
@@ -91,21 +94,11 @@ export interface ProgressReportApprovalRecord {
   state: 'active' | 'inactive';
 }
 
-export interface PmsReportTemplateRef {
-  id: number;
-  performance_framework_id: number;
-  code: string;
-  name: string;
-}
-
-export const pmsReportFormTemplates: PmsReportTemplateRef[] = [
-  { id: 101, performance_framework_id: 1, code: 'ET404_FORM_04', name: 'Form 4 Report' },
-  { id: 102, performance_framework_id: 1, code: 'ET404_FORM_09', name: 'Form 9 Summary' },
-  { id: 103, performance_framework_id: 2, code: 'BSC_MONTHLY_RPT', name: 'BSC Monthly Sheet' },
-  { id: 104, performance_framework_id: 3, code: 'RBM_QUARTER_RPT', name: 'LogFrame Quarterly Sheet' }
-];
-
 // ─── Option Arrays & Semantic Badge Helpers ──────────────────────────────────
+
+/** A sent or accepted report is closed; only a draft or a returned one can be changed or deleted. */
+export const canChangeReport = (report: Pick<ProgressReportRecord, 'state' | 'report_state'>) =>
+  report.state === 'active' && (report.report_state === 'draft' || report.report_state === 'rejected');
 
 export const progressReportStateOptions: Array<{ value: ProgressReportState; label: string }> = [
   { value: 'draft', label: 'Draft' },
@@ -118,6 +111,7 @@ export const progressReportStateOptions: Array<{ value: ProgressReportState; lab
 export const reportBucketOptions: Array<{ value: TargetBucket; label: string }> = [
   { value: 'day', label: 'Day' },
   { value: 'week', label: 'Week' },
+  { value: 'half_month', label: 'Half-Month' },
   { value: 'month', label: 'Month' },
   { value: 'quarter', label: 'Quarter' },
   { value: 'half_year', label: 'Half-Year' },
@@ -150,7 +144,7 @@ export function getReportStateColor(state: ProgressReportState): BadgeColor {
 }
 
 export function getReportBucketLabel(bucket: TargetBucket | null): string {
-  if (!bucket) return 'Ad-Hoc';
+  if (!bucket) return 'Own Dates';
   return getBucketLabel(bucket);
 }
 
@@ -191,7 +185,7 @@ export function getReportScopeColor(scope: ProgressReportScopeType): BadgeColor 
 
 export function getReportTemplateById(id: number | null) {
   if (!id) return null;
-  return pmsReportFormTemplates.find((t) => t.id === id) || null;
+  return pmsFormTemplatesCatalog.find((t) => t.id === id) || null;
 }
 
 export function getFrameworkForReportScorecard(scorecardId: number) {
@@ -221,6 +215,131 @@ export function windowsOverlap(aFrom: string, aTo: string, bFrom: string, bTo: s
   return aFrom <= bTo && bFrom <= aTo;
 }
 
+/** Dates of one interval inside the scorecard's period that have already begun, newest first. */
+export function listReportWindows(scorecardId: number, bucket: TargetBucket): TargetWindow[] {
+  const sc = scorecardsStore.value.find((s) => s.id === scorecardId);
+  const period = sc ? getPeriodRefById(sc.performance_period_id) : null;
+  if (!period) return [];
+  return listTargetWindows(bucket, { start: period.period_start, end: period.period_end })
+    .filter((w) => w.start <= todayIso())
+    .reverse();
+}
+
+/** Why a lower report cannot go into a combined one; empty when it can. */
+export function getSourceProblem(
+  source: ProgressReportRecord | null | undefined,
+  parent: Pick<ProgressReportRecord, 'scorecard_id' | 'period_from' | 'period_to'>
+): string {
+  if (!source || source.state !== 'active') return 'This report is no longer available';
+  if (!isDescendantScorecard(source.scorecard_id, parent.scorecard_id)) {
+    return 'Its scorecard is not below this one';
+  }
+  if (
+    parent.period_from &&
+    parent.period_to &&
+    !windowsOverlap(source.period_from, source.period_to, parent.period_from, parent.period_to)
+  ) {
+    return `Its dates are outside ${formatDisplayDateRange(parent.period_from, parent.period_to)}`;
+  }
+  if (source.report_state !== 'accepted') return 'It is not accepted yet';
+  return '';
+}
+
+/** Why a report cannot be submitted yet; empty when it can. */
+export function getReportSubmitBlocker(report: ProgressReportRecord): string {
+  if (!report.is_integrated) return '';
+  const sources = getReportSources(report.id);
+  if (sources.length === 0) return 'Add at least one accepted report to integrate first.';
+  for (const row of sources) {
+    const source = progressReportsStore.value.find((r) => r.id === row.source_progress_report_id);
+    const problem = getSourceProblem(source, report);
+    if (problem) return `${source?.code ?? 'Report'}: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}.`;
+  }
+  return '';
+}
+
+/** Who signs a report, in order: the closest manager, then the general manager at the top of the plan. */
+export function getReportSigners(report: Pick<ProgressReportRecord, 'scorecard_id' | 'submitted_by_employee_id'>) {
+  const own = scorecardsStore.value.find((s) => s.id === report.scorecard_id);
+  let top = own;
+  const visited = new Set<number>();
+  while (top?.parent_id && !visited.has(top.id)) {
+    visited.add(top.id);
+    const above = scorecardsStore.value.find((s) => s.id === top!.parent_id);
+    if (!above) break;
+    top = above;
+  }
+  const steps = [
+    { step_name: 'Closest Manager', employee: getEmployeeRefById(own?.supervisor_employee_id) },
+    { step_name: 'General Manager', employee: getEmployeeRefById(top?.supervisor_employee_id) }
+  ].filter((s) => s.employee);
+  // One person signs once, and the sender never signs when someone else can
+  const single = steps.filter((s, i) => steps.findIndex((o) => o.employee!.id === s.employee!.id) === i);
+  const others = single.filter((s) => s.employee!.id !== report.submitted_by_employee_id);
+  return others.length > 0 ? others : single;
+}
+
+/** Sends a report for sign-off. A returned report is signed again from the first step. */
+export function submitReport(report: ProgressReportRecord) {
+  const stamp = todayIso();
+  releaseReportResults(report.id);
+  linkReportResults(report);
+  report.report_state = 'submitted';
+  report.submitted_at = stamp;
+  let nextId = progressReportApprovalsStore.value.reduce((max, a) => Math.max(max, a.id), 0);
+  progressReportApprovalsStore.value = [
+    ...progressReportApprovalsStore.value.filter((a) => a.progress_report_id !== report.id),
+    ...getReportSigners(report).map(({ step_name, employee }, index) => ({
+      id: ++nextId,
+      entity_id: report.entity_id,
+      progress_report_id: report.id,
+      step_order: index + 1,
+      step_name,
+      approver_employee_id: employee!.id,
+      approver_name: employee!.name,
+      approver_role: employee!.title,
+      approval_state: 'pending' as const,
+      comments: null,
+      seen_at: null,
+      approved_at: null,
+      state: 'active' as const
+    }))
+  ];
+  report.logs.unshift({
+    id: Date.now(),
+    actor: getEmployeeRefById(report.submitted_by_employee_id)?.name || 'User',
+    action: `submitted progress report ${report.code} for sign-off.`,
+    changed_at: stamp
+  });
+}
+
+/**
+ * A result belongs to one report only: the one it was sent in. Until then it goes to a report
+ * whose dates include its last day, so a month's result is never counted in one of its weeks.
+ */
+function isResultOfReport(
+  row: { progress_report_id: number | null; bucket_end: string },
+  report: Pick<ProgressReportRecord, 'id' | 'period_from' | 'period_to'>
+): boolean {
+  if (row.progress_report_id) return row.progress_report_id === report.id;
+  return row.bucket_end >= report.period_from && row.bucket_end <= report.period_to;
+}
+
+/** The manager has started reading a sent report. */
+export function startReportReview(report: ProgressReportRecord) {
+  if (report.report_state !== 'submitted') return;
+  const stamp = todayIso();
+  report.report_state = 'in_review';
+  const step = getReportApprovals(report.id).find((a) => a.approval_state === 'pending');
+  if (step && !step.seen_at) step.seen_at = stamp;
+  report.logs.unshift({
+    id: Date.now(),
+    actor: step?.approver_name || 'User',
+    action: `started reviewing ${report.code}.`,
+    changed_at: stamp
+  });
+}
+
 export function getCompiledActualsForReport(
   report: Pick<ProgressReportRecord, 'id' | 'scorecard_id' | 'scorecard_measure_id' | 'period_from' | 'period_to'>
 ): ScorecardMeasureActualRecord[] {
@@ -231,7 +350,7 @@ export function getCompiledActualsForReport(
     if (report.scorecard_measure_id && r.scorecard_measure_id !== report.scorecard_measure_id) {
       return false;
     }
-    return windowsOverlap(r.bucket_start, r.bucket_end, report.period_from, report.period_to);
+    return isResultOfReport(r, report);
   });
 }
 
@@ -259,7 +378,7 @@ export function getCompiledActivityTargetsForReport(
     if (report.scorecard_measure_id && act.scorecard_measure_id !== report.scorecard_measure_id) {
       continue;
     }
-    if (windowsOverlap(tgt.bucket_start, tgt.bucket_end, report.period_from, report.period_to)) {
+    if (isResultOfReport(tgt, report)) {
       out.push({ target: tgt, activity: act });
     }
   }
@@ -307,14 +426,40 @@ export function generateProgressReportCode(scorecardId: number): string {
   return `PRR-${yearTag}-${String(maxNum + 1).padStart(4, '0')}`;
 }
 
-export function stampCompiledLinksOnReportAccept(report: ProgressReportRecord) {
+/** Frees the results a report carried, so they can go into another one. */
+export function releaseReportResults(reportId: number) {
+  for (const row of [...scorecardMeasureActualsStore.value, ...scorecardActivityTargetsStore.value]) {
+    if (row.progress_report_id === reportId) row.progress_report_id = null;
+  }
+}
+
+/** Once everyone has accepted a report its activity results are final: a later change is a correction with a reason. */
+export function lockAcceptedResults(report: ProgressReportRecord, approver: { id: number | null; name: string }) {
+  const stamp = todayIso();
+  for (const target of scorecardActivityTargetsStore.value) {
+    if (target.progress_report_id !== report.id || target.state !== 'active' || target.actual_value === null || target.locked_at) continue;
+    target.locked_at = stamp;
+    target.locked_by_employee_id = approver.id;
+    scorecardActivitiesStore.value
+      .find((a) => a.id === target.scorecard_activity_id)
+      ?.logs.unshift({
+        id: Date.now() + target.id,
+        category: 'bucket',
+        actor: approver.name,
+        action: `accepted ${report.code}, which locked the result of ${formatDisplayDateRange(target.bucket_start, target.bucket_end)}.`,
+        changed_at: stamp
+      });
+  }
+}
+
+/** Ties the results to the report that is sent; whether they count is decided when it is accepted. */
+function linkReportResults(report: ProgressReportRecord) {
   for (const actual of scorecardMeasureActualsStore.value) {
     if (
       actual.state === 'active' &&
       actual.scorecard_id === report.scorecard_id &&
       (!report.scorecard_measure_id || actual.scorecard_measure_id === report.scorecard_measure_id) &&
-      windowsOverlap(actual.bucket_start, actual.bucket_end, report.period_from, report.period_to) &&
-      actual.progress_report_id === null
+      isResultOfReport(actual, report)
     ) {
       actual.progress_report_id = report.id;
     }
@@ -329,8 +474,7 @@ export function stampCompiledLinksOnReportAccept(report: ProgressReportRecord) {
       act &&
       act.scorecard_id === report.scorecard_id &&
       (!report.scorecard_measure_id || act.scorecard_measure_id === report.scorecard_measure_id) &&
-      windowsOverlap(tgt.bucket_start, tgt.bucket_end, report.period_from, report.period_to) &&
-      tgt.progress_report_id === null
+      isResultOfReport(tgt, report)
     ) {
       tgt.progress_report_id = report.id;
     }
@@ -355,7 +499,7 @@ export const progressReportsStore = ref<ProgressReportRecord[]>([
     submitted_by_employee_id: 204,
     submitted_at: '2026-08-14',
     committee_id: null,
-    performance_form_template_id: 101,
+    performance_form_template_id: 8,
     is_integrated: false,
     state: 'active',
     logs: [
@@ -379,7 +523,7 @@ export const progressReportsStore = ref<ProgressReportRecord[]>([
     submitted_by_employee_id: 203,
     submitted_at: '2026-08-14',
     committee_id: null,
-    performance_form_template_id: 101,
+    performance_form_template_id: 8,
     is_integrated: false,
     state: 'active',
     logs: [
@@ -402,7 +546,7 @@ export const progressReportsStore = ref<ProgressReportRecord[]>([
     submitted_by_employee_id: 202,
     submitted_at: '2026-08-08',
     committee_id: 21,
-    performance_form_template_id: 102,
+    performance_form_template_id: 9,
     is_integrated: false,
     state: 'active',
     logs: [
@@ -425,7 +569,7 @@ export const progressReportsStore = ref<ProgressReportRecord[]>([
     submitted_by_employee_id: 22,
     submitted_at: '2026-09-06',
     committee_id: 6,
-    performance_form_template_id: 103,
+    performance_form_template_id: 10,
     is_integrated: false,
     state: 'active',
     logs: [
@@ -447,7 +591,7 @@ export const progressReportsStore = ref<ProgressReportRecord[]>([
     submitted_by_employee_id: 204,
     submitted_at: '2026-08-07',
     committee_id: null,
-    performance_form_template_id: 101,
+    performance_form_template_id: 8,
     is_integrated: false,
     state: 'active',
     logs: [
@@ -470,7 +614,7 @@ export const progressReportsStore = ref<ProgressReportRecord[]>([
     submitted_by_employee_id: 202,
     submitted_at: null,
     committee_id: 21,
-    performance_form_template_id: 102,
+    performance_form_template_id: 9,
     is_integrated: true,
     state: 'active',
     logs: [
@@ -492,7 +636,7 @@ export const progressReportsStore = ref<ProgressReportRecord[]>([
     submitted_by_employee_id: 201,
     submitted_at: null,
     committee_id: 21,
-    performance_form_template_id: 102,
+    performance_form_template_id: 9,
     is_integrated: true,
     state: 'active',
     logs: [

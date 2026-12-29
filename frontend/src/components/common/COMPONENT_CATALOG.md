@@ -29,11 +29,12 @@
 | Searchable selector with inline create / server search | **`FormCombobox`** | Not for closed enums (use `FormSelect`) | `size`, `options`, `filter` (`false` for server search), `loading`, `readonly`, `@create`, `@search` |
 | Header-level narrative / description on full-page Create/Edit | **`FormRichText`** | Never `FormTextarea` on full-page Create/Edit | `placeholder=""`, `:max-length="5000"` |
 | Short multi-line notes in modals, drawers, chat | **`FormTextarea`** | Not for master Create form descriptions | `size`, `rows` (`4` default), `autoResize`, `maxLength`, `showCount`, `readonly` |
-| Boolean saved field / table boolean column (`Yes`/`No`) | **`FormCheckbox`** | Standalone flags stay bare (NO border/background box); never raw `<input type="checkbox">` | `size="sm\|md"`, `label`, `description`, `indeterminate` |
+| Boolean field in a form | **`FormCheckbox`** | Standalone flags stay bare (NO border/background box); never raw `<input type="checkbox">` | `size="sm\|md"`, `label`, `description`, `indeterminate` |
 | Conditional expandable checkbox card | **`FormCheckboxCard`** | ONLY when checkbox expands/collapses nested child fields; ALWAYS `align-items: start` on multi-column grids | `expandWhenChecked` (`true` default), `#default` slot required |
 | Same records as table **and** cards | **`AppDataTable`** with `v-model:view` + `#cards` slot (renders primary **`BaseTabs`**) | One toolbar for both views; never a new switch control or a separate card-view search bar | `tables/AppDataTable.vue` |
-| Instant runtime UI preference (outside tables only) | **`FormToggle`** | Never inside table columns | `modelValue`, `label` |
+| Boolean shown on a page or in a table (`Yes`/`No`); instant UI preference | **`FormToggle`** | Read-only values use `disabled`; never in Create/Edit form fields | `modelValue`, `label` |
 | Radio group option | **`FormRadio`** | — | `modelValue`, `value`, `label` |
+| Person photo or record logo (round preview + upload) | **`PhotoUpload`** | Never a custom avatar/logo uploader or a dropzone for a photo | `v-model` (data URL), `button-label`, `@selected` (file name) |
 | File upload dropzone & file item list | **`FormFileUpload`** | Never ad-hoc file-ref inputs or custom dropzones | `size="md\|sm"` (`md` default), `single`, `accept`, `maxSizeMb` |
 | Calendar / date-range / datetime / quick-action popover | **`CalendarPopover`** | Never OS native date pickers (wired into `FormInput type="date"`) | Figma `3559:10554`: `variant="basic\|basic-range\|two-month-range\|month-time\|month-time-stepper\|month-quick-action"`, `calendarSystem="GC\|EC"`, `rangeValue`, `@save`, `@clear` |
 | Slider bar (low-level track + thumbs) | **`SliderBar`** | Never raw `<input type="range">` | Figma `5561:179`: `type="single\|range"`, `size="md\|sm"`, `min`, `max`, `step`, `disabled` |
@@ -50,14 +51,15 @@
 | Compound / callout badge with message & arrow | **`BadgeGroup`** | — | Place far right in `<AppBreadcrumb #extra>` on dashboards |
 | Info / warning / error / success / policy banner | **`BaseAlert`** | Never raw alert `<div>` boxes | `type="subtle\|outline"`, `status="default\|info\|success\|warning\|error"`, `#button` slot |
 | Collapsible optional section | **`BaseCollapsible`** | Never hide required fields inside | `chevronPosition="inline"`, `:default-open="false"`, `flush` (for tables), title only |
+| Activity Log on detail pages (`10679:31692`) | **`ActivityLogSection`** | Never wrap it in a card, collapse it or hide it when empty | `:entries` |
 | Currency amount (`ETB 12,500.00`) | **`MoneyValue`** | Never trailing `12,500.00 ETB` | `:value` / `:amount`, `:currency` |
-| KPI metric card | **`MetricCard`** | — | Bare on canvas only when nothing sits above except breadcrumb |
+| KPI metric card | **`MetricCard`** | — | Bare on canvas only when nothing sits above except breadcrumb. A card that filters the table below takes `clickable` and `:selected` |
 | Unsaved / Draft / Saved pill | **`SaveStateBadge`** | Seal inside `<AppBreadcrumb #badge>` | `isSaved`, `isDraft` |
 | Avatar / stacked avatars | **`BaseAvatar`**, **`AvatarGroup`** | — | — |
 | Tooltip | **`BaseTooltip`** | Never native `title` or bespoke `.th-dark-tooltip` | Figma `3345:33314` / `3345:33475`: `theme="dark\|light"`, `supportingText`, `placement`, `arrow`, `arrowAlign="center\|start\|end"`, `showButton`, `block`, `@action` |
 | Column-visibility icon | **`IconColumnSolid`** | No arbitrary UI SVGs | — |
 | Insights carousel / parked draft / star rating | **`InsightsCarouselCard`**, **`ParkedDraftBanner`**, **`StarRating`** | — | — |
-| Read-only progress bar (tables, detail pages) | **`ProgressBar`** | Never hand-made track and fill divs | `value` (0 to 100), `caption`, `ariaLabel` |
+| Read-only progress bar (tables, detail pages) | **`ProgressBar`** | Never hand-made track and fill divs | `value` (0 to 100), `caption`, `ariaLabel`; for shares of work done, never for an activity's result (plain text) |
 | Stacked 100% / `score_max` weight & block effective-share bar | **`WeightAllocationBar`** | Never ad-hoc percentage progress divs | `segments`, `targetTotal`, `unit`, `helperNote` |
 
 ### 3. Tables (`tables/`)
@@ -66,7 +68,8 @@
 | Directory listing page table (full toolbar + pagination + floating bar) | **`AppDataTable`** | — | `searchPlaceholder="Search [entity]..."`, `#actions`, `#filter-panel` |
 | Low-level table shell (custom embedded tables) | **`BaseTable`** | Use `AppDataTable` for directories | — |
 | 1:N inline editable child lines inside Create/Edit forms | **`DynamicSubTable`** | Bottom CTA must stay **`+ Add Row`** | Opens empty (no seeded row), `unique: true` on non-dup selects |
-| Self-referencing `parent_id` tree-row & leaf-vs-group lead cell | **`HierarchyLeadCell`** | Pair with `hierarchyRows.ts` inside `<DynamicSubTable #cell-*>` | `isChild`, `isGroupHeader`, `groupHint`, `canAddChild`, `@add-child` |
+| `1:N` line with its own child lines (tree / sub-rows, Figma `14039:18313`) | **`DynamicSubTable` `:is-child-row`** | A second table or card per parent, or a page building its own tree state | One flat `v-model` where each child follows its parent. `:child-row-factory` adds the `+` sub-row button (leave it out when the sub-rows are given), `child-label`, `:row-number-start` for paged lists |
+| Self-referencing `parent_id` tree-row & leaf-vs-group lead cell | **`HierarchyLeadCell`** | Pair with `hierarchyRows.ts` inside `<DynamicSubTable #cell-*>` | `isChild`, `isGroupHeader`, `expanded`, `@toggle` (chevron expand / collapse on parent rows), `groupHint`, `canAddChild`, `@add-child` |
 | Expanded row detail modal | **`DynamicTableModal`** | No `<BaseAlert>` or summary strips inside | — |
 | Bulk selection floating bar | **`TableFloatingBar`** | Explicitly hide unused default buttons | `:show="selectedRowIds.length > 0"` |
 | Pagination | **`BasePagination`** | — | — |

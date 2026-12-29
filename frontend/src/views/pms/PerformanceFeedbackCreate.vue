@@ -13,6 +13,7 @@ import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import { useToast } from '../../composables/useToast';
 import { pmsEntitiesCatalog, performancePeriodsStore } from './performancePeriodData';
 import {
+  employeeOption,
   scorecardObjectivesStore,
   pmsOrgUnitsCatalog,
   pmsTeamsCatalog,
@@ -102,7 +103,7 @@ const employeeOptions = computed(() => {
   const list = entId
     ? pmsEmployeesCatalog.filter((e) => e.entity_id === entId)
     : pmsEmployeesCatalog;
-  return list.map((e) => ({ value: String(e.id), label: `${e.name} (${e.title})` }));
+  return list.map(employeeOption);
 });
 
 const teamOptions = computed(() => {
@@ -453,29 +454,31 @@ function handleSubmit() {
         </span>
       </template>
 
-      <table class="erp-table">
-        <thead>
-          <tr>
-            <th>Employee</th>
-            <th>Organization Unit</th>
-            <th>Initial Receipt</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-if="previewRecipients.length === 0">
-            <td colspan="3" class="empty-cell">
-              Select an audience and target to preview expanded recipients.
-            </td>
-          </tr>
-          <tr v-for="emp in previewRecipients" :key="emp.id">
-            <td>{{ emp.name }}</td>
-            <td>{{ getOrgUnitRefById(emp.organization_unit_id)?.name ?? '—' }}</td>
-            <td>
-              <BaseBadge color="warning" size="sm" rounded="pill">Unread</BaseBadge>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-scroll-x">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Organization Unit</th>
+              <th>Initial Receipt</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="previewRecipients.length === 0">
+              <td colspan="3" class="empty-cell">
+                Select an audience and target to preview expanded recipients.
+              </td>
+            </tr>
+            <tr v-for="emp in previewRecipients" :key="emp.id">
+              <td>{{ emp.name }}</td>
+              <td>{{ getOrgUnitRefById(emp.organization_unit_id)?.name ?? '—' }}</td>
+              <td>
+                <BaseBadge color="warning" size="sm" rounded="pill">Unread</BaseBadge>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </BaseCollapsible>
   </div>
 </template>

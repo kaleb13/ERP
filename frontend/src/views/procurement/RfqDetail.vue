@@ -21,6 +21,7 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import SliderBar from '../../components/common/forms/SliderBar.vue';
 import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import FormFileUpload from '../../components/common/forms/FormFileUpload.vue';
 import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import { useToast } from '../../composables/useToast';
@@ -4006,50 +4007,52 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
             <!-- Stage 1 Sub-Tab C: Suppliers (Unbounded Max Cap → Clean Table + BaseAvatar) -->
             <div v-else-if="stage1SubTab === 'suppliers'" class="stage-table-wrap stage-table-wrap--below-tabs">
-              <table class="erp-table">
-                <thead>
-                  <tr>
-                    <th>Supplier</th>
-                    <th>Invitation Method</th>
-                    <th>Qualification</th>
-                    <th>Invited</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-if="suppliers.length === 0">
-                    <td colspan="5" class="empty-cell">No suppliers invited yet.</td>
-                  </tr>
-                  <tr
-                    v-for="s in suppliers"
-                    :key="s.id"
-                    class="erp-row erp-row--clickable"
-                    @click="openSupplierDrawer(s.id)"
-                  >
-                    <td>
-                      <div class="supplier-avatar-head">
-                        <BaseAvatar
-                          :src="getSourcingSupplierLogo(s.supplier_id)"
-                          :name="getSourcingSupplierLabel(s.supplier_id)"
-                          size="sm"
-                        />
-                        <div class="cell-stack">
-                          <span class="cell-primary">{{ getSourcingSupplierLabel(s.supplier_id) }}</span>
-                          <span class="cell-sub">{{ getSourcingSupplierEmail(s.supplier_id) || s.contact_party_id || 'Primary Contact' }}</span>
+              <div class="table-scroll-x">
+                <table class="erp-table">
+                  <thead>
+                    <tr>
+                      <th>Supplier</th>
+                      <th>Invitation Method</th>
+                      <th>Qualification</th>
+                      <th>Invited</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-if="suppliers.length === 0">
+                      <td colspan="5" class="empty-cell">No suppliers invited yet.</td>
+                    </tr>
+                    <tr
+                      v-for="s in suppliers"
+                      :key="s.id"
+                      class="erp-row erp-row--clickable"
+                      @click="openSupplierDrawer(s.id)"
+                    >
+                      <td>
+                        <div class="supplier-avatar-head">
+                          <BaseAvatar
+                            :src="getSourcingSupplierLogo(s.supplier_id)"
+                            :name="getSourcingSupplierLabel(s.supplier_id)"
+                            size="sm"
+                          />
+                          <div class="cell-stack">
+                            <span class="cell-primary">{{ getSourcingSupplierLabel(s.supplier_id) }}</span>
+                            <span class="cell-sub">{{ getSourcingSupplierEmail(s.supplier_id) || s.contact_party_id || 'Primary Contact' }}</span>
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td><span class="cell-muted">{{ getInvitationMethodLabel(s.invitation_method_lookup_value_id) }}</span></td>
-                    <td><span class="cell-muted">{{ s.supplier_qualification_id || 'Verified Active' }}</span></td>
-                    <td><span class="cell-muted">{{ s.invited_at ? formatDisplayDate(s.invited_at) : 'Pending Issue' }}</span></td>
-                    <td>
-                      <BaseBadge :color="getRfqSupplierStatusColor(s.rfq_supplier_status_lookup_value_id)" size="sm">
-                        {{ getRfqSupplierStatusLabel(s.rfq_supplier_status_lookup_value_id) }}
-                      </BaseBadge>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+                      </td>
+                      <td><span class="cell-muted">{{ getInvitationMethodLabel(s.invitation_method_lookup_value_id) }}</span></td>
+                      <td><span class="cell-muted">{{ s.supplier_qualification_id || 'Verified Active' }}</span></td>
+                      <td><span class="cell-muted">{{ s.invited_at ? formatDisplayDate(s.invited_at) : 'Pending Issue' }}</span></td>
+                      <td>
+                        <BaseBadge :color="getRfqSupplierStatusColor(s.rfq_supplier_status_lookup_value_id)" size="sm">
+                          {{ getRfqSupplierStatusLabel(s.rfq_supplier_status_lookup_value_id) }}
+                        </BaseBadge>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             <!-- Stage 1 Sub-Tab D: Publications (Read-Only Setup Preview — actions live in Stage 2 Bidding) -->
@@ -4118,72 +4121,74 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             <!-- Stage 2 Sub-Tab A: Suppliers Table (Unbounded Max Cap — Clickable Rows open Participation & Compliance Drawer) -->
             <div v-if="stage2SubTab === 'suppliers'" class="stage-sub-stack">
               <div class="stage-table-wrap stage-table-wrap--below-tabs">
-                <table class="erp-table">
-                  <thead>
-                    <tr>
-                      <th>Supplier</th>
-                      <th>Method</th>
-                      <th>Responded</th>
-                      <th v-if="requiredDocs.length > 0">Documents</th>
-                      <th>Fee Ref</th>
-                      <th>Status</th>
-                      <th class="th-actions">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-if="suppliers.length === 0">
-                      <td :colspan="requiredDocs.length > 0 ? 7 : 6" class="empty-cell">No suppliers invited to this sourcing event yet.</td>
-                    </tr>
-                    <tr
-                      v-for="s in suppliers"
-                      :key="s.id"
-                      class="erp-row erp-row--clickable"
-                      @click="openSupplierDrawer(s.id)"
-                    >
-                      <td>
-                        <div class="supplier-avatar-head">
-                          <BaseAvatar
-                            :src="getSourcingSupplierLogo(s.supplier_id)"
-                            :name="getSourcingSupplierLabel(s.supplier_id)"
-                            size="sm"
-                          />
-                          <div class="cell-stack">
-                            <span class="cell-primary">{{ getSourcingSupplierLabel(s.supplier_id) }}</span>
-                            <span class="cell-sub">
-                              {{ getSourcingSupplierEmail(s.supplier_id) || s.contact_party_id || 'Primary Contact' }}
-                              <template v-if="s.decline_reason"> · Declined: {{ s.decline_reason }}</template>
-                            </span>
+                <div class="table-scroll-x">
+                  <table class="erp-table">
+                    <thead>
+                      <tr>
+                        <th>Supplier</th>
+                        <th>Method</th>
+                        <th>Responded</th>
+                        <th v-if="requiredDocs.length > 0">Documents</th>
+                        <th>Fee Ref</th>
+                        <th>Status</th>
+                        <th class="th-actions">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-if="suppliers.length === 0">
+                        <td :colspan="requiredDocs.length > 0 ? 7 : 6" class="empty-cell">No suppliers invited to this sourcing event yet.</td>
+                      </tr>
+                      <tr
+                        v-for="s in suppliers"
+                        :key="s.id"
+                        class="erp-row erp-row--clickable"
+                        @click="openSupplierDrawer(s.id)"
+                      >
+                        <td>
+                          <div class="supplier-avatar-head">
+                            <BaseAvatar
+                              :src="getSourcingSupplierLogo(s.supplier_id)"
+                              :name="getSourcingSupplierLabel(s.supplier_id)"
+                              size="sm"
+                            />
+                            <div class="cell-stack">
+                              <span class="cell-primary">{{ getSourcingSupplierLabel(s.supplier_id) }}</span>
+                              <span class="cell-sub">
+                                {{ getSourcingSupplierEmail(s.supplier_id) || s.contact_party_id || 'Primary Contact' }}
+                                <template v-if="s.decline_reason"> · Declined: {{ s.decline_reason }}</template>
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td><span class="cell-muted">{{ getInvitationMethodLabel(s.invitation_method_lookup_value_id) }}</span></td>
-                      <td><span class="cell-muted">{{ s.responded_at ? formatDisplayDate(s.responded_at) : 'Pending' }}</span></td>
-                      <td v-if="requiredDocs.length > 0">
-                        <span
-                          class="doc-summary-inline"
-                          :class="`doc-summary-inline--${getSupplierComplianceSummary(s.id).tableTone}`"
-                        >
-                          {{ getSupplierComplianceSummary(s.id).tableLabel }}
-                        </span>
-                      </td>
-                      <td><span class="cell-muted">{{ s.document_fee_reference || '—' }}</span></td>
-                      <td>
-                        <BaseBadge :color="getRfqSupplierStatusColor(s.rfq_supplier_status_lookup_value_id)" size="sm">
-                          {{ getRfqSupplierStatusLabel(s.rfq_supplier_status_lookup_value_id) }}
-                        </BaseBadge>
-                      </td>
-                      <td class="td-actions" @click.stop>
-                        <BaseDropdownMenu :items="getSupplierActions(s)" minWidth="205px">
-                          <template #trigger="{ toggle }">
-                            <button type="button" class="btn-action-dots" title="Supplier Actions" @click.stop="toggle">
-                              <MoreVertical :size="18" />
-                            </button>
-                          </template>
-                        </BaseDropdownMenu>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                        </td>
+                        <td><span class="cell-muted">{{ getInvitationMethodLabel(s.invitation_method_lookup_value_id) }}</span></td>
+                        <td><span class="cell-muted">{{ s.responded_at ? formatDisplayDate(s.responded_at) : 'Pending' }}</span></td>
+                        <td v-if="requiredDocs.length > 0">
+                          <span
+                            class="doc-summary-inline"
+                            :class="`doc-summary-inline--${getSupplierComplianceSummary(s.id).tableTone}`"
+                          >
+                            {{ getSupplierComplianceSummary(s.id).tableLabel }}
+                          </span>
+                        </td>
+                        <td><span class="cell-muted">{{ s.document_fee_reference || '—' }}</span></td>
+                        <td>
+                          <BaseBadge :color="getRfqSupplierStatusColor(s.rfq_supplier_status_lookup_value_id)" size="sm">
+                            {{ getRfqSupplierStatusLabel(s.rfq_supplier_status_lookup_value_id) }}
+                          </BaseBadge>
+                        </td>
+                        <td class="td-actions" @click.stop>
+                          <BaseDropdownMenu :items="getSupplierActions(s)" minWidth="205px">
+                            <template #trigger="{ toggle }">
+                              <button type="button" class="btn-action-dots" title="Supplier Actions" @click.stop="toggle">
+                                <MoreVertical :size="18" />
+                              </button>
+                            </template>
+                          </BaseDropdownMenu>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
 
@@ -4534,101 +4539,103 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
 
               <!-- Stage 3 Sub-Tab A: Sealed Envelopes (Unbounded Max Cap → Clean Clickable Table) -->
               <div v-if="stage3SubTab === 'envelopes'" class="stage-table-wrap stage-table-wrap--below-tabs">
-                <table class="erp-table">
-                  <thead>
-                    <tr>
-                      <th>Supplier</th>
-                      <th>Received</th>
-                      <th>Seal Ref</th>
-                      <th class="th-right">Read-Out</th>
-                      <th>Status</th>
-                      <th class="th-actions">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-if="submissions.length === 0">
-                      <td colspan="6" class="empty-cell">No sealed bid envelopes logged yet.</td>
-                    </tr>
-                    <tr
-                      v-for="b in sortedStage3Submissions"
-                      :key="b.id"
-                      class="erp-row erp-row--clickable"
-                      @click="openEnvelopeDrawer(b.id)"
-                    >
-                      <td>
-                        <div class="supplier-avatar-head">
-                          <BaseAvatar
-                            :src="getSupplierLogoForRfqSupplier(b.rfq_supplier_id)"
-                            :name="getSupplierForRfqSupplier(b.rfq_supplier_id)"
-                            size="sm"
-                          />
-                          <div class="cell-stack">
-                            <span class="cell-primary">{{ getSupplierForRfqSupplier(b.rfq_supplier_id) }}</span>
-                            <span class="cell-sub">
-                              {{ b.submission_number }} · {{ getBidEnvelopeLabel(b.envelope_type_lookup_value_id) }}
-                            </span>
+                <div class="table-scroll-x">
+                  <table class="erp-table">
+                    <thead>
+                      <tr>
+                        <th>Supplier</th>
+                        <th>Received</th>
+                        <th>Seal Ref</th>
+                        <th class="th-right">Read-Out</th>
+                        <th>Status</th>
+                        <th class="th-actions">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-if="submissions.length === 0">
+                        <td colspan="6" class="empty-cell">No sealed bid envelopes logged yet.</td>
+                      </tr>
+                      <tr
+                        v-for="b in sortedStage3Submissions"
+                        :key="b.id"
+                        class="erp-row erp-row--clickable"
+                        @click="openEnvelopeDrawer(b.id)"
+                      >
+                        <td>
+                          <div class="supplier-avatar-head">
+                            <BaseAvatar
+                              :src="getSupplierLogoForRfqSupplier(b.rfq_supplier_id)"
+                              :name="getSupplierForRfqSupplier(b.rfq_supplier_id)"
+                              size="sm"
+                            />
+                            <div class="cell-stack">
+                              <span class="cell-primary">{{ getSupplierForRfqSupplier(b.rfq_supplier_id) }}</span>
+                              <span class="cell-sub">
+                                {{ b.submission_number }} · {{ getBidEnvelopeLabel(b.envelope_type_lookup_value_id) }}
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td>
-                        <span class="cell-muted">
-                          {{ formatDisplayDate(b.received_at.slice(0, 10)) }}
-                          <template v-if="b.received_at.slice(11, 16)"> · {{ b.received_at.slice(11, 16) }}</template>
-                        </span>
-                      </td>
-                      <td><span class="cell-muted">{{ b.envelope_seal_reference || '—' }}</span></td>
-                      <td class="td-right">
-                        <span
-                          v-if="
-                            tenderDetail?.is_two_envelope &&
-                            b.envelope_type_lookup_value_id === 'financial' &&
-                            b.bid_submission_status_lookup_value_id === 'received' &&
-                            !technicalEvalApproved
-                          "
-                          class="sealed-mask"
-                        >
-                          <Lock :size="13" /> Stage 4 · After Technical
-                        </span>
-                        <span v-else-if="b.bid_submission_status_lookup_value_id === 'received'" class="sealed-mask">
-                          <Lock :size="13" /> Sealed
-                        </span>
-                        <span v-else-if="b.read_out_amount !== null" class="numeric-cell numeric-cell--brand">
-                          <MoneyValue :value="formatMoney(b.read_out_amount, b.currency_id || rfq.currency_id)" />
-                        </span>
-                        <span v-else-if="b.envelope_type_lookup_value_id === 'technical'" class="cell-muted">
-                          Technical only
-                        </span>
-                        <span v-else class="cell-muted">—</span>
-                      </td>
-                      <td>
-                        <BaseBadge
-                          v-if="
-                            tenderDetail?.is_two_envelope &&
-                            b.envelope_type_lookup_value_id === 'financial' &&
-                            b.bid_submission_status_lookup_value_id === 'received' &&
-                            !technicalEvalApproved
-                          "
-                          color="blue"
-                          size="sm"
-                        >
-                          Held for Stage 4
-                        </BaseBadge>
-                        <BaseBadge v-else :color="getBidSubmissionStatusColor(b.bid_submission_status_lookup_value_id)" size="sm">
-                          {{ getBidSubmissionStatusLabel(b.bid_submission_status_lookup_value_id) }}
-                        </BaseBadge>
-                      </td>
-                      <td class="td-actions" @click.stop>
-                        <BaseDropdownMenu :items="getBidSubmissionActions(b)" minWidth="205px">
-                          <template #trigger="{ toggle }">
-                            <button type="button" class="btn-action-dots" title="Envelope Actions" @click.stop="toggle">
-                              <MoreVertical :size="18" />
-                            </button>
-                          </template>
-                        </BaseDropdownMenu>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                        </td>
+                        <td>
+                          <span class="cell-muted">
+                            {{ formatDisplayDate(b.received_at.slice(0, 10)) }}
+                            <template v-if="b.received_at.slice(11, 16)"> · {{ b.received_at.slice(11, 16) }}</template>
+                          </span>
+                        </td>
+                        <td><span class="cell-muted">{{ b.envelope_seal_reference || '—' }}</span></td>
+                        <td class="td-right">
+                          <span
+                            v-if="
+                              tenderDetail?.is_two_envelope &&
+                              b.envelope_type_lookup_value_id === 'financial' &&
+                              b.bid_submission_status_lookup_value_id === 'received' &&
+                              !technicalEvalApproved
+                            "
+                            class="sealed-mask"
+                          >
+                            <Lock :size="13" /> Stage 4 · After Technical
+                          </span>
+                          <span v-else-if="b.bid_submission_status_lookup_value_id === 'received'" class="sealed-mask">
+                            <Lock :size="13" /> Sealed
+                          </span>
+                          <span v-else-if="b.read_out_amount !== null" class="numeric-cell numeric-cell--brand">
+                            <MoneyValue :value="formatMoney(b.read_out_amount, b.currency_id || rfq.currency_id)" />
+                          </span>
+                          <span v-else-if="b.envelope_type_lookup_value_id === 'technical'" class="cell-muted">
+                            Technical only
+                          </span>
+                          <span v-else class="cell-muted">—</span>
+                        </td>
+                        <td>
+                          <BaseBadge
+                            v-if="
+                              tenderDetail?.is_two_envelope &&
+                              b.envelope_type_lookup_value_id === 'financial' &&
+                              b.bid_submission_status_lookup_value_id === 'received' &&
+                              !technicalEvalApproved
+                            "
+                            color="blue"
+                            size="sm"
+                          >
+                            Held for Stage 4
+                          </BaseBadge>
+                          <BaseBadge v-else :color="getBidSubmissionStatusColor(b.bid_submission_status_lookup_value_id)" size="sm">
+                            {{ getBidSubmissionStatusLabel(b.bid_submission_status_lookup_value_id) }}
+                          </BaseBadge>
+                        </td>
+                        <td class="td-actions" @click.stop>
+                          <BaseDropdownMenu :items="getBidSubmissionActions(b)" minWidth="205px">
+                            <template #trigger="{ toggle }">
+                              <button type="button" class="btn-action-dots" title="Envelope Actions" @click.stop="toggle">
+                                <MoreVertical :size="18" />
+                              </button>
+                            </template>
+                          </BaseDropdownMenu>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
               <!-- Stage 3 Sub-Tab B: Opening Sessions (Bounded Max Cap: 1–3 sessions → 2-Column Outline Cards) -->
@@ -4686,50 +4693,52 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             <!-- UNSEALED RFQ VIEW: Clean Received Quotations Table (No Heavy Strip) -->
             <template v-else>
               <div class="stage-table-wrap stage-table-wrap--below-header">
-                <table class="erp-table">
-                  <thead>
-                    <tr>
-                      <th>Supplier</th>
-                      <th>Quoted Date</th>
-                      <th>Valid Until</th>
-                      <th class="th-right">Grand Total</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-if="quotations.length === 0">
-                      <td colspan="5" class="empty-cell">No supplier quotations recorded yet.</td>
-                    </tr>
-                    <tr
-                      v-for="q in quotations"
-                      :key="q.id"
-                      class="erp-row erp-row--clickable"
-                      @click="router.push(`/procurement/quotations/${q.id}`)"
-                    >
-                      <td>
-                        <div class="supplier-avatar-head">
-                          <BaseAvatar
-                            :src="getSupplierLogoForRfqSupplier(q.rfq_supplier_id)"
-                            :name="getSupplierForRfqSupplier(q.rfq_supplier_id)"
-                            size="sm"
-                          />
-                          <div class="cell-stack">
-                            <span class="cell-primary">{{ getSupplierForRfqSupplier(q.rfq_supplier_id) }}</span>
-                            <span class="cell-sub">{{ q.quotation_number }}</span>
+                <div class="table-scroll-x">
+                  <table class="erp-table">
+                    <thead>
+                      <tr>
+                        <th>Supplier</th>
+                        <th>Quoted Date</th>
+                        <th>Valid Until</th>
+                        <th class="th-right">Grand Total</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-if="quotations.length === 0">
+                        <td colspan="5" class="empty-cell">No supplier quotations recorded yet.</td>
+                      </tr>
+                      <tr
+                        v-for="q in quotations"
+                        :key="q.id"
+                        class="erp-row erp-row--clickable"
+                        @click="router.push(`/procurement/quotations/${q.id}`)"
+                      >
+                        <td>
+                          <div class="supplier-avatar-head">
+                            <BaseAvatar
+                              :src="getSupplierLogoForRfqSupplier(q.rfq_supplier_id)"
+                              :name="getSupplierForRfqSupplier(q.rfq_supplier_id)"
+                              size="sm"
+                            />
+                            <div class="cell-stack">
+                              <span class="cell-primary">{{ getSupplierForRfqSupplier(q.rfq_supplier_id) }}</span>
+                              <span class="cell-sub">{{ q.quotation_number }}</span>
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td><span class="cell-muted">{{ formatDisplayDate(q.quoted_at) }}</span></td>
-                      <td><span class="cell-muted">{{ formatDisplayDate(q.valid_until) }}</span></td>
-                      <td class="td-right"><span class="numeric-cell numeric-cell--brand"><MoneyValue :value="formatMoney(q.grand_total, q.currency_id)" /></span></td>
-                      <td>
-                        <BaseBadge :color="getQuotationStatusColor(q.quotation_status_lookup_value_id)" size="sm">
-                          {{ getQuotationStatusLabel(q.quotation_status_lookup_value_id) }}
-                        </BaseBadge>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                        </td>
+                        <td><span class="cell-muted">{{ formatDisplayDate(q.quoted_at) }}</span></td>
+                        <td><span class="cell-muted">{{ formatDisplayDate(q.valid_until) }}</span></td>
+                        <td class="td-right"><span class="numeric-cell numeric-cell--brand"><MoneyValue :value="formatMoney(q.grand_total, q.currency_id)" /></span></td>
+                        <td>
+                          <BaseBadge :color="getQuotationStatusColor(q.quotation_status_lookup_value_id)" size="sm">
+                            {{ getQuotationStatusLabel(q.quotation_status_lookup_value_id) }}
+                          </BaseBadge>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </template>
           </div>
@@ -4827,133 +4836,135 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 </BaseAlert>
               </div>
               <div class="stage-table-wrap stage-table-wrap--below-tabs">
-              <table class="erp-table">
-                <thead>
-                  <tr>
-                    <th>Supplier</th>
-                    <th>Scoring</th>
-                    <th class="th-right">Price</th>
-                    <th class="th-right">Score</th>
-                    <th>Status</th>
-                    <th class="th-actions">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-if="rankedQuotations.length === 0">
-                    <td colspan="6" class="empty-cell">No supplier quotations recorded for this RFQ yet.</td>
-                  </tr>
-                  <tr
-                    v-for="(q, idx) in rankedQuotations"
-                    :key="q.id"
-                    class="erp-row erp-row--clickable"
-                    :class="{ 'winner-row': isFinalEvaluationApproved && selectedWinnerQuotationId === q.id }"
-                    @click="openScoreDrawer(q.id)"
-                  >
-                    <td>
-                      <div class="supplier-avatar-head">
-                        <BaseAvatar
-                          :src="getSupplierLogoForRfqSupplier(q.rfq_supplier_id)"
-                          :name="getSupplierForRfqSupplier(q.rfq_supplier_id)"
-                          size="sm"
-                        />
-                        <div class="cell-stack">
-                          <span class="cell-primary">{{ getSupplierForRfqSupplier(q.rfq_supplier_id) }}</span>
-                          <span class="cell-sub">
-                            {{ q.quotation_number }}
-                            <template v-if="q.lead_time_days !== null"> · {{ q.lead_time_days }}d lead time</template>
-                          </span>
+              <div class="table-scroll-x">
+                <table class="erp-table">
+                  <thead>
+                    <tr>
+                      <th>Supplier</th>
+                      <th>Scoring</th>
+                      <th class="th-right">Price</th>
+                      <th class="th-right">Score</th>
+                      <th>Status</th>
+                      <th class="th-actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-if="rankedQuotations.length === 0">
+                      <td colspan="6" class="empty-cell">No supplier quotations recorded for this RFQ yet.</td>
+                    </tr>
+                    <tr
+                      v-for="(q, idx) in rankedQuotations"
+                      :key="q.id"
+                      class="erp-row erp-row--clickable"
+                      :class="{ 'winner-row': isFinalEvaluationApproved && selectedWinnerQuotationId === q.id }"
+                      @click="openScoreDrawer(q.id)"
+                    >
+                      <td>
+                        <div class="supplier-avatar-head">
+                          <BaseAvatar
+                            :src="getSupplierLogoForRfqSupplier(q.rfq_supplier_id)"
+                            :name="getSupplierForRfqSupplier(q.rfq_supplier_id)"
+                            size="sm"
+                          />
+                          <div class="cell-stack">
+                            <span class="cell-primary">{{ getSupplierForRfqSupplier(q.rfq_supplier_id) }}</span>
+                            <span class="cell-sub">
+                              {{ q.quotation_number }}
+                              <template v-if="q.lead_time_days !== null"> · {{ q.lead_time_days }}d lead time</template>
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td>
-                      <span
-                        v-if="q.quotation_status_lookup_value_id === 'non_responsive'"
-                        class="doc-summary-inline doc-summary-inline--error"
-                      >
-                        Disqualified
-                      </span>
-                      <span
-                        v-else-if="isFinalEvaluationApproved"
-                        class="cell-muted"
-                      >
-                        Locked
-                      </span>
-                      <span
-                        v-else-if="stage4Phase === 'financial_opening'"
-                        class="doc-summary-inline doc-summary-inline--success"
-                      >
-                        Tech Passed
-                      </span>
-                      <span
-                        v-else-if="getBidderScoringSummary(q).manualRequired === 0"
-                        class="doc-summary-inline doc-summary-inline--success"
-                      >
-                        Auto-Computed
-                      </span>
-                      <span
-                        v-else
-                        class="doc-summary-inline"
-                        :class="
-                          getBidderScoringSummary(q).isFullyScored
-                            ? 'doc-summary-inline--success'
-                            : 'doc-summary-inline--warning'
-                        "
-                      >
-                        {{ getBidderScoringSummary(q).manualScored }}/{{ getBidderScoringSummary(q).manualRequired }} Scored
-                      </span>
-                    </td>
-                    <td class="td-right">
-                      <span v-if="!arePricesUnsealedInStage4" class="sealed-mask">
-                        <Lock :size="13" /> Sealed
-                      </span>
-                      <span v-else class="numeric-cell">
-                        <MoneyValue :value="formatMoney(q.evaluated_total ?? q.grand_total, 'ETB')" />
-                      </span>
-                    </td>
-                    <td class="td-right">
-                      <span
-                        v-if="q.quotation_status_lookup_value_id === 'non_responsive'"
-                        class="doc-summary-inline doc-summary-inline--error"
-                      >
-                        —
-                      </span>
-                      <span
-                        v-else-if="getBidderScoringSummary(q).hasKnockoutFail"
-                        class="doc-summary-inline doc-summary-inline--error"
-                      >
-                        Below Min
-                      </span>
-                      <span
-                        v-else-if="getBidderScoringSummary(q).liveWeightedScore !== null"
-                        class="numeric-cell numeric-cell--brand"
-                      >
-                        {{
-                          (
-                            isFinalEvaluationApproved && q.total_score !== null
-                              ? q.total_score
-                              : getBidderScoringSummary(q).liveWeightedScore!
-                          ).toFixed(1)
-                        }} / {{ getBidderScoringSummary(q).maxWeight }}
-                      </span>
-                      <span v-else class="cell-muted">Pending</span>
-                    </td>
-                    <td>
-                      <BaseBadge :color="getEvaluationBidderBadge(q, idx).color" size="sm">
-                        {{ getEvaluationBidderBadge(q, idx).label }}
-                      </BaseBadge>
-                    </td>
-                    <td class="td-actions" @click.stop>
-                      <BaseDropdownMenu :items="getEvaluationBidderActions(q)" minWidth="195px">
-                        <template #trigger="{ toggle }">
-                          <button type="button" class="btn-action-dots" title="Bidder Actions" @click.stop="toggle">
-                            <MoreVertical :size="18" />
-                          </button>
-                        </template>
-                      </BaseDropdownMenu>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+                      </td>
+                      <td>
+                        <span
+                          v-if="q.quotation_status_lookup_value_id === 'non_responsive'"
+                          class="doc-summary-inline doc-summary-inline--error"
+                        >
+                          Disqualified
+                        </span>
+                        <span
+                          v-else-if="isFinalEvaluationApproved"
+                          class="cell-muted"
+                        >
+                          Locked
+                        </span>
+                        <span
+                          v-else-if="stage4Phase === 'financial_opening'"
+                          class="doc-summary-inline doc-summary-inline--success"
+                        >
+                          Tech Passed
+                        </span>
+                        <span
+                          v-else-if="getBidderScoringSummary(q).manualRequired === 0"
+                          class="doc-summary-inline doc-summary-inline--success"
+                        >
+                          Auto-Computed
+                        </span>
+                        <span
+                          v-else
+                          class="doc-summary-inline"
+                          :class="
+                            getBidderScoringSummary(q).isFullyScored
+                              ? 'doc-summary-inline--success'
+                              : 'doc-summary-inline--warning'
+                          "
+                        >
+                          {{ getBidderScoringSummary(q).manualScored }}/{{ getBidderScoringSummary(q).manualRequired }} Scored
+                        </span>
+                      </td>
+                      <td class="td-right">
+                        <span v-if="!arePricesUnsealedInStage4" class="sealed-mask">
+                          <Lock :size="13" /> Sealed
+                        </span>
+                        <span v-else class="numeric-cell">
+                          <MoneyValue :value="formatMoney(q.evaluated_total ?? q.grand_total, 'ETB')" />
+                        </span>
+                      </td>
+                      <td class="td-right">
+                        <span
+                          v-if="q.quotation_status_lookup_value_id === 'non_responsive'"
+                          class="doc-summary-inline doc-summary-inline--error"
+                        >
+                          —
+                        </span>
+                        <span
+                          v-else-if="getBidderScoringSummary(q).hasKnockoutFail"
+                          class="doc-summary-inline doc-summary-inline--error"
+                        >
+                          Below Min
+                        </span>
+                        <span
+                          v-else-if="getBidderScoringSummary(q).liveWeightedScore !== null"
+                          class="numeric-cell numeric-cell--brand"
+                        >
+                          {{
+                            (
+                              isFinalEvaluationApproved && q.total_score !== null
+                                ? q.total_score
+                                : getBidderScoringSummary(q).liveWeightedScore!
+                            ).toFixed(1)
+                          }} / {{ getBidderScoringSummary(q).maxWeight }}
+                        </span>
+                        <span v-else class="cell-muted">Pending</span>
+                      </td>
+                      <td>
+                        <BaseBadge :color="getEvaluationBidderBadge(q, idx).color" size="sm">
+                          {{ getEvaluationBidderBadge(q, idx).label }}
+                        </BaseBadge>
+                      </td>
+                      <td class="td-actions" @click.stop>
+                        <BaseDropdownMenu :items="getEvaluationBidderActions(q)" minWidth="195px">
+                          <template #trigger="{ toggle }">
+                            <button type="button" class="btn-action-dots" title="Bidder Actions" @click.stop="toggle">
+                              <MoreVertical :size="18" />
+                            </button>
+                          </template>
+                        </BaseDropdownMenu>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
               </div>
             </div>
 
@@ -5086,59 +5097,61 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                 <p class="subhead-desc">Tracks formal award and regret letter dispatch for every participating bidder.</p>
               </div>
               <div class="stage-table-wrap">
-                <table class="erp-table">
-                  <thead>
-                    <tr>
-                      <th>Participating Supplier</th>
-                      <th>Final Status</th>
-                      <th>Responded On</th>
-                      <th>Outcome Notified</th>
-                      <th class="th-actions">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr
-                      v-for="s in suppliers"
-                      :key="s.id"
-                      class="erp-row erp-row--clickable"
-                      @click="openSupplierDrawer(s.id)"
-                    >
-                      <td>
-                        <div class="supplier-avatar-head">
-                          <BaseAvatar
-                            :src="getSourcingSupplierLogo(s.supplier_id)"
-                            :name="getSourcingSupplierLabel(s.supplier_id)"
-                            size="sm"
-                          />
-                          <div class="cell-stack">
-                            <span class="cell-primary">{{ getSourcingSupplierLabel(s.supplier_id) }}</span>
-                            <span class="cell-sub">{{ getSourcingSupplierEmail(s.supplier_id) || s.contact_party_id || 'Primary Contact' }}</span>
+                <div class="table-scroll-x">
+                  <table class="erp-table">
+                    <thead>
+                      <tr>
+                        <th>Participating Supplier</th>
+                        <th>Final Status</th>
+                        <th>Responded On</th>
+                        <th>Outcome Notified</th>
+                        <th class="th-actions">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr
+                        v-for="s in suppliers"
+                        :key="s.id"
+                        class="erp-row erp-row--clickable"
+                        @click="openSupplierDrawer(s.id)"
+                      >
+                        <td>
+                          <div class="supplier-avatar-head">
+                            <BaseAvatar
+                              :src="getSourcingSupplierLogo(s.supplier_id)"
+                              :name="getSourcingSupplierLabel(s.supplier_id)"
+                              size="sm"
+                            />
+                            <div class="cell-stack">
+                              <span class="cell-primary">{{ getSourcingSupplierLabel(s.supplier_id) }}</span>
+                              <span class="cell-sub">{{ getSourcingSupplierEmail(s.supplier_id) || s.contact_party_id || 'Primary Contact' }}</span>
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td>
-                        <BaseBadge :color="getRfqSupplierStatusColor(s.rfq_supplier_status_lookup_value_id)" size="sm">
-                          {{ getRfqSupplierStatusLabel(s.rfq_supplier_status_lookup_value_id) }}
-                        </BaseBadge>
-                      </td>
-                      <td><span class="cell-muted">{{ s.responded_at ? formatDisplayDate(s.responded_at) : '—' }}</span></td>
-                      <td>
-                        <BaseBadge :color="s.outcome_notified_at ? 'success' : 'warning'" size="sm">
-                          {{ s.outcome_notified_at ? formatDisplayDate(s.outcome_notified_at) : 'Pending Notice' }}
-                        </BaseBadge>
-                      </td>
-                      <td class="td-actions" @click.stop>
-                        <BaseDropdownMenu :items="getSupplierActions(s)" minWidth="195px">
-                          <template #trigger="{ toggle }">
-                            <button type="button" class="btn-action-dots" title="Bidder Actions" @click.stop="toggle">
-                              <MoreVertical :size="18" />
-                            </button>
-                          </template>
-                        </BaseDropdownMenu>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                        </td>
+                        <td>
+                          <BaseBadge :color="getRfqSupplierStatusColor(s.rfq_supplier_status_lookup_value_id)" size="sm">
+                            {{ getRfqSupplierStatusLabel(s.rfq_supplier_status_lookup_value_id) }}
+                          </BaseBadge>
+                        </td>
+                        <td><span class="cell-muted">{{ s.responded_at ? formatDisplayDate(s.responded_at) : '—' }}</span></td>
+                        <td>
+                          <BaseBadge :color="s.outcome_notified_at ? 'success' : 'warning'" size="sm">
+                            {{ s.outcome_notified_at ? formatDisplayDate(s.outcome_notified_at) : 'Pending Notice' }}
+                          </BaseBadge>
+                        </td>
+                        <td class="td-actions" @click.stop>
+                          <BaseDropdownMenu :items="getSupplierActions(s)" minWidth="195px">
+                            <template #trigger="{ toggle }">
+                              <button type="button" class="btn-action-dots" title="Bidder Actions" @click.stop="toggle">
+                                <MoreVertical :size="18" />
+                              </button>
+                            </template>
+                          </BaseDropdownMenu>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           </div>
@@ -5164,95 +5177,97 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             </div>
 
             <div class="stage-table-wrap">
-              <table class="erp-table">
-                <thead>
-                  <tr>
-                    <th>Supplier</th>
-                    <th v-for="doc in requiredDocs" :key="doc.id">
-                      <div class="matrix-doc-th">
-                        <span>{{ getRequiredDocTypeLabel(doc.document_type_lookup_value_id) }}</span>
-                        <span v-if="doc.is_knockout" class="matrix-th-knockout">Knockout</span>
-                        <span v-else-if="doc.is_mandatory" class="matrix-th-sub">Mandatory</span>
-                        <span v-else class="matrix-th-sub">Optional</span>
-                      </div>
-                    </th>
-                    <th>Knockout Gate</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-if="suppliers.length === 0">
-                    <td :colspan="requiredDocs.length + 2" class="empty-cell">No suppliers invited to review yet.</td>
-                  </tr>
-                  <tr
-                    v-for="s in suppliers"
-                    :key="s.id"
-                    class="erp-row erp-row--clickable"
-                    @click="openSupplierDrawer(s.id)"
-                  >
-                    <td>
-                      <div class="supplier-avatar-head">
-                        <BaseAvatar
-                          :src="getSourcingSupplierLogo(s.supplier_id)"
-                          :name="getSourcingSupplierLabel(s.supplier_id)"
-                          size="sm"
-                        />
-                        <div class="cell-stack">
-                          <span class="cell-primary">{{ getSourcingSupplierLabel(s.supplier_id) }}</span>
-                          <span class="cell-sub">
-                            {{ getRfqSupplierStatusLabel(s.rfq_supplier_status_lookup_value_id) }}
-                            <template v-if="s.responded_at"> · {{ formatDisplayDate(s.responded_at) }}</template>
-                            <template v-else-if="s.declined_at"> · {{ formatDisplayDate(s.declined_at) }}</template>
-                            <template v-else-if="s.acknowledged_at"> · Accepted {{ formatDisplayDate(s.acknowledged_at) }}</template>
-                            <template v-else> · Not yet accepted</template>
+              <div class="table-scroll-x">
+                <table class="erp-table">
+                  <thead>
+                    <tr>
+                      <th>Supplier</th>
+                      <th v-for="doc in requiredDocs" :key="doc.id">
+                        <div class="matrix-doc-th">
+                          <span>{{ getRequiredDocTypeLabel(doc.document_type_lookup_value_id) }}</span>
+                          <span v-if="doc.is_knockout" class="matrix-th-knockout">Knockout</span>
+                          <span v-else-if="doc.is_mandatory" class="matrix-th-sub">Mandatory</span>
+                          <span v-else class="matrix-th-sub">Optional</span>
+                        </div>
+                      </th>
+                      <th>Knockout Gate</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-if="suppliers.length === 0">
+                      <td :colspan="requiredDocs.length + 2" class="empty-cell">No suppliers invited to review yet.</td>
+                    </tr>
+                    <tr
+                      v-for="s in suppliers"
+                      :key="s.id"
+                      class="erp-row erp-row--clickable"
+                      @click="openSupplierDrawer(s.id)"
+                    >
+                      <td>
+                        <div class="supplier-avatar-head">
+                          <BaseAvatar
+                            :src="getSourcingSupplierLogo(s.supplier_id)"
+                            :name="getSourcingSupplierLabel(s.supplier_id)"
+                            size="sm"
+                          />
+                          <div class="cell-stack">
+                            <span class="cell-primary">{{ getSourcingSupplierLabel(s.supplier_id) }}</span>
+                            <span class="cell-sub">
+                              {{ getRfqSupplierStatusLabel(s.rfq_supplier_status_lookup_value_id) }}
+                              <template v-if="s.responded_at"> · {{ formatDisplayDate(s.responded_at) }}</template>
+                              <template v-else-if="s.declined_at"> · {{ formatDisplayDate(s.declined_at) }}</template>
+                              <template v-else-if="s.acknowledged_at"> · Accepted {{ formatDisplayDate(s.acknowledged_at) }}</template>
+                              <template v-else> · Not yet accepted</template>
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td v-for="doc in requiredDocs" :key="doc.id">
+                        <div class="doc-check-cell">
+                          <template
+                            v-if="
+                              getSupplierDocRecord(s.id, doc.id)?.submitted_at ||
+                              getSupplierDocRecord(s.id, doc.id)?.review_result_lookup_value_id === 'waived'
+                            "
+                          >
+                            <BaseBadge
+                              :color="getDocReviewColor(getSupplierDocRecord(s.id, doc.id)!.review_result_lookup_value_id)"
+                              size="sm"
+                            >
+                              {{ getComplianceBadgeLabel(getSupplierDocRecord(s.id, doc.id)!.review_result_lookup_value_id) }}
+                            </BaseBadge>
+                            <span
+                              v-if="getSupplierDocRecord(s.id, doc.id)?.document_attachment_id"
+                              class="doc-attach-ref"
+                              :title="getSupplierDocRecord(s.id, doc.id)?.remark || undefined"
+                            >
+                              <Paperclip :size="11" />
+                              {{ getSupplierDocRecord(s.id, doc.id)?.document_attachment_id }}
+                            </span>
+                          </template>
+                          <span
+                            v-else
+                            class="doc-not-uploaded"
+                            :class="{ 'doc-not-uploaded--missing': doc.is_knockout && Boolean(s.responded_at) }"
+                          >
+                            {{ doc.is_knockout && s.responded_at ? 'Missing knockout' : 'Not uploaded' }}
                           </span>
                         </div>
-                      </div>
-                    </td>
+                      </td>
 
-                    <td v-for="doc in requiredDocs" :key="doc.id">
-                      <div class="doc-check-cell">
-                        <template
-                          v-if="
-                            getSupplierDocRecord(s.id, doc.id)?.submitted_at ||
-                            getSupplierDocRecord(s.id, doc.id)?.review_result_lookup_value_id === 'waived'
-                          "
-                        >
-                          <BaseBadge
-                            :color="getDocReviewColor(getSupplierDocRecord(s.id, doc.id)!.review_result_lookup_value_id)"
-                            size="sm"
-                          >
-                            {{ getComplianceBadgeLabel(getSupplierDocRecord(s.id, doc.id)!.review_result_lookup_value_id) }}
-                          </BaseBadge>
-                          <span
-                            v-if="getSupplierDocRecord(s.id, doc.id)?.document_attachment_id"
-                            class="doc-attach-ref"
-                            :title="getSupplierDocRecord(s.id, doc.id)?.remark || undefined"
-                          >
-                            <Paperclip :size="11" />
-                            {{ getSupplierDocRecord(s.id, doc.id)?.document_attachment_id }}
-                          </span>
-                        </template>
+                      <td>
                         <span
-                          v-else
-                          class="doc-not-uploaded"
-                          :class="{ 'doc-not-uploaded--missing': doc.is_knockout && Boolean(s.responded_at) }"
+                          class="doc-summary-inline"
+                          :class="`doc-summary-inline--${getSupplierComplianceSummary(s.id).gateTone}`"
                         >
-                          {{ doc.is_knockout && s.responded_at ? 'Missing knockout' : 'Not uploaded' }}
+                          {{ getSupplierComplianceSummary(s.id).gateLabel }}
                         </span>
-                      </div>
-                    </td>
-
-                    <td>
-                      <span
-                        class="doc-summary-inline"
-                        :class="`doc-summary-inline--${getSupplierComplianceSummary(s.id).gateTone}`"
-                      >
-                        {{ getSupplierComplianceSummary(s.id).gateLabel }}
-                      </span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </BaseCollapsible>
@@ -5390,55 +5405,57 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             </div>
             <BaseBadge color="blue" size="sm">{{ lines.length }} Line{{ lines.length === 1 ? '' : 's' }}</BaseBadge>
           </div>
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th class="th-seq">No.</th>
-                <th>Item</th>
-                <th>Category</th>
-                <th>Required Date</th>
-                <th class="th-right">Quantity</th>
-                <th class="th-right">Est. Unit Price</th>
-                <th class="th-right">Est. Amount</th>
-                <th>Partial Qty</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="lines.length === 0">
-                <td colspan="9" class="empty-cell">No RFQ lines recorded.</td>
-              </tr>
-              <tr v-for="l in lines" :key="l.id" class="erp-row">
-                <td class="td-seq">{{ l.line_number }}</td>
-                <td>
-                  <div class="cell-stack">
-                    <span class="cell-primary">{{ stripHtml(l.description) }}</span>
-                    <span class="cell-sub">{{ stripHtml(l.specification) || getPlanLineLabel(l.procurement_plan_version_line_id) }}</span>
-                  </div>
-                </td>
-                <td><span class="cell-muted">{{ l.procurement_category_id ? getCategoryLabel(l.procurement_category_id) : '—' }}</span></td>
-                <td><span class="cell-muted">{{ l.required_date ? formatDisplayDate(l.required_date) : '—' }}</span></td>
-                <td class="td-right"><span class="numeric-cell">{{ l.quantity }} {{ l.measurement_id || '' }}</span></td>
-                <td class="td-right"><span class="numeric-cell"><MoneyValue :value="l.estimated_unit_price !== null ? formatMoney(l.estimated_unit_price, rfq.currency_id) : '—'" /></span></td>
-                <td class="td-right"><span class="numeric-cell"><MoneyValue :value="l.estimated_amount !== null ? formatMoney(l.estimated_amount, rfq.currency_id) : '—'" /></span></td>
-                <td>
-                  <FormCheckbox
-                    :model-value="l.allows_partial_quantity"
-                    size="sm"
-                    :label="l.allows_partial_quantity ? 'Yes' : 'No'"
-                    :disabled="rfq.rfq_status_lookup_value_id !== 'draft'"
-                    :aria-label="`Allow partial quantity for line ${l.line_number}`"
-                    @update:model-value="(v) => (l.allows_partial_quantity = Boolean(v))"
-                  />
-                </td>
-                <td>
-                  <BaseBadge :color="getRfqLineStatusColor(l.rfq_line_status_lookup_value_id)" size="sm">
-                    {{ getRfqLineStatusLabel(l.rfq_line_status_lookup_value_id) }}
-                  </BaseBadge>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th class="th-seq">No.</th>
+                  <th>Item</th>
+                  <th>Category</th>
+                  <th>Required Date</th>
+                  <th class="th-right">Quantity</th>
+                  <th class="th-right">Est. Unit Price</th>
+                  <th class="th-right">Est. Amount</th>
+                  <th>Partial Qty</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="lines.length === 0">
+                  <td colspan="9" class="empty-cell">No RFQ lines recorded.</td>
+                </tr>
+                <tr v-for="l in lines" :key="l.id" class="erp-row">
+                  <td class="td-seq">{{ l.line_number }}</td>
+                  <td>
+                    <div class="cell-stack">
+                      <span class="cell-primary">{{ stripHtml(l.description) }}</span>
+                      <span class="cell-sub">{{ stripHtml(l.specification) || getPlanLineLabel(l.procurement_plan_version_line_id) }}</span>
+                    </div>
+                  </td>
+                  <td><span class="cell-muted">{{ l.procurement_category_id ? getCategoryLabel(l.procurement_category_id) : '—' }}</span></td>
+                  <td><span class="cell-muted">{{ l.required_date ? formatDisplayDate(l.required_date) : '—' }}</span></td>
+                  <td class="td-right"><span class="numeric-cell">{{ l.quantity }} {{ l.measurement_id || '' }}</span></td>
+                  <td class="td-right"><span class="numeric-cell"><MoneyValue :value="l.estimated_unit_price !== null ? formatMoney(l.estimated_unit_price, rfq.currency_id) : '—'" /></span></td>
+                  <td class="td-right"><span class="numeric-cell"><MoneyValue :value="l.estimated_amount !== null ? formatMoney(l.estimated_amount, rfq.currency_id) : '—'" /></span></td>
+                  <td>
+                    <FormToggle
+                      :model-value="l.allows_partial_quantity"
+                      size="sm"
+                      :label="l.allows_partial_quantity ? 'Yes' : 'No'"
+                      :disabled="rfq.rfq_status_lookup_value_id !== 'draft'"
+                      :aria-label="`Allow partial quantity for line ${l.line_number}`"
+                      @update:model-value="(v) => (l.allows_partial_quantity = Boolean(v))"
+                    />
+                  </td>
+                  <td>
+                    <BaseBadge :color="getRfqLineStatusColor(l.rfq_line_status_lookup_value_id)" size="sm">
+                      {{ getRfqLineStatusLabel(l.rfq_line_status_lookup_value_id) }}
+                    </BaseBadge>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <!-- Card 3: Evaluation Criteria & Required Documents Snapshot -->
@@ -7279,7 +7296,7 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
                       </div>
                       <div class="score-line-spec">
                         <span class="score-line-spec-lbl">Meets Spec</span>
-                        <FormCheckbox
+                        <FormToggle
                           :model-value="Boolean(ql.meets_specification)"
                           size="sm"
                           :label="ql.meets_specification ? 'Yes' : 'No'"

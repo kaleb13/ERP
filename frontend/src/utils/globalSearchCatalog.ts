@@ -212,25 +212,25 @@ export const GLOBAL_SEARCH_CATALOG: GlobalSearchItem[] = [
   },
   {
     id: 'pms-measure-actuals',
-    label: 'Measure Actuals',
+    label: 'Measure Results',
     module: 'Performance Management',
     moduleId: 'pms',
     section: 'Execution & Reporting',
     to: '/pms/measure-actuals',
     kind: 'page',
     subscribed: true,
-    keywords: 'pms measure actuals readings kpi assurance status band sign-off'
+    keywords: 'pms measure results actuals readings kpi assurance status band sign-off'
   },
   {
     id: 'pms-measure-actuals-create',
-    label: 'Create Actual',
+    label: 'Create Result',
     module: 'Performance Management',
     moduleId: 'pms',
     section: 'Execution & Reporting',
     to: '/pms/measure-actuals/create',
     kind: 'create',
     subscribed: true,
-    keywords: 'new measure actual reading indicator sign-off'
+    keywords: 'new measure result actual reading indicator sign-off'
   },
   {
     id: 'pms-progress-reports',
@@ -451,6 +451,116 @@ export const GLOBAL_SEARCH_CATALOG: GlobalSearchItem[] = [
     kind: 'create',
     subscribed: true,
     keywords: 'new evaluation scheme component rater weight block'
+  },
+  {
+    id: 'pms-surveys',
+    label: 'Performance Surveys',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Evaluation',
+    to: '/pms/surveys',
+    kind: 'page',
+    subscribed: true,
+    keywords: 'performance surveys citizen wing customer satisfaction anonymous responses rubric answers'
+  },
+  {
+    id: 'pms-surveys-create',
+    label: 'Create Survey',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Evaluation',
+    to: '/pms/surveys/create',
+    kind: 'create',
+    subscribed: true,
+    keywords: 'new performance survey citizen customer stakeholder questionnaire'
+  },
+  {
+    id: 'pms-evaluation-exceptions',
+    label: 'Evaluation Exceptions',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Evaluation',
+    to: '/pms/evaluation-exceptions',
+    kind: 'page',
+    subscribed: true,
+    keywords: 'evaluation exceptions special cases maternity leave transfer extension requests late deadline'
+  },
+  {
+    id: 'pms-special-cases-create',
+    label: 'Create Special Case',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Evaluation',
+    to: '/pms/evaluation-exceptions/special-cases/create',
+    kind: 'create',
+    subscribed: true,
+    keywords: 'new special case maternity illness probation transfer carry forward'
+  },
+  {
+    id: 'pms-scorecard-evaluations',
+    label: 'Scorecard Evaluations',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Evaluation',
+    to: '/pms/scorecard-evaluations',
+    kind: 'page',
+    subscribed: true,
+    keywords: 'scorecard evaluations measured results panel grading activities scheme mix verification'
+  },
+  {
+    id: 'pms-scorecard-evaluations-create',
+    label: 'Create Scorecard Evaluation',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Evaluation',
+    to: '/pms/scorecard-evaluations/create',
+    kind: 'create',
+    subscribed: true,
+    keywords: 'compute scorecard evaluation result window'
+  },
+  {
+    id: 'pms-calibrations',
+    label: 'Calibration',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Evaluation',
+    to: '/pms/calibrations',
+    kind: 'page',
+    subscribed: true,
+    keywords: 'appraisal calibration bell curve distribution guide spread ceiling justification release'
+  },
+  {
+    id: 'pms-appraisals',
+    label: 'Appraisals',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Evaluation',
+    to: '/pms/appraisals',
+    kind: 'page',
+    subscribed: true,
+    keywords: 'employee appraisals components criteria ratings strengths gaps findings signatures disputed'
+  },
+  {
+    id: 'pms-appraisals-create',
+    label: 'Create Appraisal',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Evaluation',
+    to: '/pms/appraisals/create',
+    kind: 'create',
+    subscribed: true,
+    keywords: 'new employee unit leader appraisal period evaluation'
+  },
+  {
+    id: 'pms-annual-summaries',
+    label: 'Annual Summaries',
+    module: 'Performance Management',
+    moduleId: 'pms',
+    section: 'Evaluation',
+    to: '/pms/annual-summaries',
+    kind: 'page',
+    subscribed: true,
+    keywords: 'annual appraisal summaries year rollup half-year child periods bilateral signatures'
   },
   {
     id: 'pms-outcome-rules',

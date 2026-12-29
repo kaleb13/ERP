@@ -70,6 +70,8 @@ const props = withDefaults(
     maxSizeMb?: number;
     /** Single-file mode (auto-enabled when fileRef prop is bound) */
     single?: boolean;
+    /** Render a caller-provided trigger instead of the standard dropzone */
+    triggerOnly?: boolean;
     /** Multi-file native picker toggle (ignored when single is true) */
     multiple?: boolean;
     /** Hide dropzone once a file is selected in single mode (click trash to replace) */
@@ -104,6 +106,7 @@ const props = withDefaults(
     accept: '.pdf,.doc,.docx,.png,.jpg,.jpeg,.webp,.xlsx',
     maxSizeMb: 10,
     single: false,
+    triggerOnly: false,
     multiple: true,
     hideDropzoneWhenFilled: true,
     showImagePreview: false,
@@ -417,9 +420,12 @@ const handleDownload = (item: UploadedDocumentFile) => {
 </script>
 
 <template>
-  <div class="qmt-file-upload" :class="[`qmt-file-upload--${size}`]">
+  <div
+    class="qmt-file-upload"
+    :class="[`qmt-file-upload--${size}`, { 'qmt-file-upload--trigger-only': triggerOnly }]"
+  >
     <!-- QMT Label Row (Figma 3345:4137: Default | Asterisk | Optional) -->
-    <div v-if="label" class="qmt-dropzone-label-row">
+    <div v-if="label && !triggerOnly" class="qmt-dropzone-label-row">
       <label class="qmt-dropzone-label" @click="triggerUpload">{{ label }}</label>
       <span v-if="required" class="qmt-dropzone-required" aria-hidden="true">*</span>
       <span v-else-if="optional" class="qmt-dropzone-optional">{{ optionalText }}</span>
@@ -435,8 +441,15 @@ const handleDownload = (item: UploadedDocumentFile) => {
     />
 
     <!-- QMT Dropzone Target (Figma 3345:4137) -->
+    <slot
+      v-if="triggerOnly"
+      name="trigger"
+      :open="triggerUpload"
+      :disabled="disabled"
+    />
+
     <button
-      v-if="showDropzone"
+      v-else-if="showDropzone"
       type="button"
       class="qmt-dropzone"
       :class="[
@@ -475,7 +488,7 @@ const handleDownload = (item: UploadedDocumentFile) => {
     </button>
 
     <!-- QMT File Upload Items (Figma 4102:11054) -->
-    <div v-if="!hideFileList && displayItems.length > 0" class="qmt-file-list">
+    <div v-if="!triggerOnly && !hideFileList && displayItems.length > 0" class="qmt-file-list">
       <div
         v-for="item in displayItems"
         :key="item.id || item.file_name"
@@ -642,6 +655,17 @@ const handleDownload = (item: UploadedDocumentFile) => {
   gap: var(--qmt-input-field-gap, 6px);
   width: 100%;
   font-family: var(--qmt-font-family-sans);
+}
+
+.qmt-file-upload--trigger-only {
+  width: auto;
+  min-width: 120px;
+  align-items: center;
+}
+
+.qmt-file-upload--trigger-only .qmt-dropzone-hint {
+  max-width: 180px;
+  text-align: center;
 }
 
 .hidden-file-input {

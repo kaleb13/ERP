@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import BaseDropdownMenu from '../../components/common/overlays/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
@@ -429,7 +430,7 @@ const paginatedScales = computed(() => {
 
                 <!-- Default Status -->
                 <td v-if="isColumnVisible('is_default')" class="col-default">
-                  <span class="text-tertiary">{{ item.is_default ? 'Yes' : 'No' }}</span>
+                  <FormToggle :model-value="Boolean(item.is_default)" size="sm" disabled :label="item.is_default ? 'Yes' : 'No'" />
                 </td>
 
                 <!-- Currency -->

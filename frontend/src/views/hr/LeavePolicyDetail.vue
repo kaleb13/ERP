@@ -660,41 +660,43 @@ const simProgressionRows = computed(() => {
             </div>
 
             <div class="progression-table-wrap">
-              <table class="erp-table progression-table">
-                <thead>
-                  <tr>
-                    <th>Service Years</th>
-                    <th>Projected Quota</th>
-                    <th>Tenure Status</th>
-                    <th>Increment Reason</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr 
-                    v-for="row in simProgressionRows" 
-                    :key="row.year" 
-                    :class="{ 'active-progression-row': row.year === simYearsOfService }"
-                  >
-                    <td class="font-medium">
-                      {{ row.year }} {{ row.year === 1 ? 'Year' : 'Years' }}
-                      <span v-if="row.year === simYearsOfService" class="text-xs font-semibold text-sky-700 ml-1">◄ Simulated</span>
-                    </td>
-                    <td>
-                      <span class="prog-days-val">{{ row.days.toFixed(1) }} Days</span>
-                    </td>
-                    <td>
-                      <span v-if="row.isCap" class="prog-tag prog-tag--cap">Statutory Ceiling</span>
-                      <span v-else-if="row.year === 0" class="prog-tag prog-tag--base">Entry Baseline</span>
-                      <span v-else class="prog-tag prog-tag--acc">Tenure Increment</span>
-                    </td>
-                    <td class="text-xs text-neutral-500">
-                      {{ row.year === 0 ? 'Base statutory grant' :
-                         row.isCap ? 'Capped by Ethiopian Labour Law' :
-                         `+${selectedSimRule?.extra_days_per_service_year || 1}d tenure bonus` }}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+              <div>
+                <table class="erp-table progression-table">
+                  <thead>
+                    <tr>
+                      <th>Service Years</th>
+                      <th>Projected Quota</th>
+                      <th>Tenure Status</th>
+                      <th>Increment Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr 
+                      v-for="row in simProgressionRows" 
+                      :key="row.year" 
+                      :class="{ 'active-progression-row': row.year === simYearsOfService }"
+                    >
+                      <td class="font-medium">
+                        {{ row.year }} {{ row.year === 1 ? 'Year' : 'Years' }}
+                        <span v-if="row.year === simYearsOfService" class="text-xs font-semibold text-sky-700 ml-1">◄ Simulated</span>
+                      </td>
+                      <td>
+                        <span class="prog-days-val">{{ row.days.toFixed(1) }} Days</span>
+                      </td>
+                      <td>
+                        <span v-if="row.isCap" class="prog-tag prog-tag--cap">Statutory Ceiling</span>
+                        <span v-else-if="row.year === 0" class="prog-tag prog-tag--base">Entry Baseline</span>
+                        <span v-else class="prog-tag prog-tag--acc">Tenure Increment</span>
+                      </td>
+                      <td class="text-xs text-neutral-500">
+                        {{ row.year === 0 ? 'Base statutory grant' :
+                           row.isCap ? 'Capped by Ethiopian Labour Law' :
+                           `+${selectedSimRule?.extra_days_per_service_year || 1}d tenure bonus` }}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>

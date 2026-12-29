@@ -2,8 +2,10 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
-  X, Save, MoreVertical, Clock,
-  FileText
+  X,
+  Save,
+  MoreVertical,
+  Clock
 } from 'lucide-vue-next';
 import AppBreadcrumb from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
@@ -283,7 +285,7 @@ const executeSave = (state: OvertimeRequestState = 'pending') => {
           </AppButton>
           <div v-if="showDraftMenu" class="dropdown-menu">
             <button type="button" class="dropdown-item" @click="executeSave('draft'); showDraftMenu = false;">
-              <FileText :size="14" />
+              <Save :size="14" />
               <span>Save as Draft</span>
             </button>
           </div>

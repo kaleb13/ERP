@@ -1,493 +1,610 @@
+<!-- The logged-in employee's own activities, as a board by status or a table. A scorecard's whole plan is the Action Plan tab of its page. -->
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import {
-  Plus,
-  Eye,
-  Edit2,
-  Check,
-  X,
-  Trash2,
-  MoreVertical,
-  ClipboardList,
-  Clock,
-  CheckCircle2,
-  AlertTriangle,
-  ArrowRight,
-  ArrowUp,
-  ArrowDown
-} from 'lucide-vue-next';
-import { useToast } from '../../composables/useToast';
-import { useConfirmDelete } from '../../composables/useConfirmDelete';
-import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronsLeftRight, ChevronsRightLeft, ClipboardList, Flag, Lock, MoreVertical, Palette, Plus, RectangleHorizontal } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
-import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseTabs from '../../components/common/navigation/BaseTabs.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/common/tables/AppDataTable.vue';
+import AvatarGroup from '../../components/common/ui/AvatarGroup.vue';
+import AppButton from '../../components/common/ui/AppButton.vue';
+import BaseAvatar from '../../components/common/ui/BaseAvatar.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
-import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
-import FormCheckbox from '../../components/common/forms/FormCheckbox.vue';
+import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
+import BaseDropdownMenu from '../../components/common/overlays/BaseDropdownMenu.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
-import MetricCard from '../../components/common/ui/MetricCard.vue';
-import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
+import { useAvailableHeight } from '../../composables/useAvailableHeight';
+import { useDragCard } from '../../composables/useDragCard';
+import { useTouchDrag } from '../../composables/useTouchDrag';
 import { formatDisplayDate } from '../../utils/dateFormat';
-import { scorecardsStore } from './scorecardData';
+import ActivityPopups from './ActivityPopups.vue';
+import { pmsEntitiesCatalog } from './performancePeriodData';
+import { getEmployeeRefById, getPeriodRefById, SIGNED_IN_EMPLOYEE_ID, scorecardsStore, type ScorecardRecord } from './scorecardData';
+import { dueText, resultText, scorecardPlanPath } from './useActivityActions';
 import {
-  scorecardActivitiesStore,
-  activityGroupOptions,
   activityStateOptions,
-  getActivityGroupLabel,
-  getActivityGroupColor,
-  getActivityStateLabel,
+  possibleActivityStates,
+  computeActivityProgressPercent,
+  addDays,
+  dueTarget,
+  endOfWeek,
+  nextDue,
+  todayIso,
+  getActivityAssignments,
+  getActivityRoleLabel,
   getActivityStateColor,
+  getActivityStateLabel,
+  isLateActivity,
+  isOpenActivity,
+  isEnteredByOthers,
+  LOCKED_MOVE,
+  lockedText,
+  myRoleOn,
   resolveActivityAnchorDisplay,
   resolveActivityOwnerLabel,
-  changeActivityState,
-  doneBlocker,
-  computeActivityCumulativeActual,
-  computeActivityProgressPercent,
+  resolveAssignmentPartyDisplay,
+  scorecardActivitiesStore,
+  type MyRole,
+  type ActivityState,
   type ScorecardActivityRecord
 } from './actionPlanData';
 
-const route = useRoute();
-const router = useRouter();
-const { toast } = useToast();
-const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
-const { openStatusModal, openStateModal } = useStatusTransitionModal();
-
-const handleOpenActivityStatusTransition = (row: ScorecardActivityRecord) => {
-  const reasonRequired = new Set(['delayed', 'dropped']);
-  openStatusModal({
-    entityType: 'Action Plan Activity',
-    entityName: row.name,
-    current: row.activity_state,
-    currentLabel: getActivityStateLabel(row.activity_state),
-    currentColor: getActivityStateColor(row.activity_state),
-    // Carrying over needs a later scorecard, so it is done on the activity page
-    options: activityStateOptions.filter((opt) => opt.value !== 'carried_over').map((opt) => ({
-      value: opt.value,
-      label: opt.label,
-      color: getActivityStateColor(opt.value),
-      disabled: opt.value === 'done' && Boolean(doneBlocker(row)),
-      description: opt.value === 'done' ? doneBlocker(row) || undefined : undefined,
-      requiresReason: reasonRequired.has(opt.value),
-      reasonLabel: `${opt.label} Reason`,
-      reasonPlaceholder: `Explain why activity "${row.name}" is marked ${opt.label}...`
-    })),
-    onApply: (nextStatus, reason) => {
-      const refused = changeActivityState(row, nextStatus as ScorecardActivityRecord['activity_state'], reason);
-      if (refused) {
-        toast.warning(refused);
-        return;
-      }
-      toast.success(
-        `Activity "${row.name}" status updated to ${getActivityStateLabel(row.activity_state)}${reason ? ` (${reason})` : ''}.`
-      );
-    }
-  });
-};
-
-const handleOpenActivityStateTransition = (row: ScorecardActivityRecord) => {
-  openStateModal({
-    entityType: 'Action Plan Activity',
-    entityName: row.name,
-    current: row.state,
-    onApply: (nextState, reason) => {
-      row.state = nextState;
-      toast.success(
-        `Activity "${row.name}" is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
-      );
-    }
-  });
-};
-
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Action Plans' }];
 
-// ─── 4 Mandatory Operational KPI Cards (Bare on #FAFAFA Canvas) ──────────────
-const kpiActiveActivities = computed(
-  () => scorecardActivitiesStore.value.filter((a) => a.state === 'active').length
+// Everything about an activity happens in popups over the board, so people never lose their place
+const popups = ref<InstanceType<typeof ActivityPopups> | null>(null);
+const openActivity = (a: ScorecardActivityRecord) => popups.value?.open(a);
+const report = (a: ScorecardActivityRecord) => popups.value?.report(a);
+const changeStatus = (a: ScorecardActivityRecord, to?: ActivityState, anchorEl?: HTMLElement | null) =>
+  popups.value?.changeStatus(a, to, anchorEl);
+
+/** Links from elsewhere name the activity in the address. */
+const route = useRoute();
+function openLinked() {
+  const linked = scorecardActivitiesStore.value.find((a) => String(a.id) === route.query.activity);
+  if (linked && route.path === '/pms/action-plans') openActivity(linked);
+}
+onMounted(openLinked);
+watch(() => route.query.activity, openLinked, { flush: 'post' });
+
+interface ActivityRow {
+  activity: ScorecardActivityRecord;
+  card: ScorecardRecord | undefined;
+  objective: string;
+  owner: string;
+  entity: string;
+  period: string;
+  stepOf: string;
+  myRole: MyRole;
+  /** The user supports or checks this work, someone else does it. */
+  notMine: boolean;
+  ownerPhoto?: string;
+  /** Who locked the results and when; such a card stays in Done. */
+  locked: string;
+}
+
+const me = getEmployeeRefById(SIGNED_IN_EMPLOYEE_ID)?.name ?? '';
+
+const rows = computed<ActivityRow[]>(() =>
+  scorecardActivitiesStore.value.filter((a) => myRoleOn(a, SIGNED_IN_EMPLOYEE_ID)).map((activity) => {
+    const card = scorecardsStore.value.find((s) => s.id === activity.scorecard_id);
+    return {
+      activity,
+      card,
+      objective: resolveActivityAnchorDisplay(activity).title,
+      owner: resolveActivityOwnerLabel(activity),
+      entity: pmsEntitiesCatalog.find((e) => e.id === activity.entity_id)?.name ?? '—',
+      period: getPeriodRefById(card?.performance_period_id ?? 0)?.name ?? '—',
+      stepOf: scorecardActivitiesStore.value.find((a) => a.id === activity.parent_id)?.name ?? '',
+      myRole: myRoleOn(activity, SIGNED_IN_EMPLOYEE_ID) ?? 'doing',
+      notMine: isEnteredByOthers(activity, SIGNED_IN_EMPLOYEE_ID),
+      locked: lockedText(activity),
+      ownerPhoto: getEmployeeRefById(activity.responsible_employee_id ?? (activity.job_position_id ? 0 : card?.employee_id ?? 0))?.avatar
+    };
+  })
 );
 
-const kpiInProgress = computed(
-  () =>
-    scorecardActivitiesStore.value.filter(
-      (a) => a.state === 'active' && a.activity_state === 'in_progress'
-    ).length
+// Quick picks in the filter panel
+type AttentionView = 'reports' | 'late';
+const inView: Record<AttentionView, (a: ScorecardActivityRecord) => boolean> = {
+  reports: (a) => Boolean(dueTarget(a)),
+  late: isLateActivity
+};
+const activityView = ref<AttentionView | ''>('');
+const attentionOptions = [
+  { value: '', label: 'All Activities' },
+  { value: 'reports', label: 'Report Due' },
+  { value: 'late', label: 'Late' }
+];
+
+/** What to work on now. Late work stays in both, since it still needs doing. */
+type DueView = 'all' | 'week' | 'today';
+const dueView = ref<DueView>('week');
+const isDueIn = (a: ScorecardActivityRecord, view: DueView): boolean => {
+  const due = nextDue(a);
+  return view === 'all' || (due !== '' && due <= (view === 'today' ? todayIso() : endOfWeek(todayIso())));
+};
+/** Work closed in the same days stays in view, so a card moved to Done does not vanish. */
+const isClosedIn = (a: ScorecardActivityRecord, view: DueView): boolean =>
+  !isOpenActivity(a) && (a.logs[0]?.changed_at ?? '') >= (view === 'today' ? todayIso() : addDays(endOfWeek(todayIso()), -6));
+const dueLabels: Record<DueView, string> = { all: 'All Dates', week: 'This Week', today: 'Today' };
+const dueKeys = Object.keys(dueLabels) as DueView[];
+const dueTabs = computed(() =>
+  dueKeys.map((id) => ({
+    id,
+    label: id === 'all' ? 'All' : dueLabels[id],
+    count: id === 'all' ? undefined : rows.value.filter((r) => isDueIn(r.activity, id)).length
+  }))
+);
+const dueItems = computed(() =>
+  dueKeys.map((key) => ({
+    key,
+    label: dueLabels[key],
+    selected: dueView.value === key,
+    onClick: () => (dueView.value = key)
+  }))
 );
 
-const kpiCompleted = computed(
-  () =>
-    scorecardActivitiesStore.value.filter(
-      (a) => a.state === 'active' && a.activity_state === 'done'
-    ).length
-);
+const filterRole = ref('');
+const roleOptions = [
+  { value: '', label: 'All Roles' },
+  { value: 'doing', label: 'My Work' },
+  { value: 'support', label: 'Support' },
+  { value: 'accountable', label: 'Accountable' }
+];
+const roleLabel = (role: MyRole) => roleOptions.find((o) => o.value === role)?.label ?? '';
 
-const kpiDelayed = computed(
-  () =>
-    scorecardActivitiesStore.value.filter(
-      (a) => a.state === 'active' && a.activity_state === 'delayed'
-    ).length
-);
-
-// ─── Directory State ─────────────────────────────────────────────────────────
 const searchQuery = ref('');
-// The scorecard page opens this list on its own activities
-const filterScorecard = ref(String(route.query.scorecardId ?? ''));
-const filterGroup = ref('');
+const filterScorecard = ref('');
 const filterStatus = ref('');
-const filterState = ref('');
-const sortKey = ref('name');
+const filterPeriod = ref('');
+const filterEntity = ref('');
+// Inactive activities stay out of the way until someone asks for them
+const filterState = ref('active');
+const sortKey = ref('due_date');
 const sortOrder = ref<'asc' | 'desc'>('asc');
 const currentPage = ref(1);
 const perPage = ref(10);
-const selectedRowIds = ref<number[]>([]);
 
-watch([searchQuery, filterScorecard, filterGroup, filterStatus, filterState], () => {
-  currentPage.value = 1;
-});
+watch(
+  [activityView, dueView, filterRole, searchQuery, filterScorecard, filterStatus, filterPeriod, filterEntity, filterState],
+  () => {
+    currentPage.value = 1;
+  }
+);
 
 const columns = ref<ColumnDef[]>([
-  { key: 'activity', label: 'Activity', visible: true, hideable: false },
-  { key: 'group', label: 'Group', visible: true },
-  { key: 'owner', label: 'Owner', visible: true },
-  { key: 'progress', label: 'Progress', visible: true },
+  { key: 'name', label: 'Activity', visible: true, hideable: false },
+  { key: 'scorecard', label: 'Scorecard', visible: true },
+  { key: 'owner', label: 'Owner', visible: false },
+  { key: 'role', label: 'My Role', visible: true },
   { key: 'due_date', label: 'Due Date', visible: true },
   { key: 'status', label: 'Status', visible: true },
-  { key: 'weight', label: 'Weight', visible: false },
-  { key: 'evidence', label: 'Evidence', visible: false },
-  { key: 'continuous', label: 'Continuous', visible: false },
+  { key: 'progress', label: 'Result', visible: true },
+  { key: 'objective', label: 'Objective', visible: false },
+  { key: 'start_date', label: 'Start Date', visible: false },
+  { key: 'period', label: 'Period', visible: false },
+  { key: 'entity', label: 'Entity', visible: false },
   { key: 'state', label: 'State', visible: false },
   { key: 'actions', label: 'Actions', visible: true, hideable: false }
 ]);
 
 const sortOptions: SortOption[] = [
-  { key: 'name', label: 'Name' },
   { key: 'due_date', label: 'Due Date' },
-  { key: 'status', label: 'Status' }
+  { key: 'name', label: 'Name' },
+  { key: 'progress', label: 'Result' }
 ];
 
 const toggleColumnSort = (key: string) => {
-  if (sortKey.value === key) {
-    sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
-  } else {
-    sortKey.value = key;
-    sortOrder.value = 'asc';
-  }
+  sortOrder.value = sortKey.value === key && sortOrder.value === 'asc' ? 'desc' : 'asc';
+  sortKey.value = key;
 };
+
+const optionsOf = (pick: (r: ActivityRow) => string) =>
+  [...new Set(rows.value.map(pick))].sort().map((name) => ({ value: name, label: name }));
+const periodOptions = computed(() => optionsOf((r) => r.period));
+const entityOptions = computed(() => optionsOf((r) => r.entity));
+const scorecardOptions = computed(() =>
+  scorecardsStore.value
+    .filter((s) => rows.value.some((r) => r.card?.id === s.id))
+    .map((s) => ({ value: String(s.id), label: s.name }))
+);
+const stateOptions = [
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Inactive' }
+];
 
 const activeFilterCount = computed(
   () =>
-    [
-      filterScorecard.value,
-      filterGroup.value,
-      filterStatus.value,
-      filterState.value
-    ].filter(Boolean).length
+    [activityView, filterRole, filterScorecard, filterStatus, filterPeriod, filterEntity].filter((f) => f.value).length +
+    (filterState.value === 'active' ? 0 : 1)
 );
-
 const resetFilters = () => {
-  filterScorecard.value = '';
-  filterGroup.value = '';
-  filterStatus.value = '';
-  filterState.value = '';
-  currentPage.value = 1;
+  [activityView, filterRole, filterScorecard, filterStatus, filterPeriod, filterEntity].forEach((f) => (f.value = ''));
+  filterState.value = 'active';
 };
 
-const scorecardFilterOptions = computed(() =>
-  scorecardsStore.value.map((s) => ({
-    value: String(s.id),
-    label: `${s.code} — ${s.name}`
-  }))
-);
-
-const getScorecardCode = (scorecardId: number) =>
-  scorecardsStore.value.find((s) => s.id === scorecardId)?.code || '—';
-
-const filteredActivities = computed(() => {
-  let list = [...scorecardActivitiesStore.value];
-
-  if (searchQuery.value.trim()) {
-    const q = searchQuery.value.toLowerCase().trim();
-    list = list.filter((a) => {
-      const anchor = resolveActivityAnchorDisplay(a);
-      const owner = resolveActivityOwnerLabel(a).toLowerCase();
-      const scCode = getScorecardCode(a.scorecard_id).toLowerCase();
-      return (
-        a.name.toLowerCase().includes(q) ||
-        anchor.code.toLowerCase().includes(q) ||
-        anchor.title.toLowerCase().includes(q) ||
-        owner.includes(q) ||
-        scCode.includes(q)
-      );
+const filteredRows = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase();
+  const dir = sortOrder.value === 'asc' ? 1 : -1;
+  return rows.value
+    .filter(
+      ({ activity, card, objective, owner, period, entity, myRole }) =>
+        (!activityView.value || inView[activityView.value](activity)) &&
+        (isDueIn(activity, dueView.value) || isClosedIn(activity, dueView.value)) &&
+        (!filterRole.value || myRole === filterRole.value) &&
+        (!q || [activity.name, objective, owner, card?.name ?? '', card?.code ?? ''].some((t) => t.toLowerCase().includes(q))) &&
+        (!filterScorecard.value || String(card?.id) === filterScorecard.value) &&
+        (!filterStatus.value || activity.activity_state === filterStatus.value) &&
+        (!filterPeriod.value || period === filterPeriod.value) &&
+        (!filterEntity.value || entity === filterEntity.value) &&
+        (!filterState.value || activity.state === filterState.value)
+    )
+    .sort((a, b) => {
+      if (sortKey.value === 'name') return a.activity.name.localeCompare(b.activity.name) * dir;
+      if (sortKey.value === 'progress') {
+        return ((computeActivityProgressPercent(a.activity) ?? -1) - (computeActivityProgressPercent(b.activity) ?? -1)) * dir;
+      }
+      // Work still open comes before closed work, whichever way the dates run
+      const open = Number(isOpenActivity(b.activity)) - Number(isOpenActivity(a.activity));
+      return open || (a.activity.due_date || '9999').localeCompare(b.activity.due_date || '9999') * dir;
     });
-  }
-
-  if (filterScorecard.value) {
-    list = list.filter((a) => String(a.scorecard_id) === filterScorecard.value);
-  }
-  if (filterGroup.value) {
-    list = list.filter((a) => a.activity_group === filterGroup.value);
-  }
-  if (filterStatus.value) {
-    list = list.filter((a) => a.activity_state === filterStatus.value);
-  }
-  if (filterState.value) {
-    list = list.filter((a) => a.state === filterState.value);
-  }
-
-  list.sort((a, b) => {
-    const dir = sortOrder.value === 'asc' ? 1 : -1;
-    if (sortKey.value === 'due_date') {
-      const da = a.due_date || '9999-12-31';
-      const db = b.due_date || '9999-12-31';
-      return da.localeCompare(db) * dir;
-    }
-    if (sortKey.value === 'status') {
-      return a.activity_state.localeCompare(b.activity_state) * dir;
-    }
-    return a.name.localeCompare(b.name) * dir;
-  });
-
-  return list;
 });
 
-const paginatedActivities = computed(() => {
-  const start = (currentPage.value - 1) * perPage.value;
-  return filteredActivities.value.slice(start, start + perPage.value);
+const pagedRows = computed(() =>
+  filteredRows.value.slice((currentPage.value - 1) * perPage.value, currentPage.value * perPage.value)
+);
+
+// ─── Board: activities by status ─────────────────────────────────────────────
+
+type ViewMode = 'table' | 'cards';
+const VIEW_KEY = 'view:action-plans';
+const viewMode = ref<ViewMode>(globalThis.localStorage?.getItem(VIEW_KEY) === 'table' ? 'table' : 'cards');
+watch(viewMode, (mode) => {
+  if (mode === 'table') return;
+  // Search and filters stay the same in both views; only these three have no meaning on a board of active work by status
+  filterStatus.value = '';
+  filterState.value = 'active';
+  sortKey.value = 'due_date';
+  sortOrder.value = 'asc';
 });
 
-const visibleColCount = computed(() => columns.value.filter((c) => c.visible !== false).length);
-
-const isColVisible = (key: string) => {
-  const c = columns.value.find((col) => col.key === key);
-  return c ? c.visible !== false : true;
-};
-
-const handleToggleColumn = (key: string) => {
-  const c = columns.value.find((col) => col.key === key);
-  if (c && c.hideable !== false) c.visible = c.visible === false;
-};
-
-const isAllSelected = computed(
-  () =>
-    paginatedActivities.value.length > 0 &&
-    paginatedActivities.value.every((a) => selectedRowIds.value.includes(a.id))
+// Phones always get the board
+const phoneQuery = globalThis.matchMedia?.('(max-width: 768px)');
+const isPhone = ref(Boolean(phoneQuery?.matches));
+// Something new that is due later would be hidden right after it is made
+watch(
+  () => rows.value.length,
+  (now, before) => {
+    if (now > before && !isDueIn(scorecardActivitiesStore.value[0], dueView.value)) dueView.value = 'all';
+  }
 );
 
-const isPartiallySelected = computed(
-  () =>
-    paginatedActivities.value.some((a) => selectedRowIds.value.includes(a.id)) &&
-    !isAllSelected.value
-);
-
-const toggleSelectAll = (checked: boolean) => {
-  const ids = paginatedActivities.value.map((a) => a.id);
-  selectedRowIds.value = checked ? Array.from(new Set([...selectedRowIds.value, ...ids])) : [];
-};
-
-const selectAllFiltered = () => {
-  selectedRowIds.value = filteredActivities.value.map((a) => a.id);
-};
-
-const toggleSelectRow = (id: number) => {
-  selectedRowIds.value = selectedRowIds.value.includes(id)
-    ? selectedRowIds.value.filter((i) => i !== id)
-    : [...selectedRowIds.value, id];
-};
-
-const isEditableActivity = (a: ScorecardActivityRecord) =>
-  a.state === 'active' && ['planned', 'in_progress', 'delayed'].includes(a.activity_state);
-
-const handleToggleState = async (a: ScorecardActivityRecord) => {
-  const ok =
-    a.state === 'active'
-      ? await confirmDeactivate({
-          entityType: 'Action Plan Activity',
-          entityName: a.name
-        })
-      : await confirmActivate({
-          entityType: 'Action Plan Activity',
-          entityName: a.name
-        });
-  if (!ok) return;
-  a.state = a.state === 'active' ? 'inactive' : 'active';
-  if (a.state === 'inactive') {
-    selectedRowIds.value = selectedRowIds.value.filter((id) => id !== a.id);
-  }
-  toast.success(`Activity marked as ${a.state === 'active' ? 'Active' : 'Inactive'}.`);
-};
-
-const handleDelete = async (a: ScorecardActivityRecord) => {
-  if (a.activity_state !== 'planned') {
-    toast.error('Only Planned activities without locked execution can be deleted.');
-    return;
-  }
-  const ok = await confirmDelete({
-    entityType: 'Action Plan Activity',
-    entityName: a.name
+// With room the top section shows tabs and the full Filter button; without it a dropdown and an icon.
+// The page is measured, not the window, because the sidebar takes room too.
+const ROOMY = 1080;
+const page = ref<HTMLElement | null>(null);
+const isNarrow = ref(false);
+/** Too small for the tools and a worded Create button on one line. */
+const isTiny = ref(false);
+const isTight = computed(() => isPhone.value || isNarrow.value);
+let pageObserver: ResizeObserver | null = null;
+onMounted(() => {
+  if (typeof ResizeObserver === 'undefined' || !page.value) return;
+  pageObserver = new ResizeObserver(([entry]) => {
+    isNarrow.value = entry.contentRect.width < ROOMY;
+    isTiny.value = entry.contentRect.width < 360;
   });
-  if (!ok) return;
-  scorecardActivitiesStore.value = scorecardActivitiesStore.value.filter(
-    (item) => item.id !== a.id
-  );
-  selectedRowIds.value = selectedRowIds.value.filter((id) => id !== a.id);
-  toast.success('Activity deleted.');
-};
+  pageObserver.observe(page.value);
+});
+onUnmounted(() => pageObserver?.disconnect());
 
-const handleBulkDeactivate = async () => {
-  const targets = scorecardActivitiesStore.value.filter((a) =>
-    selectedRowIds.value.includes(a.id)
-  );
-  if (targets.length === 0) return;
-  const ok = await confirmDeactivate({
-    entityType: targets.length === 1 ? 'Action Plan Activity' : 'Action Plan Activities',
-    entityName: targets.length === 1 ? targets[0].name : `${targets.length} selected activities`,
-    count: targets.length
-  });
-  if (!ok) return;
-  const set = new Set(targets.map((t) => t.id));
-  scorecardActivitiesStore.value.forEach((item) => {
-    if (set.has(item.id)) item.state = 'inactive';
-  });
-  selectedRowIds.value = [];
-  toast.success(`Deactivated ${targets.length} activity(ies).`);
+const syncPhone = () => (isPhone.value = Boolean(phoneQuery?.matches));
+onMounted(() => phoneQuery?.addEventListener?.('change', syncPhone));
+onUnmounted(() => phoneQuery?.removeEventListener?.('change', syncPhone));
+/** Optional: each status gives its cards the soft colour of its badge. Remembered on this device. */
+const COLORFUL_KEY = 'pms-action-plans-colorful';
+const isColorful = ref(globalThis.localStorage?.getItem(COLORFUL_KEY) === '1');
+watch(isColorful, (on) => globalThis.localStorage?.setItem(COLORFUL_KEY, on ? '1' : '0'));
+const cardTint = (state: ActivityState) => {
+  const color = getActivityStateColor(state);
+  const token = `--qmt-badge-${color === 'primary' ? 'brand' : color}`;
+  return { '--card-tint': `var(${token}-bg)`, '--card-edge': `var(${token}-icon)` };
 };
+const showBoard = computed(() => isPhone.value || viewMode.value === 'cards');
 
-const handleBulkDelete = async () => {
-  const targets = scorecardActivitiesStore.value.filter((a) =>
-    selectedRowIds.value.includes(a.id)
-  );
-  const nonPlanned = targets.filter((a) => a.activity_state !== 'planned');
-  if (nonPlanned.length > 0) {
-    toast.error('Only Planned activities can be deleted.');
-    return;
-  }
-  if (targets.length === 0) return;
-  const ok = await confirmDelete({
-    entityType: targets.length === 1 ? 'Action Plan Activity' : 'Action Plan Activities',
-    entityName: targets.length === 1 ? targets[0].name : `${targets.length} planned activities`,
-    count: targets.length
-  });
-  if (!ok) return;
-  const delSet = new Set(targets.map((t) => t.id));
-  scorecardActivitiesStore.value = scorecardActivitiesStore.value.filter(
-    (item) => !delSet.has(item.id)
-  );
-  selectedRowIds.value = [];
-  toast.success(`Deleted ${delSet.size} planned activity(ies).`);
-};
+// A phone shows one column at a time, so nothing is folded there
+const isFolded = (state: ActivityState) => !isPhone.value && folded.value.includes(state);
 
-const getRowActionItems = (a: ScorecardActivityRecord): DropdownMenuItem[] => {
-  const isActive = a.state === 'active';
-  return [
-    {
-      key: 'view',
-      label: 'View',
-      icon: Eye,
-      onClick: () => router.push(`/pms/action-plans/${a.id}`)
-    },
-    {
-      key: 'edit',
-      label: 'Edit',
-      icon: Edit2,
-      disabled: !isEditableActivity(a),
-      onClick: () => router.push(`/pms/action-plans/${a.id}/edit`)
-    },
-    {
-      key: 'carry-over',
-      label: 'Carry Over',
-      icon: ArrowRight,
-      disabled: !isEditableActivity(a),
-      onClick: () => router.push(`/pms/action-plans/${a.id}?open=carry`)
-    },
-    { key: 'div-state', divider: true },
-    {
-      key: 'toggle-state',
-      label: isActive ? 'Deactivate' : 'Activate',
-      icon: isActive ? X : Check,
-      onClick: () => handleToggleState(a)
-    },
-    { key: 'div-delete', divider: true },
-    {
-      key: 'delete',
-      label: 'Delete',
-      icon: Trash2,
-      destructive: true,
-      disabled: a.activity_state !== 'planned',
-      onClick: () => handleDelete(a)
-    }
-  ];
-};
-
-function formatProgressCell(a: ScorecardActivityRecord): string {
-  const actual = computeActivityCumulativeActual(a.id);
-  if (a.target_value === null) return `${actual}`;
-  const pct = computeActivityProgressPercent(a);
-  return pct !== null ? `${actual} / ${a.target_value} (${pct}%)` : `${actual} / ${a.target_value}`;
+/** Everyone with a role, others first; empty unless someone besides the logged-in employee has one. */
+function rolesOn(activity: ScorecardActivityRecord) {
+  const mine = (a: { employee_id: number | null }) => a.employee_id === SIGNED_IN_EMPLOYEE_ID;
+  const all = getActivityAssignments(activity.id);
+  const others = all.filter((a) => !mine(a));
+  if (!others.length) return { others: 0, items: [] };
+  return {
+    others: others.length,
+    items: [...others, ...all.filter(mine)].map((a) => {
+      const party = resolveAssignmentPartyDisplay(a);
+      return {
+        id: a.id,
+        name: mine(a) ? 'You' : party.name,
+        src: party.avatar,
+        role: getActivityRoleLabel(a.role),
+        note: a.note ?? undefined
+      };
+    })
+  };
 }
+
+// Folded columns stay folded the next time the page opens
+const FOLDED_KEY = 'board:action-plans:folded';
+const folded = ref<ActivityState[]>(
+  activityStateOptions
+    .map((s) => s.value)
+    .filter((s) => (globalThis.localStorage?.getItem(FOLDED_KEY) ?? '').split(',').includes(s))
+);
+// A folded column keeps the height its cards had while open, so the board does not jump.
+// Kept as frame + height per card, so it still fits after cards are added, moved or filtered.
+const FOLD_SIZE_KEY = 'board:action-plans:fold-sizes';
+type FoldSize = { frame: number; card: number };
+const readFoldSizes = (): Partial<Record<ActivityState, FoldSize>> => {
+  try {
+    return JSON.parse(globalThis.localStorage?.getItem(FOLD_SIZE_KEY) ?? '') ?? {};
+  } catch {
+    return {};
+  }
+};
+const foldSizes = ref(readFoldSizes());
+function rememberSize(state: ActivityState) {
+  const column = board.value?.querySelector<HTMLElement>(`[data-state="${state}"]`);
+  const list = column?.querySelector<HTMLElement>('.board-list');
+  const cards = list?.querySelectorAll<HTMLElement>('.board-card');
+  if (!column || !list || !cards?.length) return;
+  const last = cards[cards.length - 1];
+  const content = last.offsetTop + last.offsetHeight - cards[0].offsetTop;
+  // The dashed card after the last one belongs to the open height too
+  const plan = list.querySelector<HTMLElement>('.board-plan');
+  const extra = plan ? plan.offsetTop + plan.offsetHeight - (last.offsetTop + last.offsetHeight) : 0;
+  const { paddingTop, paddingBottom } = getComputedStyle(list);
+  const padding = (parseFloat(paddingTop) || 0) + (parseFloat(paddingBottom) || 0);
+  foldSizes.value[state] = { frame: column.offsetHeight - list.offsetHeight + padding + extra, card: content / cards.length };
+  globalThis.localStorage?.setItem(FOLD_SIZE_KEY, JSON.stringify(foldSizes.value));
+}
+function foldedHeight(state: ActivityState, count: number) {
+  const size = foldSizes.value[state];
+  if (!isFolded(state) || !size) return {};
+  const open = `${Math.round(size.frame + size.card * count)}px`;
+  // Never taller than the board, less its sideways scroll bar
+  const bar = board.value ? board.value.offsetHeight - board.value.clientHeight : 0;
+  return { minHeight: boardHeight.value ? `min(${open}, ${boardHeight.value} - ${bar}px)` : open };
+}
+function toggleFold(state: ActivityState) {
+  if (!folded.value.includes(state)) rememberSize(state);
+  folded.value = folded.value.includes(state) ? folded.value.filter((s) => s !== state) : [...folded.value, state];
+  globalThis.localStorage?.setItem(FOLDED_KEY, folded.value.join(','));
+}
+
+// Dragging a card to another status follows the same rules as the status popup
+const dragged = ref<ScorecardActivityRecord | null>(null);
+const dropTarget = ref<ActivityState | ''>('');
+const board = ref<HTMLElement | null>(null);
+const boardHeight = useAvailableHeight(board);
+const { lift, pickUp, carryTo, release } = useDragCard();
+/** The column a locked card is held over: it turns red and says why the card stays. */
+const blockedOver = ref<ActivityState | ''>('');
+const isBlockedOn = (state: ActivityState) =>
+  dragged.value !== null && dragged.value.activity_state !== state && Boolean(lockedText(dragged.value));
+const canLift = (activity: ScorecardActivityRecord) =>
+  !asDays.value &&
+  (possibleActivityStates(activity).length > 0 || (activity.state === 'active' && Boolean(lockedText(activity))));
+const canDropOn = (state: ActivityState) => dragged.value !== null && possibleActivityStates(dragged.value).includes(state);
+
+// A finger holds a card to lift it, then the same columns take it
+const columnAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('.board-column') ?? null;
+const touch = useTouchDrag({
+  board,
+  lift: (card, x, y) =>
+    board.value && pickUp(card, x, y, board.value, Boolean(dragged.value && lockedText(dragged.value))),
+  move: (x, y) => {
+    carryTo(x, y);
+    const state = columnAt(x, y)?.dataset.state as ActivityState | undefined;
+    dropTarget.value = state && canDropOn(state) ? state : '';
+    blockedOver.value = state && isBlockedOn(state) ? state : '';
+  },
+  drop: (card, dropped) => {
+    const state = dropTarget.value;
+    if (dropped && state) moveTo(state, board.value?.querySelector<HTMLElement>(`[data-state="${state}"]`));
+    else endDrag(card);
+  }
+});
+
+function startTouch(event: TouchEvent, activity: ScorecardActivityRecord) {
+  if (canLift(activity)) touch.start(event, () => (dragged.value = activity));
+}
+
+function startDrag(event: DragEvent, activity: ScorecardActivityRecord) {
+  if (touch.isTouching()) return event.preventDefault();
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', activity.name);
+  }
+  if (board.value) lift(event, board.value, Boolean(lockedText(activity)));
+  // Changing the columns while the drag is starting would cancel it
+  setTimeout(() => (dragged.value = activity));
+}
+
+function dragOver(event: DragEvent, state: ActivityState) {
+  blockedOver.value = isBlockedOn(state) ? state : '';
+  if (!canDropOn(state)) return;
+  event.preventDefault();
+  dropTarget.value = state;
+}
+
+function leaveColumn(event: DragEvent, state: ActivityState) {
+  const inside = (event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null);
+  if (inside) return;
+  if (dropTarget.value === state) dropTarget.value = '';
+  if (blockedOver.value === state) blockedOver.value = '';
+}
+
+function endDrag(card?: HTMLElement) {
+  // Without a drop the card goes back to its place
+  release(card);
+  dragged.value = null;
+  dropTarget.value = '';
+  blockedOver.value = '';
+}
+
+function moveTo(state: ActivityState, column?: HTMLElement | null) {
+  const activity = dragged.value;
+  if (!activity || !canDropOn(state)) return endDrag();
+  const head = column?.querySelector<HTMLElement>('.board-head, .board-fold');
+  endDrag();
+  changeStatus(activity, state, head);
+}
+
+function dropOn(event: DragEvent, state: ActivityState) {
+  if (!canDropOn(state)) return;
+  event.preventDefault();
+  moveTo(state, event.currentTarget as HTMLElement);
+}
+
+/** Dropped and Carried Over show only when they hold something, or when the dragged card can go there. */
+const rareStates: ActivityState[] = ['dropped', 'carried_over'];
+const toCard = (r: ActivityRow) => ({ ...r, roles: rolesOn(r.activity), reportDue: Boolean(dueTarget(r.activity)) });
+
+/** On a phone, Today and This Week are a plain list by day instead of columns to swipe through. */
+const asDays = computed(() => isPhone.value && dueView.value !== 'all');
+const dayLabel = (iso: string) => {
+  if (iso < todayIso()) return 'Late';
+  if (iso === todayIso()) return 'Today';
+  if (iso === addDays(todayIso(), 1)) return 'Tomorrow';
+  const weekday = new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+  return `${weekday}, ${formatDisplayDate(iso)}`;
+};
+const dayGroups = computed(() => {
+  // Closed work has nothing due, so it comes last
+  const day = (r: ActivityRow) => nextDue(r.activity) || '9999';
+  const labelOf = (r: ActivityRow) => (isOpenActivity(r.activity) ? dayLabel(day(r)) : 'Finished');
+  const sorted = [...filteredRows.value].sort((a, b) => day(a).localeCompare(day(b)));
+  return [...new Set(sorted.map(labelOf))].map((label) => {
+    const cards = sorted.filter((r) => labelOf(r) === label).map(toCard);
+    // A day is no status, so nothing can be dropped on it
+    return { value: '' as ActivityState, label, rows: cards, due: 0 };
+  });
+});
+const boardGroups = computed(() => (asDays.value ? dayGroups.value : boardColumns.value));
+
+const boardColumns = computed(() =>
+  activityStateOptions
+    .map((s) => {
+      const inColumn = filteredRows.value
+        .filter((r) => r.activity.activity_state === s.value)
+        .map(toCard)
+        // Work waiting for a report comes first; the chosen order decides the rest
+        .sort((a, b) => Number(b.reportDue) - Number(a.reportDue));
+      return { ...s, rows: inColumn, due: inColumn.filter((r) => r.reportDue).length };
+    })
+    .filter((column) => column.rows.length > 0 || !rareStates.includes(column.value) || canDropOn(column.value))
+);
+
+const isColVisible = (key: string) => columns.value.find((c) => c.key === key)?.visible !== false;
+const visibleColCount = computed(() => columns.value.filter((c) => c.visible !== false).length);
+const handleToggleColumn = (key: string) => {
+  const column = columns.value.find((c) => c.key === key);
+  if (column && column.hideable !== false) column.visible = column.visible === false;
+};
+
 </script>
 
 <template>
-  <div class="list-page">
+  <div ref="page" class="list-page">
     <AppBreadcrumb :items="breadcrumbItems" :noMargin="true" />
 
-    <!-- 4 Mandatory Operational KPI Cards (Bare on #FAFAFA Canvas) -->
-    <div class="metrics-grid">
-      <MetricCard
-        label="Active Activities"
-        :value="kpiActiveActivities"
-        subtext="Action plan lines across scorecards"
-        :icon="ClipboardList"
-        :show-menu="false"
-      />
-      <MetricCard
-        label="In Progress"
-        :value="kpiInProgress"
-        subtext="Being worked on now"
-        :icon="Clock"
-        :show-menu="false"
-      />
-      <MetricCard
-        label="Completed"
-        :value="kpiCompleted"
-        subtext="Verified and closed activities"
-        :icon="CheckCircle2"
-        :show-menu="false"
-      />
-      <MetricCard
-        label="Delayed"
-        :value="kpiDelayed"
-        subtext="Requiring corrective follow-up"
-        :icon="AlertTriangle"
-        :show-menu="false"
-      />
-    </div>
-
+    <!-- The same section tops both views; the board sits directly on the page below it -->
     <AppDataTable
+      v-model:view="viewMode"
+      :viewStorageKey="VIEW_KEY"
+      :cardsOnPage="true"
       title="Action Plans"
-      subtitle="Operational activities, RACI assignments, and targets by quarter, month, week or day."
+      subtitle="Your own activities, the ones you support, and the ones you are accountable for."
       v-model:searchQuery="searchQuery"
       searchPlaceholder="Search activity..."
-      :showSearch="true"
       :showFilter="true"
       :filterCount="activeFilterCount"
-      :showSort="true"
+      :filterIconOnly="isTight"
+      :showSort="!showBoard"
       :sortOptions="sortOptions"
       v-model:currentSort="sortKey"
       v-model:sortOrder="sortOrder"
       :showColumns="true"
       :columns="columns"
-      :showFullscreen="true"
+      :showFullscreen="!showBoard"
+      :showRefresh="false"
       cellDensity="compact"
       headerColor="gray"
-      :totalEntries="filteredActivities.length"
+      :totalEntries="filteredRows.length"
       v-model:currentPage="currentPage"
       v-model:perPage="perPage"
-      :showPagination="true"
+      :showPagination="!showBoard"
       @toggleColumn="handleToggleColumn"
       @resetFilter="resetFilters"
     >
+      <template #before-filter>
+        <BaseTabs v-if="!isTight" v-model="dueView" :tabs="dueTabs" size="sm" aria-label="Due" />
+        <BaseDropdownMenu v-else-if="!isPhone" :items="dueItems" align="left">
+          <template #trigger="{ toggle, isOpen }">
+            <AppButton
+              variant="secondary-gray"
+              size="sm"
+              class="board-due-btn"
+              aria-haspopup="menu"
+              :aria-expanded="isOpen"
+              :aria-label="`Due: ${dueLabels[dueView]}`"
+              @click.stop="toggle"
+            >
+              {{ dueLabels[dueView] }}
+              <template #icon-right><ChevronDown :size="14" /></template>
+            </AppButton>
+          </template>
+        </BaseDropdownMenu>
+        <!-- One click changes the mode; the icon shows the mode the cards are in -->
+        <BaseTooltip v-if="showBoard" :text="isColorful ? 'Switch to Plain Cards' : 'Switch to Colorful Cards'">
+          <AppButton
+            variant="secondary-gray"
+            size="sm"
+            :iconOnly="true"
+            class="board-color-btn"
+            :aria-label="isColorful ? 'Switch to plain cards' : 'Switch to colorful cards'"
+            @click="isColorful = !isColorful"
+          >
+            <Palette v-if="isColorful" :size="16" class="palette-dots" />
+            <RectangleHorizontal v-else :size="16" />
+          </AppButton>
+        </BaseTooltip>
+      </template>
+
+      <!-- On a phone the tabs have their own row under the tools -->
+      <template v-if="isPhone" #pre-table>
+        <div class="due-tabs-row">
+          <BaseTabs v-model="dueView" :tabs="dueTabs" size="sm" full-width aria-label="Due" />
+        </div>
+      </template>
+
       <template #actions>
-        <AppButton variant="primary" size="md" @click="router.push('/pms/action-plans/create')">
+        <AppButton
+          v-if="isPhone && isTiny"
+          variant="primary"
+          size="md"
+          :iconOnly="true"
+          aria-label="Create Activity"
+          title="Create Activity"
+          @click="popups?.create()"
+        >
+          <Plus :size="16" />
+        </AppButton>
+        <AppButton v-else variant="primary" size="md" @click="popups?.create()">
           <template #icon-left><Plus :size="15" /></template>
           Create Activity
         </AppButton>
@@ -496,23 +613,49 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
       <template #filter-panel>
         <div class="filter-panel-grid">
           <FormSelect
-            v-model="filterScorecard"
-            label="Scorecard"
-            placeholder="Select Scorecard"
-            :options="[{ value: '', label: 'All Scorecards' }, ...scorecardFilterOptions]"
+            v-model="activityView"
+            label="Show"
+            placeholder="Select Activities"
+            :options="attentionOptions"
             :teleport="true"
             clearable
           />
           <FormSelect
-            v-model="filterGroup"
-            label="Group"
-            placeholder="Select Group"
-            :options="[{ value: '', label: 'All Groups' }, ...activityGroupOptions]"
+            v-model="filterRole"
+            label="My Role"
+            placeholder="Select Role"
+            :options="roleOptions"
+            :teleport="true"
+            clearable
+          />
+          <FormSelect
+            v-model="filterScorecard"
+            label="Scorecard"
+            placeholder="Select Scorecard"
+            :options="[{ value: '', label: 'All Scorecards' }, ...scorecardOptions]"
+            :teleport="true"
+            clearable
+          />
+          <FormSelect
+            v-model="filterPeriod"
+            label="Period"
+            placeholder="Select Period"
+            :options="[{ value: '', label: 'All Periods' }, ...periodOptions]"
+            :teleport="true"
+            clearable
+          />
+          <FormSelect
+            v-model="filterEntity"
+            v-if="entityOptions.length > 1"
+            label="Entity"
+            placeholder="Select Entity"
+            :options="[{ value: '', label: 'All Entities' }, ...entityOptions]"
             :teleport="true"
             clearable
           />
           <FormSelect
             v-model="filterStatus"
+            v-if="!showBoard"
             label="Status"
             placeholder="Select Status"
             :options="[{ value: '', label: 'All Statuses' }, ...activityStateOptions]"
@@ -521,201 +664,294 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
           />
           <FormSelect
             v-model="filterState"
+            v-if="!showBoard"
             label="State"
             placeholder="Select State"
-            :options="[
-              { value: '', label: 'All States' },
-              { value: 'active', label: 'Active' },
-              { value: 'inactive', label: 'Inactive' }
-            ]"
+            :options="[{ value: '', label: 'All States' }, ...stateOptions]"
             :teleport="true"
             clearable
           />
         </div>
         <div v-if="activeFilterCount > 0" class="filter-panel-footer">
-          <AppButton variant="outline" size="md" @click="resetFilters">
-            Reset Filters
-          </AppButton>
+          <AppButton variant="outline" size="md" @click="resetFilters">Reset Filters</AppButton>
+        </div>
+      </template>
+
+      <template #cards>
+        <div ref="board" class="board" :class="{ 'is-carrying': dragged, 'is-colorful': isColorful, 'is-days': asDays }" :style="{ maxHeight: boardHeight }">
+          <p v-if="asDays && !boardGroups.length" class="board-empty">
+            {{ dueView === 'today' ? 'Nothing is due today' : 'Nothing is due this week' }}
+          </p>
+          <section
+            v-for="column in boardGroups"
+            :key="column.value || column.label"
+            class="board-column"
+            :class="{
+              'is-drop-target': dropTarget !== '' && dropTarget === column.value,
+              'is-folded': isFolded(column.value),
+              'is-blocked': blockedOver !== '' && blockedOver === column.value,
+              'is-off': dragged && blockedOver !== column.value && dragged.activity_state !== column.value && !canDropOn(column.value)
+            }"
+            :aria-label="column.label"
+            :data-state="column.value"
+            :style="asDays ? undefined : { ...cardTint(column.value), ...foldedHeight(column.value, column.rows.length) }"
+            @dragover="dragOver($event, column.value)"
+            @dragleave="leaveColumn($event, column.value)"
+            @drop="dropOn($event, column.value)"
+          >
+            <BaseTooltip v-if="!asDays" class="board-block-tip" block placement="bottom" :open="blockedOver === column.value" :text="LOCKED_MOVE" />
+            <button
+              v-if="isFolded(column.value)"
+              type="button"
+              class="board-fold"
+              aria-expanded="false"
+              :aria-label="`Expand ${column.label}`"
+              title="Expand"
+              @click="toggleFold(column.value)"
+            >
+              <ChevronsLeftRight :size="16" />
+              <span class="board-title board-fold-text">{{ column.label }}</span>
+              <span class="cell-subtext board-fold-text tabular-nums">{{ column.rows.length }}</span>
+              <Flag v-if="column.due" :size="14" class="board-flag-icon" />
+            </button>
+            <template v-else>
+              <header class="board-head">
+                <h3 class="board-title">{{ column.label }}</h3>
+                <span class="board-head-end">
+                  <span class="cell-subtext tabular-nums">{{ column.rows.length }}</span>
+                  <BaseTooltip v-if="!isPhone" text="Collapse">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      aria-expanded="true"
+                      :aria-label="`Collapse ${column.label}`"
+                      @click="toggleFold(column.value)"
+                    >
+                      <ChevronsRightLeft :size="16" />
+                    </button>
+                  </BaseTooltip>
+                </span>
+              </header>
+              <div class="board-list">
+                <p v-if="column.rows.length === 0 && column.value !== 'planned'" class="board-empty">Nothing here</p>
+                <article
+                  v-for="row in column.rows"
+                  :key="row.activity.id"
+                  class="board-card"
+                  :style="asDays ? cardTint(row.activity.activity_state) : undefined"
+                  :class="{ 'is-dragged': dragged?.id === row.activity.id }"
+                  :draggable="canLift(row.activity)"
+                  @dragstart="startDrag($event, row.activity)"
+                  @dragend="endDrag($event.currentTarget as HTMLElement)"
+                  @touchstart="startTouch($event, row.activity)"
+                  @touchmove="touch.follow"
+                  @touchend="touch.end"
+                  @touchcancel="touch.end"
+                  @contextmenu="touch.isTouching() && $event.preventDefault()"
+                  tabindex="0"
+                  @click="openActivity(row.activity)"
+                  @keydown.enter.self="openActivity(row.activity)"
+                >
+                  <!-- The user's own part, above the name so it never reads as the owner's -->
+                  <BaseBadge v-if="row.notMine" class="board-my-role" :color="row.myRole === 'support' ? 'blue' : 'indigo'" size="sm">
+                    {{ roleLabel(row.myRole) }}
+                  </BaseBadge>
+
+                  <div class="lead-text-stack">
+                    <div class="board-card-top">
+                      <span
+                        class="cell-primary-title"
+                        :class="{ 'is-cut': row.reportDue }"
+                        :title="row.reportDue ? row.activity.name : undefined"
+                      >{{ row.activity.name }}</span>
+                      <BaseBadge
+                        v-if="row.reportDue"
+                        class="board-due"
+                        color="warning"
+                        size="sm"
+                        :clickable="!row.notMine"
+                        :title="row.notMine ? `Waiting for ${row.owner}` : 'Click to enter the result'"
+                        @click="(e: MouseEvent) => row.notMine || (e.stopPropagation(), report(row.activity))"
+                      >
+                        Report Due
+                      </BaseBadge>
+                      <BaseTooltip v-if="row.locked" :text="row.locked" class="board-lock">
+                        <Lock :size="14" role="img" :aria-label="row.locked" />
+                      </BaseTooltip>
+                    </div>
+                    <span class="cell-subtext">{{ row.objective }}</span>
+                  </div>
+
+                  <span v-if="row.activity.target_value !== null" class="tertiary-plain-text tabular-nums">
+                    Result: <span class="board-result">{{ resultText(row.activity) }}</span>
+                  </span>
+
+                  <div class="board-card-line">
+                    <span class="tertiary-plain-text tabular-nums" :class="{ 'is-late': isLateActivity(row.activity) }">
+                      {{ row.activity.is_continuous || !row.activity.due_date ? dueText(row.activity) : `Due ${dueText(row.activity)}` }}
+                    </span>
+                    <!-- A list by day has no status columns, so the card says its status -->
+                    <BaseBadge
+                      v-if="asDays"
+                      :color="getActivityStateColor(row.activity.activity_state)"
+                      size="sm"
+                      :clickable="possibleActivityStates(row.activity).length > 0"
+                      title="Click to change status"
+                      @click.stop="changeStatus(row.activity)"
+                    >
+                      {{ getActivityStateLabel(row.activity.activity_state) }}
+                    </BaseBadge>
+                  </div>
+
+                  <!-- Whose work it is, when it is not the user's -->
+                  <div v-if="row.owner !== me" class="board-owner">
+                    <BaseAvatar :src="row.ownerPhoto" :name="row.owner" size="xs" shape="circle" />
+                    <span class="board-result is-cut" :title="row.owner">{{ row.owner }}</span>
+                    <span class="tertiary-plain-text board-owner-label">Owner</span>
+                  </div>
+
+                  <!-- Only on cards that other people, units or committees have a role on -->
+                  <AvatarGroup
+                    v-if="row.roles.others"
+                    class="board-roles"
+                    :items="row.roles.items"
+                    :max="3"
+                    size="xs"
+                    :showRosterMenu="true"
+                    rosterTitle="Linked Roles"
+                    :aria-label="`Linked roles on ${row.activity.name}`"
+                  >
+                    <template #label>
+                      <span class="board-roles-label">Linked Roles</span>
+                      <ChevronDown :size="16" class="board-roles-chevron" />
+                    </template>
+                  </AvatarGroup>
+                </article>
+                <!-- New work always starts as Planned, so only this column has it; it is also its empty state -->
+                <button v-if="column.value === 'planned'" type="button" class="board-plan" @click="popups?.create()">
+                  <Plus :size="18" />
+                  Plan a New Activity
+                </button>
+              </div>
+            </template>
+          </section>
         </div>
       </template>
 
       <table class="erp-table">
         <thead>
           <tr>
-            <th class="th-checkbox">
-              <FormCheckbox size="sm"
-                  :modelValue="isAllSelected"
-                  :indeterminate="isPartiallySelected"
-                  aria-label="Select all activities"
-                  @update:modelValue="(v) => toggleSelectAll(Boolean(v))"
-                />
+            <th class="th-lead">
+              <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
+                <span>Activity</span>
+                <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
+                <ArrowDown v-else-if="sortKey === 'name'" :size="16" class="th-sort-icon" />
+              </button>
             </th>
-            <th class="th-row-num">#</th>
-            <th v-if="isColVisible('activity')" class="th-lead">
-              <div class="lead-cell-wrap">
-
-                <button type="button" class="th-sort-btn" @click="toggleColumnSort('name')">
-                  <span>Activity</span>
-                  <ArrowUp v-if="sortKey === 'name' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
-                  <ArrowDown v-else-if="sortKey === 'name' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
-                </button>
-              </div>
-            </th>
-            <th v-if="isColVisible('group')">Group</th>
+            <th v-if="isColVisible('scorecard')">Scorecard</th>
             <th v-if="isColVisible('owner')">Owner</th>
-            <th v-if="isColVisible('progress')">Progress</th>
+            <th v-if="isColVisible('role')">My Role</th>
             <th v-if="isColVisible('due_date')">
               <button type="button" class="th-sort-btn" @click="toggleColumnSort('due_date')">
                 <span>Due Date</span>
                 <ArrowUp v-if="sortKey === 'due_date' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
-                <ArrowDown v-else-if="sortKey === 'due_date' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
+                <ArrowDown v-else-if="sortKey === 'due_date'" :size="16" class="th-sort-icon" />
               </button>
             </th>
-            <th v-if="isColVisible('status')">
-              <button type="button" class="th-sort-btn" @click="toggleColumnSort('status')">
-                <span>Status</span>
-                <ArrowUp v-if="sortKey === 'status' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
-                <ArrowDown v-else-if="sortKey === 'status' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
+            <th v-if="isColVisible('status')">Status</th>
+            <th v-if="isColVisible('progress')">
+              <button type="button" class="th-sort-btn" @click="toggleColumnSort('progress')">
+                <span>Result</span>
+                <ArrowUp v-if="sortKey === 'progress' && sortOrder === 'asc'" :size="16" class="th-sort-icon" />
+                <ArrowDown v-else-if="sortKey === 'progress'" :size="16" class="th-sort-icon" />
               </button>
             </th>
-            <th v-if="isColVisible('weight')">Weight</th>
-            <th v-if="isColVisible('evidence')">Evidence</th>
-            <th v-if="isColVisible('continuous')">Continuous</th>
+            <th v-if="isColVisible('objective')">Objective</th>
+            <th v-if="isColVisible('start_date')">Start Date</th>
+            <th v-if="isColVisible('period')">Period</th>
+            <th v-if="isColVisible('entity')">Entity</th>
             <th v-if="isColVisible('state')">State</th>
-            <th v-if="isColVisible('actions')" class="th-actions">Actions</th>
+            <th class="th-actions">Actions</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="paginatedActivities.length === 0">
-            <td :colspan="visibleColCount + 2" class="empty-row-cell">
+          <tr v-if="pagedRows.length === 0">
+            <td :colspan="visibleColCount" class="empty-row-cell">
               <div class="empty-state-box">
                 <ClipboardList :size="30" class="empty-state-icon" />
-                <p class="empty-state-title">No action plan activities found</p>
-                <p class="empty-state-sub">
-                  Adjust your search or filters, or create an activity.
-                </p>
+                <p class="empty-state-title">No activities found</p>
+                <p class="empty-state-sub">Adjust your search or filters, or create an activity.</p>
               </div>
             </td>
           </tr>
-
-          <tr
-            v-for="(row, _rowIdx) in paginatedActivities"
-            :key="row.id"
-            class="erp-row"
-            :class="{ 'row-selected': selectedRowIds.includes(row.id) }"
-            @click="router.push(`/pms/action-plans/${row.id}`)"
-          >
-            <td class="td-checkbox" @click.stop>
-              <FormCheckbox size="sm"
-                  :modelValue="selectedRowIds.includes(row.id)"
-                  :aria-label="`Select ${row.name}`"
-                  @update:modelValue="toggleSelectRow(row.id)"
-                />
-            </td>
-            <td class="td-row-num tabular-nums">{{ ((currentPage - 1) * perPage) + _rowIdx + 1 }}</td>
-            <td v-if="isColVisible('activity')" class="td-lead" @click.stop>
-              <div class="lead-cell-wrap">
-
-                <div class="lead-text-stack" @click="router.push(`/pms/action-plans/${row.id}`)">
-                  <span class="cell-primary-title">{{ row.name }}</span>
-                  <span class="cell-subtext tabular-nums">
-                    {{ getScorecardCode(row.scorecard_id) }} · {{ resolveActivityAnchorDisplay(row).code }}
-                  </span>
-                </div>
+          <tr v-for="row in pagedRows" :key="row.activity.id" class="erp-row" @click="openActivity(row.activity)">
+            <td class="td-lead">
+              <div class="lead-text-stack">
+                <span class="cell-primary-title">{{ row.activity.name }}</span>
+                <span v-if="row.stepOf" class="cell-subtext">Step of {{ row.stepOf }}</span>
               </div>
             </td>
-            <td v-if="isColVisible('group')">
-              <BaseBadge :color="getActivityGroupColor(row.activity_group)" size="sm">
-                {{ getActivityGroupLabel(row.activity_group) }}
-              </BaseBadge>
+            <td v-if="isColVisible('scorecard')">
+              <router-link v-if="row.card" :to="scorecardPlanPath(row.card.id)" class="inline-entity-link" @click.stop>
+                {{ row.card.name }}
+              </router-link>
+              <span v-else class="tertiary-plain-text">—</span>
             </td>
-            <td v-if="isColVisible('owner')">
-              <span class="tertiary-plain-text">{{ resolveActivityOwnerLabel(row) }}</span>
-            </td>
-            <td v-if="isColVisible('progress')">
-              <span class="tertiary-plain-text tabular-nums">{{ formatProgressCell(row) }}</span>
-            </td>
+            <td v-if="isColVisible('owner')"><span class="tertiary-plain-text">{{ row.owner }}</span></td>
+            <td v-if="isColVisible('role')"><span class="tertiary-plain-text">{{ roleLabel(row.myRole) }}</span></td>
             <td v-if="isColVisible('due_date')">
-              <span class="tertiary-plain-text">
-                {{ row.is_continuous ? 'Continuous' : row.due_date ? formatDisplayDate(row.due_date) : '—' }}
+              <span class="tertiary-plain-text tabular-nums" :class="{ 'is-late': isLateActivity(row.activity) }">
+                {{ dueText(row.activity) }}
               </span>
             </td>
             <td v-if="isColVisible('status')">
               <BaseBadge
-                clickable
-                :color="getActivityStateColor(row.activity_state)"
+                :clickable="possibleActivityStates(row.activity).length > 0"
+                :color="getActivityStateColor(row.activity.activity_state)"
                 size="sm"
-                title="Click to change activity status"
-                @click="handleOpenActivityStatusTransition(row)"
+                :title="possibleActivityStates(row.activity).length ? 'Click to change status' : undefined"
+                @click.stop="changeStatus(row.activity)"
               >
-                {{ getActivityStateLabel(row.activity_state) }}
+                {{ getActivityStateLabel(row.activity.activity_state) }}
               </BaseBadge>
             </td>
-            <td v-if="isColVisible('weight')">
-              <span class="tertiary-plain-text tabular-nums">
-                {{ row.weight_percent !== null ? `${row.weight_percent}%` : '—' }}
-              </span>
+            <td v-if="isColVisible('progress')">
+              <span class="tertiary-plain-text tabular-nums">{{ resultText(row.activity) }}</span>
             </td>
-            <td v-if="isColVisible('evidence')">
-              <div class="inline-bool-cell">
-                <FormCheckbox size="sm" :modelValue="row.requires_evidence" disabled />
-                <span class="tertiary-plain-text">{{ row.requires_evidence ? 'Yes' : 'No' }}</span>
-              </div>
-            </td>
-            <td v-if="isColVisible('continuous')">
-              <div class="inline-bool-cell">
-                <FormCheckbox size="sm" :modelValue="row.is_continuous" disabled />
-                <span class="tertiary-plain-text">{{ row.is_continuous ? 'Yes' : 'No' }}</span>
-              </div>
-            </td>
+            <td v-if="isColVisible('objective')"><span class="tertiary-plain-text">{{ row.objective }}</span></td>
+            <td v-if="isColVisible('start_date')"><span class="tertiary-plain-text tabular-nums">{{ row.activity.start_date ? formatDisplayDate(row.activity.start_date) : '—' }}</span></td>
+            <td v-if="isColVisible('period')"><span class="tertiary-plain-text">{{ row.period }}</span></td>
+            <td v-if="isColVisible('entity')"><span class="tertiary-plain-text">{{ row.entity }}</span></td>
             <td v-if="isColVisible('state')">
-              <BaseBadge
-                clickable
-                :color="row.state === 'active' ? 'success' : 'gray'"
-                size="sm"
-                title="Click to change record state"
-                @click="handleOpenActivityStateTransition(row)"
-              >
-                {{ row.state === 'active' ? 'Active' : 'Inactive' }}
+              <BaseBadge :color="row.activity.state === 'active' ? 'success' : 'gray'" size="sm">
+                {{ row.activity.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
             </td>
-            <td v-if="isColVisible('actions')" class="td-actions" @click.stop>
-              <BaseDropdownMenu :items="getRowActionItems(row)" align="right" minWidth="184px">
-                <template #trigger="{ toggle }">
-                  <button
-                    type="button"
-                    class="btn-action-dots"
-                    title="Activity actions"
-                    aria-label="Activity actions"
-                    @click.stop="toggle"
-                  >
-                    <MoreVertical :size="18" />
-                  </button>
-                </template>
-              </BaseDropdownMenu>
+            <td class="td-actions" @click.stop>
+              <div class="row-actions">
+                <AppButton v-if="dueTarget(row.activity) && !row.notMine" variant="secondary-gray" size="sm" @click="report(row.activity)">
+                  Report
+                </AppButton>
+                <BaseDropdownMenu :items="popups?.rowMenu(row.activity, { scorecardLink: true }) ?? []" align="right" minWidth="184px">
+                  <template #trigger="{ toggle }">
+                    <button
+                      type="button"
+                      class="btn-action-dots"
+                      :aria-label="`Actions for ${row.activity.name}`"
+                      @click.stop="toggle"
+                    >
+                      <MoreVertical :size="18" />
+                    </button>
+                  </template>
+                </BaseDropdownMenu>
+              </div>
             </td>
           </tr>
         </tbody>
       </table>
     </AppDataTable>
 
-    <TableFloatingBar
-      :show="selectedRowIds.length > 0"
-      :selectedCount="selectedRowIds.length"
-      :totalCount="filteredActivities.length"
-      :showChangeStatus="false"
-      :showActivate="false"
-      :showDuplicate="false"
-      :showEdit="false"
-      :showExport="false"
-      :showMore="false"
-      :showDeactivate="true"
-      :showDelete="true"
-      @selectAll="selectAllFiltered"
-      @deactivate="handleBulkDeactivate"
-      @delete="handleBulkDelete"
-      @clear="selectedRowIds = []"
-    />
+    <ActivityPopups ref="popups" />
   </div>
 </template>
 
@@ -727,22 +963,23 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
   font-family: var(--qmt-font-family-sans);
 }
 
-.metrics-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+/* Only this part changes with the view, so it fades in while the top row stays */
+.board,
+.erp-table {
+  animation: view-in 0.18s ease-out;
 }
 
-.filter-panel-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+@keyframes view-in {
+  from {
+    opacity: 0;
+  }
 }
 
-.filter-panel-footer {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
+@media (prefers-reduced-motion: reduce) {
+  .board,
+  .erp-table {
+    animation: none;
+  }
 }
 
 .erp-table {
@@ -771,7 +1008,7 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
 .erp-table thead th.th-actions {
   text-align: center;
   padding-right: 24px;
-  width: 80px;
+  width: 150px;
 }
 
 .th-sort-btn {
@@ -801,10 +1038,6 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
   background-color: var(--alias-color-background-primary, #fafafa);
 }
 
-.erp-row.row-selected {
-  background-color: var(--alias-color-background-primary, #fafafa);
-}
-
 .erp-table tbody td {
   padding: 12px;
   vertical-align: middle;
@@ -818,12 +1051,6 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
 .erp-table tbody td.td-actions {
   text-align: center;
   padding-right: 24px;
-}
-
-.lead-cell-wrap {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .lead-text-stack {
@@ -854,14 +1081,12 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
   white-space: nowrap;
 }
 
-.inline-bool-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.tertiary-plain-text.is-late {
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .btn-action-dots {
@@ -884,6 +1109,370 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
 .btn-action-dots:hover {
   background-color: var(--alias-color-background-hover, #f5f5f5);
   color: var(--alias-color-icon-secondary, #404040);
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.inline-entity-link {
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: 20px;
+  color: var(--alias-color-text-brand, #0b529c);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.inline-entity-link:hover {
+  text-decoration: underline;
+}
+
+.board-card:focus-visible {
+  outline: 2px solid var(--alias-color-background-brand-blue, #0b529c);
+  outline-offset: 2px;
+}
+
+/* Columns share the width and scroll sideways once they get too narrow */
+.board {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+}
+
+.board-column {
+  position: relative;
+  display: flex;
+  flex: 1 0 272px;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 12px;
+  background: var(--alias-color-background-primary, #fafafa);
+}
+
+/* Cards scroll inside their column; the title stays */
+.board-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  margin: 0 -8px -8px;
+  padding: 2px 8px 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.board-card {
+  flex-shrink: 0;
+  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 14px;
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.board-card:hover {
+  border-color: var(--alias-color-border-brand-subtle, #bddbfa);
+  box-shadow: 0 4px 14px rgba(10, 13, 18, 0.06);
+}
+
+.board-column.is-folded {
+  box-sizing: border-box;
+  flex: 0 0 44px;
+  padding: 0;
+}
+
+/* The whole strip opens the column again, and still takes a dropped card */
+.board-fold {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  font: inherit;
+  color: var(--alias-color-text-secondary, #404040);
+  cursor: pointer;
+}
+
+.board-fold:hover {
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+}
+
+.board-fold:focus-visible {
+  outline: 2px solid var(--alias-color-background-brand-blue, #0b529c);
+  outline-offset: -2px;
+}
+
+.board-fold-text {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+}
+
+.board-head {
+  padding-left: 8px;
+}
+
+.board-head-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.board-column.is-drop-target {
+  outline: 2px dashed var(--alias-color-background-brand-blue, #0b529c);
+  outline-offset: -2px;
+}
+
+.board-column.is-blocked {
+  outline: 2px solid var(--alias-color-border-error-strong, #fb2c36);
+  outline-offset: -2px;
+}
+
+/* Marks where the reason appears: the top of the column */
+.board-block-tip {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  pointer-events: none;
+}
+
+.board-column.is-off {
+  opacity: 0.5;
+}
+
+/* The place the lifted card came from */
+.board .board-column .board-card.is-dragged {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+}
+
+.board-card.is-dragged > * {
+  visibility: hidden;
+}
+
+.board-card[draggable='true'] {
+  cursor: grab;
+}
+
+.board-head,
+.board-card-top,
+.board-card-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.board-card-line {
+  justify-content: space-between;
+}
+
+.board-title {
+  margin: 0;
+  font-size: var(--qmt-font-size-md, 14px);
+  font-weight: 600;
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+/* The name gives way, so the badge always shows whole */
+.board-my-role {
+  align-self: flex-start;
+}
+
+/* Its own section, ruled off from the activity like the roles strip */
+.board-owner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 -16px;
+  padding: 12px 16px 0;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  font-size: var(--qmt-font-size-sm, 13px);
+}
+
+.board-owner-label {
+  margin-left: auto;
+}
+
+.board-owner .is-cut,
+.board-card-top .is-cut {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Top right corner of the card */
+.board-lock {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.board-due {
+  flex-shrink: 0;
+}
+
+.board-flag-icon {
+  color: var(--qmt-badge-warning-icon, #e17100);
+}
+
+/* The palette's dots carry the card colours */
+.palette-dots :deep(circle) {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+.palette-dots :deep(circle:nth-of-type(1)) {
+  color: var(--qmt-badge-purple-icon, #ad46ff);
+}
+
+.palette-dots :deep(circle:nth-of-type(2)) {
+  color: var(--qmt-badge-success-icon, #009966);
+}
+
+.palette-dots :deep(circle:nth-of-type(3)) {
+  color: var(--qmt-badge-blue-icon, #0084d1);
+}
+
+.palette-dots :deep(circle:nth-of-type(4)) {
+  color: var(--qmt-badge-error-icon, #e7000b);
+}
+
+/* As tall as the filter button beside it */
+.board-due-btn.board-due-btn {
+  height: 36px;
+}
+
+/* On phones Filter shrinks to 34px, and so do these */
+@media (max-width: 768px) {
+  .board-color-btn.board-color-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* Lines up with the tools above it */
+  .due-tabs-row {
+    padding: 2px 14px 14px;
+  }
+}
+
+/* Colorful: a soft fill with darker text so it stays readable */
+/* Plain white cards need the grey column behind them; tinted cards look best on white */
+.is-colorful .board-column {
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+}
+
+.is-colorful .board-fold:hover,
+.is-colorful .board-plan:hover {
+  background: var(--alias-color-background-hover, #f5f5f5);
+}
+
+.is-colorful .board-card {
+  border-color: color-mix(in srgb, var(--card-edge) 30%, transparent);
+  background: var(--card-tint);
+}
+
+/* A see-through layer of the badge's own colour, so it keeps its colour and still shows on a card of the same one */
+.is-colorful .board-card .qmt-badge {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.is-colorful .board-card .cell-subtext,
+.is-colorful .board-card .tertiary-plain-text:not(.is-late) {
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.board-result {
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+/* Shorter than a real card and dashed, so it never reads as an activity */
+.board-plan {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 72px;
+  padding: 12px;
+  border: 1.5px dashed var(--alias-color-border-primary, #d4d4d4);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--alias-color-text-tertiary, #737373);
+  font-family: var(--qmt-font-family-sans);
+  font-size: var(--qmt-font-size-sm, 13px);
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.board-plan:hover {
+  border-color: var(--alias-color-background-brand-blue, #0b529c);
+  background: var(--alias-color-background-surface-elevated, #ffffff);
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.board-plan:focus-visible {
+  outline: 2px solid var(--alias-color-background-brand-blue, #0b529c);
+  outline-offset: 2px;
+}
+
+.board-empty {
+  margin: 0;
+  padding: 12px 0;
+  font-size: var(--qmt-font-size-sm, 13px);
+  color: var(--alias-color-text-tertiary, #737373);
+  text-align: center;
+}
+
+.board-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  cursor: pointer;
+}
+
+/* The whole strip at the bottom of the card opens the roles menu */
+.board .board-roles {
+  display: flex;
+  align-items: center;
+  line-height: 20px;
+  margin: 0 -16px -16px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-radius: 0 0 13px 13px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.board-roles:focus-visible {
+  outline: 2px solid var(--alias-color-background-brand-blue, #0b529c);
+  outline-offset: -2px;
+}
+
+.board-roles-label {
+  margin-left: 8px;
+  white-space: nowrap;
+}
+
+.board-roles-chevron {
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .empty-row-cell {
@@ -916,16 +1505,54 @@ function formatProgressCell(a: ScorecardActivityRecord): string {
   color: var(--alias-color-text-tertiary, #737373);
 }
 
-@media (max-width: 1120px) {
-  .metrics-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Phones: one column at a time with the next one showing at the edge; a swipe stops at each column */
+@media (max-width: 768px) {
+  .list-page {
+    gap: 12px;
+  }
+
+  .board {
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .board.is-carrying {
+    scroll-snap-type: none;
+  }
+
+  .board-column {
+    flex: 0 0 86%;
+    scroll-snap-align: center;
+  }
+
+  .board-column:only-child {
+    flex-basis: 100%;
+  }
+
+  /* Today and This Week: one list down the page, a heading for each day */
+  .board.is-days {
+    flex-direction: column;
+    overflow: hidden auto;
+    scroll-snap-type: none;
+  }
+
+  .is-days .board-column {
+    flex: 0 0 auto;
+  }
+
+  .is-days .board-list {
+    overflow: visible;
   }
 }
 
-@media (max-width: 640px) {
-  .metrics-grid,
-  .filter-panel-grid {
-    grid-template-columns: 1fr;
+/* Fingers: holding a card lifts it instead of selecting its text, and small buttons are easier to hit */
+@media (pointer: coarse) {
+  .board-card {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
+
 }
 </style>

@@ -2,13 +2,13 @@
 name: qmt-figma
 description: Unified QMT Figma workflow, Haleta ERP UI/UX craft, Figma Plugin API guardrails, and SQL schema-to-Figma runbook for designing or editing Haleta ERP screens, templates, tables, forms, and components in Figma. Use via /qmt-figma or whenever creating, updating, or auditing Figma designs.
 metadata:
-  version: "1.16.1"
-  last_updated: "2026-12-26"
+  version: "1.34.0"
+  last_updated: "2026-12-29"
 ---
 
 # QMT Figma — Haleta ERP Design Skill (`/qmt-figma`)
 
-> **Version:** `1.16.1` | **History:** [CHANGELOG.md](CHANGELOG.md) | **Living Skill:** Auto-updates its rules and version on new Figma patterns or approved UX changes.
+> **Version:** `1.34.0` | **History:** [CHANGELOG.md](CHANGELOG.md) | **Living Skill:** Auto-updates its rules and version on new Figma patterns or approved UX changes.
 
 Build and refine every Haleta ERP Figma screen using **real linked QMT components**, the **Haleta UX Craft Laws**, and **1:1 SQL Schema Fidelity**. Load the two references inside this skill when touching schemas, tables, forms, or template cloning:
 - [Schema Representation in Figma](references/schema-to-figma.md) — SQL-to-Figma architecture, Tier 1/2/3 creation flows, `FormCheckboxCard` real-bool law, `State` vs `Status`, lookup `Badge` colors, and zero phantom/backend fields.
@@ -78,7 +78,8 @@ Also load `figma-use` (and `figma-generate-design` / `figma-generate-library` be
    - Noun over 17 characters → the button drops the leading qualifier (`Create Recommendation`); frame, modal and breadcrumb titles keep the full name.
 9. **Dynamic Table Initial State**: Figma frames show at least one filled row; the Web build of the same screen opens empty, with no prefilled data. A tab with `0` items shows no count badge (`Show badge = false`). A minimum-requirement tab is the exception: while unmet it shows progress in a `warning` badge, from `0 of 3`; once met it returns to the normal count. Empty-table frames show no total/weight error or alert. Their text is the short tertiary `No rows yet`.
 10. **Checkbox & Radio Size**: use `Size=md` in forms, modals and cards (title `16/24`, description `14/20`) and `Size=sm` only in table cells and row selection.
-11. **Table + Card Views**: both frames keep the identical header and toolbar; only the body differs. `Columns` appears in the table frame only, and the view switch is the linked primary tab, icons only, at the far right of the title row; `Create` ends the toolbar.
+11. **Table booleans**: every Yes/No column in a table uses the toggle (`Toggle`, labelled `Yes` / `No`), not a checkbox. Row selection stays a checkbox.
+12. **Table + Card Views**: both frames keep the identical header and toolbar; only the body differs. `Columns` appears in the table frame only, and the view switch is the linked primary tab, icons only, at the far right of the title row; `Create` ends the toolbar.
 
 ---
 
@@ -117,6 +118,8 @@ On main list pages, place a table alert as its own frame above the standard tabl
 
 **Clear parent labels:** the label names what the link points to (`Parent Scorecard`, `Parent Period`), never a bare `Parent`; the placeholder stays two words (`Select Scorecard`).
 
+**Evaluation Scheme, in full:** a field, column, filter or error that picks an evaluation scheme reads `Evaluation Scheme`, never a bare `Scheme`. The placeholder stays `Select Scheme`.
+
 ## Used-up pickers
 
 When a no-duplicates picker has every option taken, show `+ Add Row` disabled with a short reason beside it (`All perspectives are already added.`).
@@ -140,6 +143,14 @@ An input that every row must fill is a **column** of its `DynamicSubTable`, even
 A child table that exists only because of a choice in another table gets **its own tab**, shown while the choice applies, instead of a section at the bottom of the page; the choice's hint names the tab. Reference: Standards in `ScorecardCreate.vue`.
 
 ## Ask only what the system cannot know
+
+**Progress and Details:** a plan record that people report against has two parts once it is approved, switched by `BaseTabs` at the right of the hero card: `Progress` (opens first; every line grouped under its goal, with what is entered, late or waiting, and the button to enter the next result) and `[Record] Details` (the plan, approval rail and history, with its own tabs as `UnderlineTabs`). Before approval only the details show, without the switch.
+
+**Measure Results:** the page, buttons and messages for what a measure achieved say `Measure Results`, `Create Result`, `Edit Result`, never Actual or Reading. Popups still commit with `Submit` (or `Save` when nobody signs). The schema table stays `ScorecardMeasureActual`.
+
+**Target Status:** the coloured band of a result is labelled `Target Status`, never a bare `Band`, and always shows its colour and name together as a badge. In a form or summary card the badge sits beside the achievement percentage instead of in a field of its own.
+
+**Results are one number:** a result form asks for the record, its dates and the number (plus evidence when the measure needs it). Target, achievement, signers and source are filled, never typed.
 
 When the schema has more fields than a user should fill, simplify the form and leave the schema alone:
 
@@ -201,3 +212,53 @@ Reference: Measures and Targets in `ScorecardCreate.vue`.
 **Copying to another plan (Carry Over, Pass Down):** a popup asks for the scorecard, objective and target, fills in what can be worked out, and creates the linked record; it never only changes a status.
 
 **One record, one form:** a line with its own roles, targets or evidence (an action plan activity) is created and edited on its own tabbed form (`ActionPlanCreate.vue`), never in a second page that edits all lines in one table. The parent record's page and row menu open that form with only the parent filled. Dates and other values are not filled silently: show the parent's period as a hint.
+
+**Plans read by objective:** the Action Plans directory lists every activity as its own row, with its scorecard as a link. A scorecard's whole plan is the `Action Plan` tab of its detail page (`ScorecardActionPlan.vue`, opened with `?tab=plan`): each objective is a section with the things to do under it (steps indented), who does them, by when, progress and a `Report` button when a result is due. Objectives without activities stay visible with `Nothing planned yet` and `Create Activity`. Never list the parents in a child's own directory. Both places share one set of row actions (`useActivityActions.ts`). Saving returns to where the form was opened from.
+
+## Codes, versions and sharing status
+
+- Never ask for a row's code, order or parent code: the name, the row's place and tree rows give them.
+- A prescribed or used record is read-only and offers `Create Version`; the older version ends the day before the new one starts.
+- Sharing status reads `Accept for All`, `Accept for This`, `Pending`, `Reject`, as in the schema.
+
+## Things that print show their look
+
+A form or letter template is listed as cards with a small drawing of the sheet, opens on its own page with the sheet first (never a side drawer), and its create form is a full-screen bottom drawer (Figma `7528:132772`) with the inputs left, the live sheet right and `Split View` / `Editor` / `Preview` tabs. Split View is the first choice from tablet size (768px); only phones open in Editor. Print uses the shared print preview drawer.
+
+## Records sent for sign-off
+
+Edit mode shows `Save` and never sends; `Submit` is on Create, the record's page and its row menu. Lists never accept or reject, they open the page. Reports pick `Interval`, then offered `Dates`; typed dates only for `Own Dates`.
+
+## A checkbox that asks for other records
+
+`Details` is always a visible tab, even alone; ticking the box adds the second tab, named after the checkbox (`Integrated Reports`), and its description names it. With nothing to pick, the checkbox is disabled and says why. The records are lines of a dynamic table there, each with a `Note`.
+
+## Disabled controls say why
+
+Every disabled control has a tooltip with one short reason, unless the reason is already visible beside it or the whole record is locked under an alert. On Web use `BaseTooltip` with `text`.
+
+## One-line table rows
+
+**One-line rows:** every table row stays one line high. Columns keep their natural width, long text ends in an ellipsis, and the table is clipped and scrolls sideways when it needs more room.
+
+**Save as Draft icon:** always the `Save` icon.
+
+## Photo and logo upload
+
+A person's photo or a record's logo always uses `PhotoUpload` (round preview, `No Media`, upload, Remove, size hint); never a custom avatar uploader or a dropzone.
+
+**Status popup:** show only the next possible statuses, never an earlier one.
+
+**In Review in the approval panel:** offered while a record is Submitted; Remark hides and the button reads `Save`.
+
+**Disabled menu items** say why (`disabledReason` on Web, a tooltip in Figma). A final status badge is not clickable.
+
+**Yes/No values on pages and in tables** always show the toggle labelled `Yes` / `No` (read-only `Yes` stays blue), never a checkbox or plain text. Checkboxes are for forms and row selection.
+
+**People and entity dropdowns:** every employee dropdown lists photo, name and email (`employeeOption` in PMS). When a Type choice decides what the next input lists, that input is named after the type (`Employee`, `Unit`, `Position`), never a general word like `Party`. The entity type in the entity dropdown looks like the number badge on the primary tabs: a soft grey pill with grey text, never solid blue.
+
+**Work boards:** a list of work people follow by status (Action Plans) offers a board as its card view: one bordered column per status, on the primary background (`#FAFAFA`) while its cards are plain white and on white in Colorful mode, titled in plain text (no badge, no status icon) with its count, and cards with name, objective, result and due date only (the scorecard is in the popup and the table; the popup also says `38% of target met` under the result, the real figure above 100% and nothing without a target). A card waiting for a result comes first in its column and has a clickable `Report Due` badge right after its name (the name is cut with `…` before the badge; the badge opens the result popup, so there is no border or extra button); a Done card whose results are all locked has a small grey `Lock` icon in its top right corner, with who locked them and when in its tooltip, and it stays: when dragged it gives way only a little and springs back, and the column it is held over gets a red outline and a tooltip with the reason; the column title does not repeat it, and only a folded column shows a small flag. A card other people, units or committees have a role on ends in a white strip with up to three photos, a `+N` circle and the text `Linked Roles` (no names) that opens the shared roles menu (`AvatarGroup` with `showRosterMenu` and `#label`); it never grows the card, and cards without other roles have no strip. The page shows only the logged-in employee's own work (what they own or do) and work they support or are accountable for (a short `Support` or `Accountable` badge above the name, never beside the owner; the owner's photo and name in their own ruled-off section at the bottom, no result entry, and a `You Are Supporting` or `You Are Accountable` note first in the popup saying who does the work and what the user's part is; missing evidence reads `Waiting for Evidence` with the owner's name and no button there, and `Evidence Needed` with `Attach Document` only for the person doing the work; `My Role` in the filter panel narrows it; `All`, `This Week` (in the middle and open by default) and `Today` before the filter narrow it (tabs beside the full `Filter` button when the page is at least 1080px wide; below that one dropdown showing the current choice, and the filter as an icon only, `filterIconOnly`; on a phone the tabs keep their own full-width row under the tools, and below 360px of page width `Create Activity` is a plus icon with its name as label) to what is due, late work included, and on a phone the last two become one list grouped by day with the status on each card; work finished in those days stays visible, and creating something due later switches to `All`), so it has no people picker or owner filter; it is laid out as its own page, not as a table with cards: the normal top section of `AppDataTable` (`cards-on-page`): never a hand-made toolbar, so search, `Filter` and its panel, `Columns` and `Create` look the same as everywhere; then the columns directly on the page. No sort, metric cards or white box around the columns. **Switching views never moves the top:** card and table view share the same top section, in the same place and with controls of one height, and keep the search and filters; only the content below changes, with a short fade. `Sort`, `Columns` and full screen show in the table only, and extra filters go last. **Layouts may be unique, parts may not:** a page for doing work (board, calendar) gets the layout and tools its job needs, built from the shared colours, text, buttons, inputs and popups; record lists keep the standard table. The table view adds small filter buttons (`2 reports due`, `1 late`), hidden at zero. A manager sees someone's full plan on that scorecard's Action Plan tab. Final statuses that are rare (`Dropped`, `Carried Over`) get a column only when they hold something. The board is at most as tall as the space left on the screen (`useAvailableHeight`): cards scroll inside their column under a fixed title, and the page does not scroll. Each column folds with a button beside its count into a 44px strip as tall as the open column, with the name running down it; the whole strip opens it again, still takes a dropped card, and the choice is remembered. On phones one column shows at a time (86% wide, the next one showing at the edge), a swipe stops at each column, nothing folds, the top section is the table's own phone toolbar. With a finger, press and hold lifts a card (`useTouchDrag`) and the board scrolls along at its edges. A dragged card stays solid and swings against the movement (`useDragCard`), and its place shows a dashed outline. Cards are dragged to another column to change status, with the same rules as the status popup: cards move freely forwards and back, also out of Done (a column that cannot take the card dims), a status that needs a reason opens the popup for it, and rare columns appear while a card that can go there is dragged. The popup keeps `Change Status` for keyboard and touch. **A card opens in a popup, not a page:** clicking a card (or its table row) opens a large popup (`ActivityModal` on `BaseModal size="xl"`) over the board. The status badge sits beside the name in its header, and clicking it changes the status. The body is one vertical view, never two columns: figures, a collapsible `Details`, the targets table, steps, evidence, collapsible `Roles` and `Scoring`, then the log. All actions, including `Change Status`, live in the 3-dot menu in the popup's header, so cards have no menu. Marking work with a target `Done` (by drag, badge or menu) first asks for its result: `Save` or `Skip` finishes it, closing the popup leaves the status as it was. `Edit` opens the full form as a normal page on the activity's own list page; from another page (a scorecard) it opens in a bottom drawer that returns to the popup and asks before losing changes. The activity has no page of its own: every page that lists activities opens the same popup (`ActivityPopups`), and an old link opens it over the list. Names that lead elsewhere (its scorecard) are styled as links. **An activity's result is plain text, never a bar or stars:** `Result: 3 of 8` (`None yet, target 8` before the first report), because a bar reads as if it moved the status. In the popup, targets come first, one row each with target, result, achievement and a visible button (`Enter Result`, `Edit Result`, `Correct Result`); above three targets only the current one shows, with `Show All`; `Details` starts folded. A move that is blocked says why in a toast with a button to the place that fixes it (`Attach Evidence First` → `Attach Document`). A card dropped on a status that needs a reason opens a popup with the reason only (`Move to Delayed`, `chosen` in `openStatusModal`), never the list of statuses again. **Colorful cards:** badges keep their own colour on a tinted card, over a see-through layer of it (never white); one icon button as tall as `Filter`, between search and `Filter`, showing the current mode: an empty rectangle for plain, a palette with coloured dots for colorful (`before-filter` slot; off at first, remembered) gives cards the soft fill of their status badge, with `#404040` text; never free colours per card or person, and no gradients.
+
+## Short form first
+
+**Short form first, for work people add often** (reference `ActivityQuickCreate.vue`): `Create Activity` opens a popup with only what the person must decide: scorecard (chosen when there is one), objective, name, target, the owner only on a scorecard without a person, and dates (or `Continuous`) last. The system fills what it knows: the entity from the scorecard, unit, polarity and method from the measure (else number, higher is better, capped linear), the parent from `Create Step`, and one dated target from the total, so a result can be reported. Staff are never asked for scoring terms up front; the full form keeps them in a collapsed `Scoring` section, with rare links in `Links` and evidence in `Verification`. `Expand Full Form` carries everything typed. In a popup, an input alone in its row takes the full width; only short inputs (dates, numbers) share a row, and pickers with long names (scorecard, objective) never do. A board has one `Create` button, in the page's top section. The only other way in is one short dashed card with a plus (`Plan a New Activity`) after the last card of the first status, which is also that column's empty state; no other column has one, because new work always starts in the first status. Users who may not create see neither.

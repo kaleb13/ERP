@@ -23,6 +23,8 @@ export interface StatusTransitionOption {
   reasonLabel?: string;
   reasonPlaceholder?: string;
   disabled?: boolean;
+  /** The move is made on the record page: choosing it opens that page instead of changing the status. */
+  openPage?: () => void;
 }
 
 export interface OpenStateModalConfig {
@@ -42,6 +44,8 @@ export interface OpenStatusModalConfig {
   currentColor?: BadgeColor;
   preset?: TransitionPresetKey;
   options?: StatusTransitionOption[];
+  /** The status is already picked (a card dropped on it), so the popup only asks for its reason. */
+  chosen?: string;
   onApply: (nextStatus: string, reason: string) => void | Promise<void>;
 }
 
@@ -126,8 +130,9 @@ export const STATUS_TRANSITION_PRESETS: Record<TransitionPresetKey, StatusTransi
     }
   ],
   supplier_eligibility: [
-    { value: 'eligible', label: 'Eligible', color: 'success', description: 'Cleared for RFQs & awards' },
-    { value: 'probationary', label: 'Probationary', color: 'warning', description: 'Conditional participation' },
+    { value: 'active', label: 'Active', color: 'success', description: 'Cleared for RFQs & awards' },
+    { value: 'pending', label: 'Pending', color: 'warning', description: 'Awaiting clearance' },
+    { value: 'reinstated', label: 'Reinstated', color: 'success', description: 'Cleared again after suspension' },
     {
       value: 'suspended',
       label: 'Suspended',
@@ -140,9 +145,9 @@ export const STATUS_TRANSITION_PRESETS: Record<TransitionPresetKey, StatusTransi
       value: 'blacklisted',
       label: 'Blacklisted',
       color: 'error',
-      description: 'Permanent debarment',
+      description: 'Bar from all procurement',
       requiresReason: true,
-      reasonLabel: 'Blacklist Justification'
+      reasonLabel: 'Blacklisting Reason'
     }
   ],
   period: [
@@ -285,6 +290,7 @@ export const statusTransitionModalState = reactive<{
   anchorRect: AnchorRect | null;
   options: StatusTransitionOption[];
   selectedValue: string;
+  reasonOnly: boolean;
   reason: string;
   reasonError: string;
   isSubmitting: boolean;
@@ -300,6 +306,7 @@ export const statusTransitionModalState = reactive<{
   anchorRect: null,
   options: [],
   selectedValue: '',
+  reasonOnly: false,
   reason: '',
   reasonError: '',
   isSubmitting: false,
@@ -328,6 +335,7 @@ export function openStateModal(config: OpenStateModalConfig & { anchorEl?: HTMLE
   statusTransitionModalState.anchorRect = resolveAnchorRect(config.anchorEl);
   statusTransitionModalState.options = opts;
   statusTransitionModalState.selectedValue = '';
+  statusTransitionModalState.reasonOnly = false;
   statusTransitionModalState.reason = '';
   statusTransitionModalState.reasonError = '';
   statusTransitionModalState.isSubmitting = false;
@@ -353,7 +361,8 @@ export function openStatusModal(config: OpenStatusModalConfig & { anchorEl?: HTM
   statusTransitionModalState.currentColor = config.currentColor || matchedCurrent?.color || 'primary';
   statusTransitionModalState.anchorRect = resolveAnchorRect(config.anchorEl);
   statusTransitionModalState.options = baseOptions;
-  statusTransitionModalState.selectedValue = '';
+  statusTransitionModalState.selectedValue = config.chosen ?? '';
+  statusTransitionModalState.reasonOnly = Boolean(config.chosen);
   statusTransitionModalState.reason = '';
   statusTransitionModalState.reasonError = '';
   statusTransitionModalState.isSubmitting = false;
@@ -373,6 +382,12 @@ export function closeStatusTransitionModal() {
 
 export async function selectTransitionOption(option: StatusTransitionOption) {
   if (option.disabled || option.value === statusTransitionModalState.currentValue) return;
+
+  if (option.openPage) {
+    closeStatusTransitionModal();
+    option.openPage();
+    return;
+  }
 
   if (option.requiresReason) {
     statusTransitionModalState.selectedValue = option.value;

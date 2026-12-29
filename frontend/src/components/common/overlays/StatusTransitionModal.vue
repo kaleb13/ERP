@@ -8,7 +8,7 @@
 -->
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { Check, MessageSquareText } from 'lucide-vue-next';
+import { Check, ExternalLink, MessageSquareText } from 'lucide-vue-next';
 import type { BadgeColor } from '../ui/BaseBadge.vue';
 import BaseButton, { type ButtonVariant } from '../ui/BaseButton.vue';
 import FormTextarea from '../forms/FormTextarea.vue';
@@ -175,10 +175,11 @@ onUnmounted(() => {
         :aria-label="`Change ${statusTransitionModalState.kind === 'state' ? 'State' : 'Status'}`"
       >
         <div class="status-menu-section-label">
-          Change {{ statusTransitionModalState.kind === 'state' ? 'State' : 'Status' }}
+          <template v-if="statusTransitionModalState.reasonOnly">Move to {{ selectedOption?.label }}</template>
+          <template v-else>Change {{ statusTransitionModalState.kind === 'state' ? 'State' : 'Status' }}</template>
         </div>
 
-        <div class="status-menu-list" role="radiogroup">
+        <div v-if="!statusTransitionModalState.reasonOnly" class="status-menu-list" role="radiogroup">
           <button
             v-for="opt in statusTransitionModalState.options"
             :key="opt.value"
@@ -208,6 +209,12 @@ onUnmounted(() => {
               "
               :size="13"
               class="status-menu-check"
+              aria-hidden="true"
+            />
+            <ExternalLink
+              v-else-if="opt.openPage"
+              :size="12"
+              class="status-menu-note-hint"
               aria-hidden="true"
             />
             <MessageSquareText

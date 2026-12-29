@@ -2148,7 +2148,7 @@ export const retentionRulesStore = reactive<PerformanceRecordRetentionRuleRecord
     id: 3,
     uuid: 'ret-3',
     code: 'RET_ACTUAL',
-    name: 'Measure Actuals Retention',
+    name: 'Measure Results Retention',
     retention_years: 7,
     record_class: 'ScorecardMeasureActual',
     performance_framework_id: null,

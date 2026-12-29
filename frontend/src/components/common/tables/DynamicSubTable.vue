@@ -39,6 +39,7 @@ import BaseBadge from '../ui/BaseBadge.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseTooltip from '../ui/BaseTooltip.vue';
 import FormCheckbox from '../forms/FormCheckbox.vue';
+import FormToggle from '../forms/FormToggle.vue';
 import FormInput from '../forms/FormInput.vue';
 import FormSelect from '../forms/FormSelect.vue';
 import IconColumnSolid from '../ui/IconColumnSolid.vue';
@@ -120,12 +121,15 @@ interface Props {
   rowLockedTitle?: string;
   /**
    * Opt-in two-level tree. Rows stay one flat list in which each child row follows its parent.
-   * Setting `childRowFactory` + `isChildRow` adds numbering (1, 1.1), expand/collapse,
-   * an add-sub-row button on parents, and block selection (a parent takes its children).
+   * Setting `isChildRow` adds numbering (1, 1.1), expand/collapse and block selection (a parent takes
+   * its children). `childRowFactory` also adds an add-sub-row button on parents; leave it out when
+   * the sub-rows are given, such as one answer per criterion.
    */
   isChildRow?: (row: any) => boolean;
   childRowFactory?: (parent: any, siblings: any[]) => any;
   childLabel?: string;
+  /** Rows before this page, so numbering carries on when the page does its own paging. */
+  rowNumberStart?: number;
   /** The rows are given, such as one per rating level: no tick boxes, adding, copying or deleting. */
   fixedRows?: boolean;
 }
@@ -153,7 +157,8 @@ const props = withDefaults(defineProps<Props>(), {
   fixedRows: false,
   isChildRow: undefined,
   childRowFactory: undefined,
-  childLabel: 'Sub-row'
+  childLabel: 'Sub-row',
+  rowNumberStart: 0
 });
 
 const emit = defineEmits<{
@@ -169,8 +174,8 @@ const emit = defineEmits<{
 }>();
 
 // ─── Optional Two-Level Tree ────────────────────────────────────────────────
-const isTree = computed(() => Boolean(props.isChildRow && props.childRowFactory));
-const isChild = (row: any): boolean => isTree.value && Boolean(props.isChildRow?.(row));
+const isTree = computed(() => Boolean(props.isChildRow));
+const isChild = (row: any): boolean => isTree.value && Boolean(row && props.isChildRow?.(row));
 const collapsedIds = ref(new Set<string | number>());
 
 /** Indices of a parent's children: the child rows that directly follow it. */
@@ -182,7 +187,7 @@ const childIndicesOf = (index: number): number[] => {
 };
 
 const rowMeta = computed(() => {
-  let parentNo = 0;
+  let parentNo = props.rowNumberStart;
   let childNo = 0;
   let parentId: string | number | null = null;
   return props.modelValue.map((row, i) => {
@@ -190,7 +195,7 @@ const rowMeta = computed(() => {
       childNo += 1;
       return { no: `${parentNo}.${childNo}`, child: true, last: !isChild(props.modelValue[i + 1]), hidden: parentId !== null && collapsedIds.value.has(parentId), childCount: 0 };
     }
-    parentNo = isTree.value ? parentNo + 1 : i + 1;
+    parentNo += 1;
     childNo = 0;
     parentId = row.id;
     return { no: `${parentNo}`, child: false, hidden: false, childCount: childIndicesOf(i).length };
@@ -1462,7 +1467,7 @@ const parseAndImportCsv = (text: string) => {
                         :title="getCellDisabledTitle(col, row)"
                         @click.stop
                       >
-                        <FormCheckbox
+                        <FormToggle
                           :model-value="Boolean(row[col.key])"
                           size="sm"
                           :label="row[col.key] ? 'Yes' : 'No'"
@@ -1527,7 +1532,7 @@ const parseAndImportCsv = (text: string) => {
               <!-- Expand Row Action Icon (↗) -->
               <td class="td-cell td-expand">
                 <BaseTooltip
-                  v-if="isTree && !rowMeta[idx]?.child"
+                  v-if="isTree && childRowFactory && !rowMeta[idx]?.child"
                   :text="`Add ${childLabel.toLowerCase()}`"
                   placement="top"
                   theme="dark"
@@ -1542,7 +1547,7 @@ const parseAndImportCsv = (text: string) => {
                     <Plus :size="14" />
                   </button>
                 </BaseTooltip>
-                <span v-else-if="isTree" class="tree-action-space"></span>
+                <span v-else-if="isTree && childRowFactory" class="tree-action-space"></span>
                 <button
                   v-if="canExpand"
                   type="button"

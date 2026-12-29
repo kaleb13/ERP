@@ -16,6 +16,7 @@ import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import { pmsEntitiesCatalog, performancePeriodsStore } from './performancePeriodData';
 import {
+  employeeOption,
   scorecardsStore,
   pmsOrgUnitsCatalog,
   pmsTeamsCatalog,
@@ -105,7 +106,7 @@ const employeeOptions = computed(() => {
   const list = entId
     ? pmsEmployeesCatalog.filter((e) => e.entity_id === entId)
     : pmsEmployeesCatalog;
-  return list.map((e) => ({ value: String(e.id), label: `${e.name} (${e.title})` }));
+  return list.map(employeeOption);
 });
 
 const unitOptions = computed(() => {
@@ -592,42 +593,44 @@ function handleSave() {
         <span class="collapsible-count tabular-nums">{{ previewRatedReviews.length }} rated</span>
       </template>
 
-      <table class="erp-table">
-        <thead>
-          <tr>
-            <th class="th-lead">Review</th>
-            <th>Window</th>
-            <th>Tasks</th>
-            <th>Score</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in previewRatedReviews" :key="item.entry.id">
-            <td class="td-lead">
-              <div class="lead-text-stack">
-                <span class="cell-primary tabular-nums">{{ item.review.code }}</span>
-                <span class="cell-subtext">{{ item.entry.supervisor_comment || 'Rated weekly sitting' }}</span>
-              </div>
-            </td>
-            <td class="tabular-nums">
-              {{ formatDisplayDateRange(item.review.covers_from, item.review.covers_to) }}
-            </td>
-            <td class="tabular-nums">
-              {{
-                item.entry.planned_task_count !== null
-                  ? `${item.entry.completed_task_count ?? 0} / ${item.entry.planned_task_count}`
-                  : '—'
-              }}
-            </td>
-            <td class="tabular-nums">{{ item.entry.period_score?.toFixed(1) }}%</td>
-          </tr>
-          <tr v-if="previewRatedReviews.length === 0">
-            <td colspan="4" class="empty-table-cell">
-              No rated weekly team reviews fall inside this month yet.
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-scroll-x">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th class="th-lead">Review</th>
+              <th>Window</th>
+              <th>Tasks</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in previewRatedReviews" :key="item.entry.id">
+              <td class="td-lead">
+                <div class="lead-text-stack">
+                  <span class="cell-primary tabular-nums">{{ item.review.code }}</span>
+                  <span class="cell-subtext">{{ item.entry.supervisor_comment || 'Rated weekly sitting' }}</span>
+                </div>
+              </td>
+              <td class="tabular-nums">
+                {{ formatDisplayDateRange(item.review.covers_from, item.review.covers_to) }}
+              </td>
+              <td class="tabular-nums">
+                {{
+                  item.entry.planned_task_count !== null
+                    ? `${item.entry.completed_task_count ?? 0} / ${item.entry.planned_task_count}`
+                    : '—'
+                }}
+              </td>
+              <td class="tabular-nums">{{ item.entry.period_score?.toFixed(1) }}%</td>
+            </tr>
+            <tr v-if="previewRatedReviews.length === 0">
+              <td colspan="4" class="empty-table-cell">
+                No rated weekly team reviews fall inside this month yet.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </BaseCollapsible>
   </div>
 </template>

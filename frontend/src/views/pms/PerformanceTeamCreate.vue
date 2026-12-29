@@ -37,6 +37,7 @@ import {
   type PerformanceTeamType,
   type PerformanceTeamRole
 } from './performanceTeamData';
+import { employeeOption } from './scorecardData';
 import { fieldProblems, focusProblemTarget, rowTargets, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
 import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
@@ -178,14 +179,7 @@ const employeeOptions = computed(() => {
   const list = entId
     ? pmsEmployeesCatalog.filter((e) => e.entity_id === entId)
     : pmsEmployeesCatalog;
-  return list.map((e) => ({
-    value: String(e.id),
-    label: e.name,
-    description: e.title,
-    avatar: e.avatar,
-    avatarName: e.name,
-    tooltip: e.code
-  }));
+  return list.map(employeeOption);
 });
 
 function onEntityChanged() {

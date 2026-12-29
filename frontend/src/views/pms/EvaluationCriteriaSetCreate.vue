@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ClipboardCheck, Layers, Lock, Plus, Trash2 } from 'lucide-vue-next';
+import { ClipboardCheck, Layers, Lock } from 'lucide-vue-next';
 import AppBreadcrumb, {
   type BreadcrumbItem
 } from '../../components/common/navigation/AppBreadcrumb.vue';
 import AppButton from '../../components/common/ui/AppButton.vue';
 import BaseAlert from '../../components/common/ui/BaseAlert.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
-import BaseButton from '../../components/common/ui/BaseButton.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
 import BaseTabs, { type TabItem } from '../../components/common/navigation/BaseTabs.vue';
 import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
@@ -23,7 +22,12 @@ import {
   getCycleSafeParentOptions,
   normalizeParentKey
 } from '../../components/common/tables/hierarchyRows';
+import DynamicSubTable, {
+  type DynamicTableColumn
+} from '../../components/common/tables/DynamicSubTable.vue';
+import FormTextarea from '../../components/common/forms/FormTextarea.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import {
@@ -40,19 +44,25 @@ import {
   isCriterionDraftBlank,
   mintCriteriaSetCode,
   nextEvaluationCriteriaSetId,
-  nextEvaluationCriterionId,
   type EvaluationCriteriaUse,
   type CompetencyCatalogKey,
   type CriterionDraftRow
 } from './evaluationCriteriaSetData';
 import { isFrameworkVersionLocked } from './performanceFrameworkData';
-import { getCriteriaSetLockInfo } from './pmsReferenceGuards';
+import {
+  getCriteriaSetLockInfo,
+  getCriterionReferenceSummary,
+  getCriteriaSetScaleChangeBlocker
+} from './pmsReferenceGuards';
+import { syncChildRows, findRemovedChildRows } from './pmsLineSync';
+import { recordPmsActivityChange } from './pmsActivityLogData';
 import { fieldProblems, focusProblemTarget, useProblemChecklist, type ChecklistProblem } from '../../composables/useProblemChecklist';
 import ProblemChecklist from '../../components/common/feedback/ProblemChecklist.vue';
 
 const route = useRoute();
 const router = useRouter();
 const { toast } = useToast();
+const { confirmAction } = useConfirmDelete();
 
 const editId = computed(() => (route.params.id ? Number(route.params.id) : null));
 const isEditMode = computed(() => editId.value !== null && Number.isFinite(editId.value));
@@ -223,7 +233,8 @@ const entityOptions = computed(() =>
 const scaleOptions = computed(() =>
   getCompatibleScaleOptionsForCriteriaUse(
     form.use_lookup_value_id,
-    isEditMode.value ? existingSet.value?.rating_scale_id : null
+    isEditMode.value ? existingSet.value?.rating_scale_id : null,
+    form.entity_id ? Number(form.entity_id) : null
   )
 );
 
@@ -243,10 +254,15 @@ const frameworkSelectOptions = computed(() =>
 
 // Clear stale rating_scale_id whenever Use changes to an incompatible category
 watch(
-  () => form.use_lookup_value_id,
-  (nextUse) => {
+  () => [form.use_lookup_value_id, form.entity_id] as const,
+  ([nextUse]) => {
     if (isHydrating.value || isLockedSet.value || !form.rating_scale_id) return;
-    const allowed = getCompatibleScaleOptionsForCriteriaUse(nextUse);
+    // Use the same list the picker shows, so a scale of another entity is dropped too.
+    const allowed = getCompatibleScaleOptionsForCriteriaUse(
+      nextUse,
+      isEditMode.value ? existingSet.value?.rating_scale_id : null,
+      form.entity_id ? Number(form.entity_id) : null
+    );
     if (!allowed.some((o) => o.value === form.rating_scale_id)) {
       form.rating_scale_id = '';
     }
@@ -273,9 +289,17 @@ watch(
   }
 );
 
-const filledCriteria = computed(() =>
-  criteriaRows.value.filter((r) => !isCriterionDraftBlank(r))
-);
+/**
+ * A row counts once it has content, sits under a parent, or has sub-rows of its own. A blank sub-row
+ * therefore keeps its parent a group and is flagged on Save; only a blank top-level row is ignored.
+ */
+function isCriterionInPlay(row: CriterionDraftRow): boolean {
+  return (
+    !isCriterionDraftBlank(row) || Boolean(normalizeParentKey(row.parent_id)) || isGroupHeaderCard(row)
+  );
+}
+
+const filledCriteria = computed(() => criteriaRows.value.filter((r) => isCriterionInPlay(r)));
 
 const activeFilledCriteria = computed(() =>
   filledCriteria.value.filter((r) => r.state !== 'inactive')
@@ -292,6 +316,19 @@ const leafWeightTotal = computed(() => {
   return Math.round(sum * 100) / 100;
 });
 
+/** Drives the Leaf Total pill: neutral while the table is empty, green only at exactly 100.00%. */
+const leafTotalGap = computed(() => Math.round((leafWeightTotal.value - 100) * 100) / 100);
+const leafTotalState = computed<'empty' | 'ok' | 'over' | 'under'>(() => {
+  if (filledCriteria.value.length === 0) return 'empty';
+  if (leafTotalGap.value === 0) return 'ok';
+  return leafTotalGap.value > 0 ? 'over' : 'under';
+});
+const leafTotalNote = computed(() => {
+  if (leafTotalState.value === 'over') return `${leafTotalGap.value.toFixed(2)}% over`;
+  if (leafTotalState.value === 'under') return `${Math.abs(leafTotalGap.value).toFixed(2)}% short`;
+  return '';
+});
+
 const topLevelCriteriaCards = computed(() => {
   const validIds = new Set(criteriaRows.value.map((r) => String(r.id)));
   return criteriaRows.value.filter((r) => {
@@ -305,8 +342,24 @@ function getSubCriteriaForParent(parentId: number | string): CriterionDraftRow[]
   return criteriaRows.value.filter((r) => normalizeParentKey(r.parent_id) === key);
 }
 
+/** One definition of "group" for the lock, the rollup and the 100% total: any active sub-row, blank or not. */
+function getActiveSubCriteria(parentId: number | string): CriterionDraftRow[] {
+  return getSubCriteriaForParent(parentId).filter((r) => r.state !== 'inactive');
+}
+
 function isGroupHeaderCard(row: CriterionDraftRow): boolean {
-  return getSubCriteriaForParent(row.id).length > 0;
+  return getActiveSubCriteria(row.id).length > 0;
+}
+
+/** Sub-rows whose weight came from the parent, so it is not read as "typed past the name". */
+const carriedWeightIds = new Set<number>();
+
+function criterionLabel(row: CriterionDraftRow): string {
+  return String(row.name ?? '').trim() || 'This criterion';
+}
+
+function hasWeight(row: CriterionDraftRow): boolean {
+  return String(row.weight_percent ?? '').trim() !== '' && Number(row.weight_percent) > 0;
 }
 
 watch(
@@ -340,64 +393,174 @@ watch(
 );
 
 const formTabs = computed<TabItem<FormTabId>[]>(() => [
-  { id: 'details', label: 'Details', icon: ClipboardCheck },
+  { id: 'details', label: 'Criteria Set Detail', icon: ClipboardCheck },
   { id: 'criteria', label: 'Criteria', icon: Layers, count: filledCriteria.value.length }
 ]);
 
 const criteriaAlert = computed<{ title: string; description: string } | null>(() => {
   if (filledCriteria.value.length === 0) return null;
 
-  if (hasAttemptedSave.value && Math.abs(leafWeightTotal.value - 100) >= 0.01) {
+  if (hasAttemptedSave.value && leafTotalGap.value !== 0) {
     return {
-      title: 'Rated Leaf Weights Must Total 100%',
-      description: `Leaf criteria currently total ${leafWeightTotal.value.toFixed(2)}%. Adjust leaf weights so rated items equal 100.00%.`
+      title: 'Leaf Total Must Equal 100.00%',
+      description: `Rated leaf criteria total ${leafWeightTotal.value.toFixed(2)}%, ${leafTotalNote.value}. Adjust leaf weights until the total is exactly 100.00%.`
     };
   }
   return null;
 });
 
-function getParentOptionsForCard(row: CriterionDraftRow) {
+const PARENT_LOCK_HINT = 'Move or remove sub-criteria first';
+
+/** `None (Top-level)` plus every other top-level row, labelled by its number and name. Two levels only. */
+function getParentOptions(row: CriterionDraftRow) {
+  const tops = topLevelCriteriaCards.value;
   return [
-    { value: '', label: 'Top-Level Criterion' },
-    ...getCycleSafeParentOptions(
-      row.id,
-      criteriaRows.value.filter((c) => !normalizeParentKey(c.parent_id)),
-      (r, idx) => String(r.name ?? '').trim() || `Criterion ${idx + 1}`
-    )
+    { value: '', label: 'None (Top-level)' },
+    ...getCycleSafeParentOptions(row.id, tops, (r) => {
+      const number = tops.findIndex((top) => top.id === r.id) + 1;
+      const name = String(r.name ?? '').trim();
+      return name ? `${number} — ${name}` : `${number} — Unnamed criterion`;
+    })
   ];
 }
 
-function addTopLevelCriterion() {
-  if (isLockedSet.value) return;
-  criteriaRows.value = [...criteriaRows.value, createDefaultCriterionDraftRow()];
+/** A row that has sub-rows cannot become a sub-row itself (that would create a third level). */
+function isParentLocked(row: CriterionDraftRow): boolean {
+  return getSubCriteriaForParent(row.id).length > 0;
 }
 
-function handleAddSubCriterion(parentRow: CriterionDraftRow) {
-  if (isLockedSet.value) return;
+/** A new sub-row for the table's add-sub-row button. */
+function createSubCriterion(parentRow: CriterionDraftRow): CriterionDraftRow {
   const sub = createDefaultCriterionDraftRow(String(parentRow.id));
-  criteriaRows.value = orderParentChildRows([...criteriaRows.value, sub]);
+  sub.competency_lookup_value_id = parentRow.competency_lookup_value_id;
+  // A criterion is weighted itself or through its sub-rows, never both: the first sub-row takes over
+  // what was typed on the parent, so the set total does not change. Later sub-rows start blank.
+  if (!isGroupHeaderCard(parentRow) && hasWeight(parentRow)) {
+    sub.weight_percent = parentRow.weight_percent;
+    carriedWeightIds.add(sub.id);
+    toast.info(
+      'Weight Moved to Sub-Row',
+      `${criterionLabel(parentRow)} now shows the sum of its sub-rows. Its ${Number(parentRow.weight_percent).toFixed(2)}% moved to the first sub-row.`
+    );
+  }
+  return sub;
 }
 
-function removeCriterionCard(target: CriterionDraftRow) {
-  if (isLockedSet.value) return;
-  const key = String(target.id);
-  const remaining = criteriaRows.value.filter(
-    (r) => String(r.id) !== key && normalizeParentKey(r.parent_id) !== key
-  );
-  criteriaRows.value =
-    remaining.length > 0 ? orderParentChildRows(remaining) : [];
+const isSubCriterion = (row: CriterionDraftRow) => Boolean(normalizeParentKey(row.parent_id));
+
+// ─── Criteria tree table ────────────────────────────────────────────────────
+
+const competencyCellOptions = [{ value: '', label: 'No Competency' }, ...competencyCatalogOptions];
+
+const columns: DynamicTableColumn[] = [
+  {
+    key: 'name',
+    label: 'Name',
+    type: 'text',
+    minWidth: '240px',
+    disabled: () => isLockedSet.value,
+    error: (row) => getCriterionNameError(row as CriterionDraftRow)
+  },
+  {
+    key: 'parent_id',
+    label: 'Parent',
+    type: 'custom',
+    minWidth: '180px',
+    tooltipTitle: 'Parent',
+    tooltipDesc: 'None keeps the criterion at top level. Pick a top-level criterion to place this one under it.',
+    disabled: (row) => isLockedSet.value || isParentLocked(row as CriterionDraftRow),
+    disabledTitle: (row) => (isParentLocked(row as CriterionDraftRow) ? PARENT_LOCK_HINT : undefined)
+  },
+  {
+    key: 'competency_lookup_value_id',
+    label: 'Competency',
+    type: 'select',
+    minWidth: '190px',
+    tooltipTitle: 'Competency',
+    tooltipDesc: 'Only rated leaf criteria feed talent and training. A parent\'s competency does not pass to its sub-criteria.',
+    placeholder: 'Select Competency',
+    options: competencyCellOptions,
+    disabled: () => isLockedSet.value
+  },
+  {
+    key: 'weight_percent',
+    label: 'Weight',
+    type: 'number',
+    minWidth: '150px',
+    min: 0.01,
+    max: 100,
+    unit: '%',
+    disabled: (row) => isLockedSet.value || isGroupHeaderCard(row as CriterionDraftRow),
+    subtitle: (row) => (isGroupHeaderCard(row as CriterionDraftRow) ? 'Sum of sub-rows' : ''),
+    error: (row) => getCriterionWeightError(row as CriterionDraftRow)
+  }
+];
+
+/** A parent whose last sub-row was deleted is weighted itself again. */
+function noteFreedParents(removed: CriterionDraftRow[]) {
+  const parentKeys = new Set(removed.map((row) => normalizeParentKey(row.parent_id)).filter(Boolean));
+  for (const row of criteriaRows.value) {
+    if (!parentKeys.has(String(row.id)) || isGroupHeaderCard(row)) continue;
+    toast.info(
+      'Weight Editable Again',
+      hasWeight(row)
+        ? `${criterionLabel(row)} has no sub-rows left. It keeps ${Number(row.weight_percent).toFixed(2)}% as its own weight.`
+        : `${criterionLabel(row)} has no sub-rows left. Enter its weight.`
+    );
+  }
+}
+
+/**
+ * Moves a row between top level and a parent by changing `parent_id` only: the row keeps its id, name,
+ * competency, weight and description. The watcher then renumbers the rows and refreshes the parent's sum.
+ */
+async function moveRow(row: CriterionDraftRow, nextParentId: string) {
+  if (isLockedSet.value || isParentLocked(row)) return;
+  const fromKey = normalizeParentKey(row.parent_id) ?? '';
+  const toKey = String(nextParentId ?? '');
+  if (fromKey === toKey) return;
+
+  const target = toKey ? criteriaRows.value.find((r) => String(r.id) === toKey) : null;
+  // Guards: the target must exist, be another row, and be top-level itself.
+  if (toKey && (!target || String(target.id) === String(row.id) || normalizeParentKey(target.parent_id))) return;
+
+  if (target && !isGroupHeaderCard(target) && hasWeight(target)) {
+    const confirmed = await confirmAction({
+      title: 'Replace Weight With Sum?',
+      entityType: 'Criterion',
+      entityName: criterionLabel(target),
+      message: `${criterionLabel(target)} has ${Number(target.weight_percent).toFixed(2)}% of its own. As a parent it shows the sum of its sub-criteria, so that weight is replaced.`,
+      tone: 'warning',
+      confirmLabel: 'Move'
+    });
+    if (!confirmed) return;
+  }
+
+  row.parent_id = toKey;
+
+  // The old parent's weight was only the sum of its sub-rows; with none left it must be entered again.
+  const oldParent = fromKey ? criteriaRows.value.find((r) => String(r.id) === fromKey) : null;
+  if (oldParent && getSubCriteriaForParent(oldParent.id).length === 0) {
+    oldParent.weight_percent = '';
+    toast.info('Weight Editable Again', `${criterionLabel(oldParent)} has no sub-rows left. Enter its weight.`);
+  }
 }
 
 function shouldShowCriterionSaveErr(row: CriterionDraftRow): boolean {
   if (!hasAttemptedSave.value) return false;
-  if (!isCriterionDraftBlank(row)) return true;
+  if (isCriterionInPlay(row)) return true;
   return filledCriteria.value.length === 0 && criteriaRows.value[0]?.id === row.id;
 }
 
 function hasFilledCriterionAfterName(row: CriterionDraftRow): boolean {
+  // A competency copied from the parent is not something the user typed past the name.
+  const parent = criteriaRows.value.find((r) => String(r.id) === normalizeParentKey(row.parent_id));
+  const ownCompetency =
+    Boolean(String(row.competency_lookup_value_id ?? '').trim()) &&
+    row.competency_lookup_value_id !== parent?.competency_lookup_value_id;
   return (
-    Boolean(String(row.competency_lookup_value_id ?? '').trim()) ||
-    String(row.weight_percent ?? '').trim() !== '' ||
+    ownCompetency ||
+    (String(row.weight_percent ?? '').trim() !== '' && !carriedWeightIds.has(row.id)) ||
     Boolean(String(row.description ?? '').trim())
   );
 }
@@ -423,15 +586,8 @@ function getCriterionNameError(row: CriterionDraftRow): string | undefined {
 
 function getCriterionWeightError(row: CriterionDraftRow): string | undefined {
   if (isLockedSet.value) return undefined;
-  if (isGroupHeaderCard(row)) {
-    const filledSubs = getSubCriteriaForParent(row.id).filter(
-      (s) => !isCriterionDraftBlank(s)
-    );
-    if (hasAttemptedSave.value && filledSubs.length === 0) {
-      return 'Add at least one rated sub-criterion';
-    }
-    return undefined;
-  }
+  // A group's weight is the sum of its sub-rows; a blank sub-row is flagged on that sub-row.
+  if (isGroupHeaderCard(row)) return undefined;
   const raw = String(row.weight_percent ?? '').trim();
   if (raw === '') {
     if (Boolean(String(row.description ?? '').trim()) || shouldShowCriterionSaveErr(row)) {
@@ -477,8 +633,14 @@ function collectErrors(): Record<string, string> {
   ) {
     errors.name = 'A criteria set with this name already exists.';
   }
-  if (!form.use_lookup_value_id) errors.use = 'Use is required.';
-  if (!form.rating_scale_id) errors.scale = 'Rating scale is required.';
+  if (!form.use_lookup_value_id) errors.use = 'Purpose is required.';
+  if (!form.rating_scale_id) {
+    errors.scale = 'Rating scale is required.';
+  } else if (existingSet.value && Number(form.rating_scale_id) !== existingSet.value.rating_scale_id) {
+    // Stored answers are points of the current scale, so an answered set keeps its scale.
+    const blocker = getCriteriaSetScaleChangeBlocker(existingSet.value.id);
+    if (blocker) errors.scale = blocker;
+  }
 
   const rawPass = String(form.pass_score ?? '').trim();
   if (rawPass !== '') {
@@ -501,14 +663,15 @@ function collectErrors(): Record<string, string> {
   return errors;
 }
 
-/** The name shown on the row's card, e.g. "Criterion 2" or "Sub-Criterion 2.1". */
-function criterionCardLabel(row: CriterionDraftRow): string {
-  const topIdx = topLevelCriteriaCards.value.findIndex((r) => r.id === row.id);
-  if (topIdx >= 0) return `Criterion ${topIdx + 1}`;
+/** The number the table shows for the row, e.g. "Criterion 2" or "Sub-Criterion 2.1". */
+function criterionRowLabel(row: CriterionDraftRow): string {
+  const tops = topLevelCriteriaCards.value;
+  const topIndex = tops.findIndex((r) => r.id === row.id);
+  if (topIndex >= 0) return `Criterion ${topIndex + 1}`;
   const parentKey = normalizeParentKey(row.parent_id);
-  const parentIdx = topLevelCriteriaCards.value.findIndex((r) => String(r.id) === parentKey);
-  const subIdx = getSubCriteriaForParent(parentKey ?? '').findIndex((r) => r.id === row.id);
-  return `Sub-Criterion ${parentIdx + 1}.${subIdx + 1}`;
+  const parentIndex = tops.findIndex((r) => String(r.id) === parentKey);
+  const subIndex = getSubCriteriaForParent(parentKey).findIndex((r) => r.id === row.id);
+  return `Sub-Criterion ${parentIndex + 1}.${subIndex + 1}`;
 }
 
 /** Reads the form only, so the checklist can run it on every edit. */
@@ -516,13 +679,13 @@ function collectProblems(): ChecklistProblem[] {
   const problems = fieldProblems(collectErrors(), () => {
     activeTab.value = 'details';
   });
-  const add = (id: string, text: string, ...targets: string[]) =>
+  const add = (id: string, text: string, rowIndex = -1) =>
     problems.push({
       id,
       text,
       go: () => {
         activeTab.value = 'criteria';
-        focusProblemTarget(...targets, '[data-problem="criteria"]');
+        focusProblemTarget(`[data-problem="criteria"] [data-row-index="${rowIndex}"]`, '[data-problem="criteria"]');
       }
     });
 
@@ -531,26 +694,27 @@ function collectProblems(): ChecklistProblem[] {
     return problems;
   }
 
-  for (const row of filledCriteria.value) {
-    const nameError = getCriterionNameError(row);
-    const weightError = getCriterionWeightError(row);
-    if (!nameError && !weightError) continue;
-    const details = [nameError, weightError]
+  filledCriteria.value.forEach((row) => {
+    const details = [getCriterionNameError(row), getCriterionWeightError(row)]
       .filter((text): text is string => Boolean(text))
       .map((text) => text.charAt(0).toLowerCase() + text.slice(1))
       .join('; ');
-    add(
-      `criterion-${row.id}`,
-      `${criterionCardLabel(row)}: ${details}.`,
-      `[data-problem="criterion-${row.id}-${nameError ? 'name' : 'weight'}"]`
-    );
+    if (details) add(`criterion-${row.id}`, `${criterionRowLabel(row)}: ${details}.`, criteriaRows.value.indexOf(row));
+  });
+
+  if (leafTotalGap.value !== 0) {
+    add('criteria-total', `Rated leaf weights must total 100%, now ${leafWeightTotal.value.toFixed(2)}%.`);
   }
 
-  if (Math.abs(leafWeightTotal.value - 100) >= 0.01) {
-    add(
-      'criteria-total',
-      `Rated leaf weights must total 100%, now ${leafWeightTotal.value.toFixed(2)}%.`
+  // A criterion that survey answers or appraisal ratings already use cannot be removed.
+  if (existingSet.value) {
+    const stored = evaluationCriteriaStore.value.filter(
+      (c) => c.evaluation_criteria_set_id === existingSet.value!.id
     );
+    for (const removed of findRemovedChildRows(stored, filledCriteria.value)) {
+      const refs = getCriterionReferenceSummary(removed.id);
+      if (refs) add(`removed-${removed.id}`, `"${removed.name}" cannot be removed. ${refs} Use Undo Change to restore it.`);
+    }
   }
   return problems;
 }
@@ -584,6 +748,7 @@ function handleSave() {
   const rawPass = String(form.pass_score ?? '').trim();
   const passScore = rawPass === '' ? null : Math.round(Number(rawPass) * 100) / 100;
   const descValue = stripRichHtml(form.description) ? form.description : null;
+  const hadChangesOnEdit = isEditMode.value && !isSaved.value;
   let savedSetId: number;
 
   if (isEditMode.value && existingSet.value) {
@@ -615,38 +780,41 @@ function handleSave() {
     });
   }
 
-  evaluationCriteriaStore.value = evaluationCriteriaStore.value.filter(
-    (c) => c.evaluation_criteria_set_id !== savedSetId
-  );
+  // Save criteria in place: existing rows keep their ids so survey answers and appraisal
+  // ratings stay linked; only genuinely new rows get a new id.
   const ordered = orderParentChildRows(filledCriteria.value);
-  const idMap = new Map<string, number>();
-  let nextId = nextEvaluationCriterionId();
-
-  for (const row of ordered) {
-    idMap.set(String(row.id), nextId);
-    nextId += 1;
-  }
-
-  ordered.forEach((row, idx) => {
-    const persistedId = idMap.get(String(row.id))!;
-    const pk = normalizeParentKey(row.parent_id);
-    const persistedParentId = pk && idMap.has(pk) ? idMap.get(pk)! : null;
-
-    evaluationCriteriaStore.value.push({
-      id: persistedId,
-      uuid: row.uuid || `ec-${savedSetId}-${persistedId}`,
-      evaluation_criteria_set_id: savedSetId,
-      parent_id: persistedParentId,
-      name: String(row.name).trim(),
-      description: String(row.description ?? '').trim() || null,
-      competency_lookup_value_id: row.competency_lookup_value_id
-        ? (row.competency_lookup_value_id as CompetencyCatalogKey)
-        : null,
-      weight_percent: Math.round(Number(row.weight_percent) * 100) / 100,
-      order: idx + 1,
-      state: row.state || 'active'
-    });
+  syncChildRows({
+    store: evaluationCriteriaStore,
+    belongs: (c) => c.evaluation_criteria_set_id === savedSetId,
+    drafts: ordered,
+    build: (row, id, idx, idMap, existing) => {
+      const pk = normalizeParentKey(row.parent_id);
+      return {
+        ...(existing ?? {}),
+        id,
+        uuid: existing?.uuid ?? row.uuid ?? `ec-${savedSetId}-${id}`,
+        evaluation_criteria_set_id: savedSetId,
+        parent_id: pk && idMap.has(pk) ? idMap.get(pk)! : null,
+        name: String(row.name).trim(),
+        description: String(row.description ?? '').trim() || null,
+        competency_lookup_value_id: row.competency_lookup_value_id
+          ? (row.competency_lookup_value_id as CompetencyCatalogKey)
+          : null,
+        weight_percent: Math.round(Number(row.weight_percent) * 100) / 100,
+        order: idx + 1,
+        state: row.state || 'active'
+      };
+    }
   });
+
+  if (hadChangesOnEdit) {
+    recordPmsActivityChange({
+      entityKind: 'criteria_set',
+      recordId: savedSetId,
+      category: 'edit',
+      action: `updated criteria set details and ${ordered.length} criteria`
+    });
+  }
 
   isSaved.value = true;
   toast.success(
@@ -673,7 +841,7 @@ function handleSave() {
         <FormClearUndoButton
           v-if="!isLockedSet"
           :is-undo="canUndo"
-          size="md"
+          size="sm"
           @clear="clearForm"
           @undo="undoChanges"
         />
@@ -684,12 +852,12 @@ function handleSave() {
           theme="dark"
         >
           <span>
-            <AppButton variant="primary" size="md" disabled>
+            <AppButton variant="primary" size="sm" disabled>
               Save
             </AppButton>
           </span>
         </BaseTooltip>
-        <AppButton v-else variant="primary" size="md" @click="handleSave">
+        <AppButton v-else variant="primary" size="sm" @click="handleSave">
           Save
         </AppButton>
       </div>
@@ -740,8 +908,8 @@ function handleSave() {
 
           <FormSelect
             v-model="form.use_lookup_value_id"
-            label="Use"
-            placeholder="Select Use"
+            label="Purpose"
+            placeholder="Select Purpose"
             :options="evaluationCriteriaUseOptions"
             required
             :disabled="isLockedSet"
@@ -810,7 +978,7 @@ function handleSave() {
       </BaseCollapsible>
     </div>
 
-    <!-- Tab 2: Criteria — Clean HR EmployeeCreate Stacked Card Repeater -->
+    <!-- Tab 2: Criteria -->
     <section v-else class="repeater-section-card" data-problem="criteria">
       <div class="repeater-section-header">
         <div class="repeater-heading-group">
@@ -824,9 +992,11 @@ function handleSave() {
             <span class="repeater-stat-label">Rated Leaves</span>
             <span class="repeater-stat-value tabular-nums">{{ leafCriteria.length }}</span>
           </div>
-          <div class="repeater-stat-box">
+          <div class="repeater-stat-box" :class="`repeater-stat-box--${leafTotalState}`">
             <span class="repeater-stat-label">Leaf Total</span>
-            <span class="repeater-stat-value tabular-nums">{{ leafWeightTotal.toFixed(2) }}% / 100%</span>
+            <span class="repeater-stat-value tabular-nums">
+              {{ leafWeightTotal.toFixed(2) }}% / 100%<template v-if="leafTotalNote"> — {{ leafTotalNote }}</template>
+            </span>
           </div>
         </div>
       </div>
@@ -842,214 +1012,37 @@ function handleSave() {
       <BaseAlert
         v-if="criteriaAlert"
         type="subtle"
-        status="warning"
+        status="error"
         :title="criteriaAlert.title"
         :description="criteriaAlert.description"
       />
 
-      <div class="repeater-cards-stack">
-        <div
-          v-for="(topCard, topIdx) in topLevelCriteriaCards"
-          :key="topCard.id"
-          class="repeater-item-card"
-        >
-          <div class="repeater-card-header">
-            <div class="repeater-card-badges">
-              <span class="repeater-index-pill tabular-nums">
-                Criterion {{ topIdx + 1 }}
-              </span>
-              <BaseBadge
-                v-if="isGroupHeaderCard(topCard)"
-                color="indigo"
-                size="sm"
-                rounded="pill"
-              >
-                Group Header · Only sub-criteria rated
-              </BaseBadge>
-              <BaseBadge
-                v-else
-                color="blue"
-                size="sm"
-                rounded="pill"
-              >
-                Rated Leaf
-              </BaseBadge>
-            </div>
-
-            <div v-if="!isLockedSet" class="repeater-card-actions">
-              <BaseButton
-                type="button"
-                variant="secondary-gray"
-                size="md"
-                @click="handleAddSubCriterion(topCard)"
-              >
-                <template #icon-left><Plus :size="14" /></template>
-                Add Sub-Criterion
-              </BaseButton>
-              <BaseButton
-                v-if="criteriaRows.length > 1"
-                type="button"
-                variant="tertiary-gray"
-                size="md"
-                :iconOnly="true"
-                title="Remove criterion"
-                @click="removeCriterionCard(topCard)"
-              >
-                <Trash2 :size="15" />
-              </BaseButton>
-            </div>
-          </div>
-
-          <div class="repeater-grid-3">
-            <FormInput
-              v-model="topCard.name"
-              label="Criterion Name"
-              placeholder=""
-              required
-              :disabled="isLockedSet"
-              :error="getCriterionNameError(topCard)"
-              :data-problem="`criterion-${topCard.id}-name`"
-            />
-
-            <FormSelect
-              v-model="topCard.parent_id"
-              label="Parent Criterion"
-              placeholder="Select Parent"
-              :options="getParentOptionsForCard(topCard)"
-              :disabled="isLockedSet || isGroupHeaderCard(topCard)"
-              :teleport="true"
-            />
-
-            <FormSelect
-              v-model="topCard.competency_lookup_value_id"
-              label="Competency"
-              placeholder="Select Competency"
-              :options="competencyCatalogOptions"
-              :clearable="true"
-              :disabled="isLockedSet"
-              :teleport="true"
-            />
-
-            <FormInput
-              v-model="topCard.weight_percent"
-              type="number"
-              :min="0.01"
-              :max="100"
-              :step="1"
-              :label="isGroupHeaderCard(topCard) ? 'Group Rollup Weight (%)' : 'Weight (%)'"
-              placeholder=""
-              :required="!isGroupHeaderCard(topCard)"
-              :read-only="isGroupHeaderCard(topCard)"
-              :disabled="isLockedSet"
-              :hint="isGroupHeaderCard(topCard) ? 'Auto-summed from sub-criteria' : ''"
-              :error="getCriterionWeightError(topCard)"
-              :data-problem="`criterion-${topCard.id}-weight`"
-            />
-
-            <FormInput
-              v-model="topCard.description"
+      <DynamicSubTable
+        v-model="criteriaRows"
+        :columns="columns"
+        entity-name="Criterion"
+        entity-name-plural="Criteria"
+        :new-row-factory="createDefaultCriterionDraftRow"
+        :is-child-row="isSubCriterion"
+        :child-row-factory="isLockedSet ? undefined : createSubCriterion"
+        child-label="Sub-criterion"
+        :can-duplicate="false"
+        :fixed-rows="isLockedSet"
+        @delete-row="(_index, row) => noteFreedParents([row])"
+        @batch-delete="(_indices, rows) => noteFreedParents(rows)"
+      >
+        <template #cell-parent_id="{ row }">
+          <div class="parent-cell" :title="isParentLocked(row as CriterionDraftRow) ? PARENT_LOCK_HINT : undefined">
+            <FormTextarea
+              class="modal-grid-full"
+              v-model="row.description"
               label="Description"
-              placeholder=""
+              :rows="5"
               :disabled="isLockedSet"
             />
           </div>
-
-          <!-- Indented Sub-Criteria Cards Stack -->
-          <div
-            v-if="getSubCriteriaForParent(topCard.id).length > 0"
-            class="repeater-children-stack"
-          >
-            <div
-              v-for="(subCard, subIdx) in getSubCriteriaForParent(topCard.id)"
-              :key="subCard.id"
-              class="repeater-child-card"
-            >
-              <div class="repeater-card-header">
-                <span class="repeater-index-pill tabular-nums">
-                  Sub-Criterion {{ topIdx + 1 }}.{{ subIdx + 1 }}
-                </span>
-
-                <div v-if="!isLockedSet" class="repeater-card-actions">
-                  <BaseButton
-                    type="button"
-                    variant="tertiary-gray"
-                    size="md"
-                    :iconOnly="true"
-                    title="Remove sub-criterion"
-                    @click="removeCriterionCard(subCard)"
-                  >
-                    <Trash2 :size="15" />
-                  </BaseButton>
-                </div>
-              </div>
-
-              <div class="repeater-grid-3">
-                <FormInput
-                  v-model="subCard.name"
-                  label="Sub-Criterion Name"
-                  placeholder=""
-                  required
-                  :disabled="isLockedSet"
-                  :error="getCriterionNameError(subCard)"
-                  :data-problem="`criterion-${subCard.id}-name`"
-                />
-
-                <FormSelect
-                  v-model="subCard.parent_id"
-                  label="Parent Criterion"
-                  placeholder="Select Parent"
-                  :options="getParentOptionsForCard(subCard)"
-                  :disabled="isLockedSet"
-                  :teleport="true"
-                />
-
-                <FormSelect
-                  v-model="subCard.competency_lookup_value_id"
-                  label="Competency"
-                  placeholder="Select Competency"
-                  :options="competencyCatalogOptions"
-                  :clearable="true"
-                  :disabled="isLockedSet"
-                  :teleport="true"
-                />
-
-                <FormInput
-                  v-model="subCard.weight_percent"
-                  type="number"
-                  :min="0.01"
-                  :max="100"
-                  :step="1"
-                  label="Weight (%)"
-                  placeholder=""
-                  required
-                  :disabled="isLockedSet"
-                  :error="getCriterionWeightError(subCard)"
-                  :data-problem="`criterion-${subCard.id}-weight`"
-                />
-
-                <FormInput
-                  v-model="subCard.description"
-                  label="Description"
-                  placeholder=""
-                  :disabled="isLockedSet"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div v-if="!isLockedSet" class="repeater-footer-actions">
-        <BaseButton
-          type="button"
-          variant="secondary-gray"
-          size="md"
-          @click="addTopLevelCriterion"
-        >
-          <template #icon-left><Plus :size="15" /></template>
-          Add Criterion
-        </BaseButton>
-      </div>
+        </template>
+      </DynamicSubTable>
     </section>
   </div>
 </template>
@@ -1144,6 +1137,36 @@ function handleSave() {
   padding: 6px 12px;
 }
 
+.repeater-stat-box--ok {
+  background-color: var(--alias-color-background-success-subtle);
+  border-color: var(--alias-color-border-success);
+}
+
+.repeater-stat-box--under {
+  background-color: var(--alias-color-background-warning-subtle);
+  border-color: var(--alias-color-border-warning);
+}
+
+.repeater-stat-box--over {
+  background-color: var(--alias-color-background-error-subtle);
+  border-color: var(--alias-color-border-error);
+}
+
+.repeater-stat-box--ok .repeater-stat-label,
+.repeater-stat-box--ok .repeater-stat-value {
+  color: var(--alias-color-text-success);
+}
+
+.repeater-stat-box--under .repeater-stat-label,
+.repeater-stat-box--under .repeater-stat-value {
+  color: var(--alias-color-text-warning);
+}
+
+.repeater-stat-box--over .repeater-stat-label,
+.repeater-stat-box--over .repeater-stat-value {
+  color: var(--alias-color-text-error);
+}
+
 .repeater-stat-label {
   font-size: var(--qmt-font-size-xs);
   font-weight: 500;
@@ -1156,90 +1179,19 @@ function handleSave() {
   color: var(--alias-color-text-secondary);
 }
 
-/* Stacked Card Repeater (Matching HR EmployeeCreate Address Section) */
-.repeater-cards-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+.parent-cell {
+  width: 100%;
 }
 
-.repeater-item-card {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  background-color: var(--alias-color-background-surface-elevated);
-  border: 1px solid var(--alias-color-border-subtle);
-  border-radius: var(--alias-radius-xl);
-  padding: 22px 24px;
-  transition: border-color 0.15s ease;
-}
-
-.repeater-item-card:hover {
-  border-color: var(--alias-color-border-primary);
-}
-
-.repeater-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.repeater-card-badges {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.repeater-index-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background-color: var(--alias-color-background-info-subtle);
-  color: var(--alias-color-text-info);
-  font-size: var(--qmt-font-size-xs);
-  font-weight: 600;
-  line-height: 16px;
-}
-
-.repeater-card-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.repeater-grid-3 {
+.modal-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
   align-items: start;
 }
 
-.repeater-children-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding-left: 20px;
-  border-left: 2px solid var(--alias-color-border-subtle);
-}
-
-.repeater-child-card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  background-color: var(--alias-color-background-primary);
-  border: 1px solid var(--alias-color-border-subtle);
-  border-radius: var(--alias-radius-xl);
-  padding: 18px 20px;
-}
-
-.repeater-footer-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
+.modal-grid-full {
+  grid-column: 1 / -1;
 }
 
 .tabular-nums {
@@ -1247,20 +1199,14 @@ function handleSave() {
 }
 
 @media (max-width: 960px) {
-  .form-grid-3,
-  .repeater-grid-3 {
+  .form-grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 640px) {
-  .form-grid-3,
-  .repeater-grid-3 {
+  .form-grid-3 {
     grid-template-columns: 1fr;
-  }
-
-  .repeater-children-stack {
-    padding-left: 12px;
   }
 }
 </style>

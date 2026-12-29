@@ -425,63 +425,65 @@ const logMoreMenu = computed<DropdownMenuItem[]>(() => [
             />
           </div>
 
-          <table class="erp-table">
-            <thead>
-              <tr>
-                <th>Supplier</th>
-                <th>Item</th>
-                <th class="th-right">Qty</th>
-                <th class="th-right">Unit Price</th>
-                <th class="th-right">Amount</th>
-                <th class="th-right">Ordered</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="resolvedLines.length === 0">
-                <td colspan="6" class="empty-cell">No awarded lines recorded.</td>
-              </tr>
-              <tr v-for="item in resolvedLines" :key="item.line.id" class="erp-row">
-                <td>
-                  <div class="supplier-line-row">
-                    <BaseAvatar
-                      :src="getSupplierLogoUrl(null, item.supplierName)"
-                      :name="item.supplierName"
-                      size="xs"
-                      status="company"
-                      :bordered="true"
-                      :placeholder="!getSupplierLogoUrl(null, item.supplierName)"
-                    />
-                    <div class="cell-stack">
-                      <span class="cell-primary">{{ item.supplierName }}</span>
-                      <button
-                        v-if="item.quotation"
-                        type="button"
-                        class="cell-link-sub"
-                        @click="router.push(`/procurement/quotations/${item.quotation.id}`)"
-                      >
-                        {{ item.quotation.quotation_number }}
-                      </button>
+          <div class="table-scroll-x">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th>Supplier</th>
+                  <th>Item</th>
+                  <th class="th-right">Qty</th>
+                  <th class="th-right">Unit Price</th>
+                  <th class="th-right">Amount</th>
+                  <th class="th-right">Ordered</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="resolvedLines.length === 0">
+                  <td colspan="6" class="empty-cell">No awarded lines recorded.</td>
+                </tr>
+                <tr v-for="item in resolvedLines" :key="item.line.id" class="erp-row">
+                  <td>
+                    <div class="supplier-line-row">
+                      <BaseAvatar
+                        :src="getSupplierLogoUrl(null, item.supplierName)"
+                        :name="item.supplierName"
+                        size="xs"
+                        status="company"
+                        :bordered="true"
+                        :placeholder="!getSupplierLogoUrl(null, item.supplierName)"
+                      />
+                      <div class="cell-stack">
+                        <span class="cell-primary">{{ item.supplierName }}</span>
+                        <button
+                          v-if="item.quotation"
+                          type="button"
+                          class="cell-link-sub"
+                          @click="router.push(`/procurement/quotations/${item.quotation.id}`)"
+                        >
+                          {{ item.quotation.quotation_number }}
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                </td>
-                <td><span class="cell-muted">{{ item.quotationLine?.description ?? '—' }}</span></td>
-                <td class="td-right">
-                  <span class="numeric-cell">{{ item.line.awarded_quantity }} {{ item.quotationLine?.measurement_id || '' }}</span>
-                </td>
-                <td class="td-right">
-                  <span class="numeric-cell"><MoneyValue :value="formatMoney(item.line.awarded_unit_price, award.currency_id)" /></span>
-                </td>
-                <td class="td-right">
-                  <span class="numeric-cell"><MoneyValue :value="formatMoney(item.line.awarded_amount, award.currency_id)" /></span>
-                </td>
-                <td class="td-right">
-                  <BaseBadge :color="item.line.converted_quantity >= item.line.awarded_quantity ? 'success' : 'blue'" size="sm">
-                    {{ item.line.converted_quantity }} / {{ item.line.awarded_quantity }}
-                  </BaseBadge>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                  </td>
+                  <td><span class="cell-muted">{{ item.quotationLine?.description ?? '—' }}</span></td>
+                  <td class="td-right">
+                    <span class="numeric-cell">{{ item.line.awarded_quantity }} {{ item.quotationLine?.measurement_id || '' }}</span>
+                  </td>
+                  <td class="td-right">
+                    <span class="numeric-cell"><MoneyValue :value="formatMoney(item.line.awarded_unit_price, award.currency_id)" /></span>
+                  </td>
+                  <td class="td-right">
+                    <span class="numeric-cell"><MoneyValue :value="formatMoney(item.line.awarded_amount, award.currency_id)" /></span>
+                  </td>
+                  <td class="td-right">
+                    <BaseBadge :color="item.line.converted_quantity >= item.line.awarded_quantity ? 'success' : 'blue'" size="sm">
+                      {{ item.line.converted_quantity }} / {{ item.line.awarded_quantity }}
+                    </BaseBadge>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <!-- Secondary (Collapsed): Award Overview & Traceability -->

@@ -1033,93 +1033,95 @@ const paginatedUnits = computed(() => {
         </div>
 
         <div class="subtable-container">
-          <table class="erp-table child-erp-table">
-            <thead>
-              <tr>
-                <th class="child-th-check">
-                  <FormCheckbox size="sm" :model-value="isAllHeadsSelected" @update:model-value="toggleSelectAllHeads" aria-label="Select All Leadership Records" />
-                </th>
-                <th class="child-th-no">#</th>
-                <th class="child-th-head">Appointed Unit Head</th>
-                <th class="child-th-start">Appointment Start</th>
-                <th class="child-th-end">Appointment End</th>
-                <th class="child-th-tenure">Tenure Duration</th>
-                <th class="child-th-status">Leadership Status</th>
-                <th class="child-th-actions">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr 
-                v-for="(head, idx) in selectedUnit.heads_history" 
-                :key="head.id"
-                class="erp-row"
-                :class="{ 'row-selected': selectedHeadRowIds.includes(head.id) }"
-              >
-                <td class="child-th-check" @click.stop>
-                  <FormCheckbox size="sm" :model-value="selectedHeadRowIds.includes(head.id)" @update:model-value="toggleHeadSelection(head.id)" aria-label="Select row" />
-                </td>
-
-                <td class="child-th-no tabular-nums text-xs text-slate-500">{{ idx + 1 }}</td>
-
-                <td class="child-th-head">
-                  <div class="head-profile-cell">
-                    <img :src="head.employee_avatar" class="head-avatar" alt="" />
-                    <div class="head-meta">
-                      <span class="head-name font-medium">{{ head.employee_name }}</span>
-                      <span class="head-sub text-xs text-slate-500 tabular-nums">{{ head.employee_number }} · {{ head.job_title }}</span>
-                    </div>
-                  </div>
-                </td>
-
-                <td class="child-th-start tabular-nums text-xs">{{ head.start_date }}</td>
-
-                <td class="child-th-end">
-                  <span v-if="!head.end_date" class="current-head-badge">Current Incumbent</span>
-                  <span v-else class="tabular-nums text-xs text-slate-600">{{ head.end_date }}</span>
-                </td>
-
-                <td class="child-th-tenure text-xs text-slate-700">{{ head.tenure }}</td>
-
-                <td class="child-th-status">
-                  <BaseBadge 
-                    :color="!head.end_date ? 'success' : 'gray'"
-                    size="sm"
-                  >
-                    {{ !head.end_date ? 'Active Head' : 'Past Head' }}
-                  </BaseBadge>
-                </td>
-
-                <td class="child-th-actions" @click.stop>
-                  <BaseDropdownMenu
-                  :items="[
-                    { key: 'act-0', label: 'Edit', icon: Edit2, onClick: () => { closeMenus(); } },
-                    ...((!head.end_date) ? [{ key: 'act-1', label: 'End Tenure', icon: Clock, destructive: true, onClick: () => { head.end_date = new Date().toISOString().split('T')[0]; closeMenus(); showToast('Appointment ended.');; } }] : [])
-                  ]"
-                  align="right"
-                  minWidth="176px"
+          <div class="table-scroll-x">
+            <table class="erp-table child-erp-table">
+              <thead>
+                <tr>
+                  <th class="child-th-check">
+                    <FormCheckbox size="sm" :model-value="isAllHeadsSelected" @update:model-value="toggleSelectAllHeads" aria-label="Select All Leadership Records" />
+                  </th>
+                  <th class="child-th-no">#</th>
+                  <th class="child-th-head">Appointed Unit Head</th>
+                  <th class="child-th-start">Appointment Start</th>
+                  <th class="child-th-end">Appointment End</th>
+                  <th class="child-th-tenure">Tenure Duration</th>
+                  <th class="child-th-status">Leadership Status</th>
+                  <th class="child-th-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr 
+                  v-for="(head, idx) in selectedUnit.heads_history" 
+                  :key="head.id"
+                  class="erp-row"
+                  :class="{ 'row-selected': selectedHeadRowIds.includes(head.id) }"
                 >
-                  <template #trigger="{ toggle }">
-                    <button
-                      type="button"
-                      class="btn-action-dots"
-                      aria-label="Actions"
-                      @click.stop="toggle"
-                    >
-                      <MoreVertical :size="16" />
-                    </button>
-                  </template>
-                </BaseDropdownMenu>
-                </td>
-              </tr>
+                  <td class="child-th-check" @click.stop>
+                    <FormCheckbox size="sm" :model-value="selectedHeadRowIds.includes(head.id)" @update:model-value="toggleHeadSelection(head.id)" aria-label="Select row" />
+                  </td>
 
-              <tr v-if="selectedUnit.heads_history.length === 0">
-                <td colspan="8" class="empty-state-cell">
-                  <User :size="20" class="empty-icon" />
-                  <p>No historical leadership appointments recorded for this unit.</p>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                  <td class="child-th-no tabular-nums text-xs text-slate-500">{{ idx + 1 }}</td>
+
+                  <td class="child-th-head">
+                    <div class="head-profile-cell">
+                      <img :src="head.employee_avatar" class="head-avatar" alt="" />
+                      <div class="head-meta">
+                        <span class="head-name font-medium">{{ head.employee_name }}</span>
+                        <span class="head-sub text-xs text-slate-500 tabular-nums">{{ head.employee_number }} · {{ head.job_title }}</span>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td class="child-th-start tabular-nums text-xs">{{ head.start_date }}</td>
+
+                  <td class="child-th-end">
+                    <span v-if="!head.end_date" class="current-head-badge">Current Incumbent</span>
+                    <span v-else class="tabular-nums text-xs text-slate-600">{{ head.end_date }}</span>
+                  </td>
+
+                  <td class="child-th-tenure text-xs text-slate-700">{{ head.tenure }}</td>
+
+                  <td class="child-th-status">
+                    <BaseBadge 
+                      :color="!head.end_date ? 'success' : 'gray'"
+                      size="sm"
+                    >
+                      {{ !head.end_date ? 'Active Head' : 'Past Head' }}
+                    </BaseBadge>
+                  </td>
+
+                  <td class="child-th-actions" @click.stop>
+                    <BaseDropdownMenu
+                    :items="[
+                      { key: 'act-0', label: 'Edit', icon: Edit2, onClick: () => { closeMenus(); } },
+                      ...((!head.end_date) ? [{ key: 'act-1', label: 'End Tenure', icon: Clock, destructive: true, onClick: () => { head.end_date = new Date().toISOString().split('T')[0]; closeMenus(); showToast('Appointment ended.');; } }] : [])
+                    ]"
+                    align="right"
+                    minWidth="176px"
+                  >
+                    <template #trigger="{ toggle }">
+                      <button
+                        type="button"
+                        class="btn-action-dots"
+                        aria-label="Actions"
+                        @click.stop="toggle"
+                      >
+                        <MoreVertical :size="16" />
+                      </button>
+                    </template>
+                  </BaseDropdownMenu>
+                  </td>
+                </tr>
+
+                <tr v-if="selectedUnit.heads_history.length === 0">
+                  <td colspan="8" class="empty-state-cell">
+                    <User :size="20" class="empty-icon" />
+                    <p>No historical leadership appointments recorded for this unit.</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 

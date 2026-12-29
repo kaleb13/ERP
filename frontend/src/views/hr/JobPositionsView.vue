@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormToggle from '../../components/common/forms/FormToggle.vue';
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import BaseDropdownMenu from '../../components/common/overlays/BaseDropdownMenu.vue';
 import { useRouter } from 'vue-router';
@@ -669,7 +670,7 @@ const paginatedJobPositions = computed(() => {
               </td>
 
               <td v-if="isColumnVisible('is_key')" class="col-key">
-                <span class="text-tertiary">{{ item.is_key_position ? 'Yes' : 'No' }}</span>
+                <FormToggle :model-value="Boolean(item.is_key_position)" size="sm" disabled :label="item.is_key_position ? 'Yes' : 'No'" />
               </td>
 
               <td v-if="isColumnVisible('guarantee')" class="col-guarantee">
@@ -859,38 +860,40 @@ const paginatedJobPositions = computed(() => {
             <span class="req-count">{{ selectedPositionForDetail.requirements.length }} Requirements</span>
           </div>
 
-          <table class="req-table">
-            <thead>
-              <tr>
-                <th style="width: 150px;">Requirement Type</th>
-                <th>Specification & Catalogue Link</th>
-                <th style="width: 110px;">Mandatory</th>
-                <th style="width: 110px;">Weight (%)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="r in selectedPositionForDetail.requirements" :key="r.id">
-                <td class="req-type tabular-nums">{{ r.requirement_type }}</td>
-                <td class="req-desc">
-                  <div class="desc-stack">
-                    <span class="desc-main">{{ r.description }}</span>
-                    <span v-if="r.catalogue_code" class="catalogue-badge tabular-nums">{{ r.catalogue_code }}</span>
-                    <span v-else-if="r.field_of_study_id" class="catalogue-badge tabular-nums">FIELD_OF_STUDY: ID #{{ r.field_of_study_id }}</span>
-                    <span v-else-if="r.min_value" class="catalogue-badge tabular-nums">Min Threshold: {{ r.min_value }}</span>
-                  </div>
-                </td>
-                <td class="req-mand">
-                  <span class="mand-text" :class="r.is_mandatory ? 'mand-yes' : 'mand-no'">
-                    {{ r.is_mandatory ? 'Must Have' : 'Preferred' }}
-                  </span>
-                </td>
-                <td class="req-weight tabular-nums">{{ r.weight || '--' }}%</td>
-              </tr>
-              <tr v-if="selectedPositionForDetail.requirements.length === 0">
-                <td colspan="4" class="req-empty">No recruitment requirements configured for this seat.</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll-x">
+            <table class="req-table">
+              <thead>
+                <tr>
+                  <th style="width: 150px;">Requirement Type</th>
+                  <th>Specification & Catalogue Link</th>
+                  <th style="width: 110px;">Mandatory</th>
+                  <th style="width: 110px;">Weight (%)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="r in selectedPositionForDetail.requirements" :key="r.id">
+                  <td class="req-type tabular-nums">{{ r.requirement_type }}</td>
+                  <td class="req-desc">
+                    <div class="desc-stack">
+                      <span class="desc-main">{{ r.description }}</span>
+                      <span v-if="r.catalogue_code" class="catalogue-badge tabular-nums">{{ r.catalogue_code }}</span>
+                      <span v-else-if="r.field_of_study_id" class="catalogue-badge tabular-nums">FIELD_OF_STUDY: ID #{{ r.field_of_study_id }}</span>
+                      <span v-else-if="r.min_value" class="catalogue-badge tabular-nums">Min Threshold: {{ r.min_value }}</span>
+                    </div>
+                  </td>
+                  <td class="req-mand">
+                    <span class="mand-text" :class="r.is_mandatory ? 'mand-yes' : 'mand-no'">
+                      {{ r.is_mandatory ? 'Must Have' : 'Preferred' }}
+                    </span>
+                  </td>
+                  <td class="req-weight tabular-nums">{{ r.weight || '--' }}%</td>
+                </tr>
+                <tr v-if="selectedPositionForDetail.requirements.length === 0">
+                  <td colspan="4" class="req-empty">No recruitment requirements configured for this seat.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </template>
 
