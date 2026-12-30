@@ -1,8 +1,8 @@
 <!-- The logged-in employee's own activities, as a board by status or a table. A scorecard's whole plan is the Action Plan tab of its page. -->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
-import { ArrowDown, ArrowUp, ChevronDown, ChevronsLeftRight, ChevronsRightLeft, ClipboardList, Flag, Lock, MoreVertical, Palette, Plus, RectangleHorizontal } from 'lucide-vue-next';
+import { useRoute, useRouter } from 'vue-router';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeftRight, ChevronsRightLeft, ClipboardList, Flag, Lock, MoreVertical, Palette, Plus, RectangleHorizontal } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
 import BaseTabs from '../../components/common/navigation/BaseTabs.vue';
 import AppDataTable, { type ColumnDef, type SortOption } from '../../components/common/tables/AppDataTable.vue';
@@ -14,18 +14,20 @@ import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
 import BaseDropdownMenu from '../../components/common/overlays/BaseDropdownMenu.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import { useAvailableHeight } from '../../composables/useAvailableHeight';
-import { useDragCard } from '../../composables/useDragCard';
+import { placeAt, useDragCard } from '../../composables/useDragCard';
 import { useTouchDrag } from '../../composables/useTouchDrag';
-import { formatDisplayDate } from '../../utils/dateFormat';
+import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import ActivityPopups from './ActivityPopups.vue';
 import { pmsEntitiesCatalog } from './performancePeriodData';
 import { getEmployeeRefById, getPeriodRefById, SIGNED_IN_EMPLOYEE_ID, scorecardsStore, type ScorecardRecord } from './scorecardData';
-import { dueText, resultText, scorecardPlanPath } from './useActivityActions';
+import { activityMetText, dueText, resultText, scorecardPlanPath } from './useActivityActions';
 import {
   activityStateOptions,
   possibleActivityStates,
+  boardOrderStore,
   computeActivityProgressPercent,
   addDays,
+  addMonths,
   dueTarget,
   endOfWeek,
   nextDue,
@@ -60,9 +62,13 @@ const changeStatus = (a: ScorecardActivityRecord, to?: ActivityState, anchorEl?:
 
 /** Links from elsewhere name the activity in the address. */
 const route = useRoute();
+const router = useRouter();
 function openLinked() {
   const linked = scorecardActivitiesStore.value.find((a) => String(a.id) === route.query.activity);
-  if (linked && route.path === '/pms/action-plans') openActivity(linked);
+  if (!linked || route.path !== '/pms/action-plans') return;
+  openActivity(linked);
+  // The address is used once, so the same notification opens it again after it is closed
+  void router.replace({ path: route.path });
 }
 onMounted(openLinked);
 watch(() => route.query.activity, openLinked, { flush: 'post' });
@@ -117,32 +123,50 @@ const attentionOptions = [
   { value: 'late', label: 'Late' }
 ];
 
-/** What to work on now. Late work stays in both, since it still needs doing. */
-type DueView = 'all' | 'week' | 'today';
+/** The days on the board: one date and how much around it. */
+type DueView = 'all' | 'day' | 'week' | 'month';
 const dueView = ref<DueView>('week');
-const isDueIn = (a: ScorecardActivityRecord, view: DueView): boolean => {
+const dueDate = ref(todayIso());
+const dueRange = computed<{ start: string; end: string }>(() => {
+  const at = dueDate.value;
+  if (dueView.value === 'day') return { start: at, end: at };
+  if (dueView.value === 'week') return { start: addDays(endOfWeek(at), -6), end: endOfWeek(at) };
+  const start = `${at.slice(0, 8)}01`;
+  return { start, end: addDays(addMonths(start, 1), -1) };
+});
+const isNow = computed(() => dueRange.value.start <= todayIso() && todayIso() <= dueRange.value.end);
+/** Late work stays in view now; other days show only their own work. */
+const isDueIn = (a: ScorecardActivityRecord): boolean => {
+  if (dueView.value === 'all') return true;
   const due = nextDue(a);
-  return view === 'all' || (due !== '' && due <= (view === 'today' ? todayIso() : endOfWeek(todayIso())));
+  const { start, end } = dueRange.value;
+  return due !== '' && due <= end && (isNow.value || due >= start);
 };
 /** Work closed in the same days stays in view, so a card moved to Done does not vanish. */
-const isClosedIn = (a: ScorecardActivityRecord, view: DueView): boolean =>
-  !isOpenActivity(a) && (a.logs[0]?.changed_at ?? '') >= (view === 'today' ? todayIso() : addDays(endOfWeek(todayIso()), -6));
-const dueLabels: Record<DueView, string> = { all: 'All Dates', week: 'This Week', today: 'Today' };
-const dueKeys = Object.keys(dueLabels) as DueView[];
-const dueTabs = computed(() =>
-  dueKeys.map((id) => ({
-    id,
-    label: id === 'all' ? 'All' : dueLabels[id],
-    count: id === 'all' ? undefined : rows.value.filter((r) => isDueIn(r.activity, id)).length
-  }))
-);
-const dueItems = computed(() =>
-  dueKeys.map((key) => ({
-    key,
-    label: dueLabels[key],
-    selected: dueView.value === key,
-    onClick: () => (dueView.value = key)
-  }))
+const isClosedIn = (a: ScorecardActivityRecord): boolean => {
+  const closed = (a.logs[0]?.changed_at ?? '').slice(0, 10);
+  return !isOpenActivity(a) && closed >= dueRange.value.start && closed <= dueRange.value.end;
+};
+const stepDue = (by: 1 | -1) => {
+  const days = dueView.value === 'week' ? 7 : 1;
+  dueDate.value = dueView.value === 'month' ? addMonths(dueDate.value, by) : addDays(dueDate.value, by * days);
+};
+const rangeText = computed(() => {
+  const { start, end } = dueRange.value;
+  if (dueView.value === 'all') return 'All Dates';
+  if (dueView.value === 'day') return formatDisplayDate(start);
+  if (dueView.value === 'week') return formatDisplayDateRange(start, end);
+  return new Date(`${start}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+});
+const dueTabs: { id: DueView; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'day', label: 'Day' },
+  { id: 'week', label: 'Week' },
+  { id: 'month', label: 'Month' }
+];
+const dueUnit = computed(() => dueTabs.find((t) => t.id === dueView.value)!.label);
+const emptyText = computed(() =>
+  !isNow.value ? 'Nothing is due then' : dueView.value === 'day' ? 'Nothing is due today' : `Nothing is due this ${dueView.value}`
 );
 
 const filterRole = ref('');
@@ -152,6 +176,11 @@ const roleOptions = [
   { value: 'support', label: 'Support' },
   { value: 'accountable', label: 'Accountable' }
 ];
+/** Whose task it is and what is asked of the user, for the badge on work that is not their own. */
+const roleTip = (row: { myRole: MyRole; owner: string }): string =>
+  row.myRole === 'support'
+    ? `${row.owner}'s task. You help with it.`
+    : `${row.owner}'s task. You answer for its result.`;
 const roleLabel = (role: MyRole) => roleOptions.find((o) => o.value === role)?.label ?? '';
 
 const searchQuery = ref('');
@@ -167,7 +196,7 @@ const currentPage = ref(1);
 const perPage = ref(10);
 
 watch(
-  [activityView, dueView, filterRole, searchQuery, filterScorecard, filterStatus, filterPeriod, filterEntity, filterState],
+  [activityView, dueView, dueDate, filterRole, searchQuery, filterScorecard, filterStatus, filterPeriod, filterEntity, filterState],
   () => {
     currentPage.value = 1;
   }
@@ -224,6 +253,8 @@ const resetFilters = () => {
   filterState.value = 'active';
 };
 
+// What is filtered stays readable, and removable, with the panel closed
+
 const filteredRows = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
   const dir = sortOrder.value === 'asc' ? 1 : -1;
@@ -231,7 +262,7 @@ const filteredRows = computed(() => {
     .filter(
       ({ activity, card, objective, owner, period, entity, myRole }) =>
         (!activityView.value || inView[activityView.value](activity)) &&
-        (isDueIn(activity, dueView.value) || isClosedIn(activity, dueView.value)) &&
+        (isDueIn(activity) || isClosedIn(activity)) &&
         (!filterRole.value || myRole === filterRole.value) &&
         (!q || [activity.name, objective, owner, card?.name ?? '', card?.code ?? ''].some((t) => t.toLowerCase().includes(q))) &&
         (!filterScorecard.value || String(card?.id) === filterScorecard.value) &&
@@ -276,23 +307,18 @@ const isPhone = ref(Boolean(phoneQuery?.matches));
 watch(
   () => rows.value.length,
   (now, before) => {
-    if (now > before && !isDueIn(scorecardActivitiesStore.value[0], dueView.value)) dueView.value = 'all';
+    if (now > before && !isDueIn(scorecardActivitiesStore.value[0])) dueView.value = 'all';
   }
 );
 
-// With room the top section shows tabs and the full Filter button; without it a dropdown and an icon.
 // The page is measured, not the window, because the sidebar takes room too.
-const ROOMY = 1080;
 const page = ref<HTMLElement | null>(null);
-const isNarrow = ref(false);
 /** Too small for the tools and a worded Create button on one line. */
 const isTiny = ref(false);
-const isTight = computed(() => isPhone.value || isNarrow.value);
 let pageObserver: ResizeObserver | null = null;
 onMounted(() => {
   if (typeof ResizeObserver === 'undefined' || !page.value) return;
   pageObserver = new ResizeObserver(([entry]) => {
-    isNarrow.value = entry.contentRect.width < ROOMY;
     isTiny.value = entry.contentRect.width < 360;
   });
   pageObserver.observe(page.value);
@@ -372,12 +398,13 @@ function rememberSize(state: ActivityState) {
   globalThis.localStorage?.setItem(FOLD_SIZE_KEY, JSON.stringify(foldSizes.value));
 }
 function foldedHeight(state: ActivityState, count: number) {
-  const size = foldSizes.value[state];
-  if (!isFolded(state) || !size) return {};
+  // An empty one gets the smallest height, from the styles
+  if (!isFolded(state) || !count) return {};
+  const size = foldSizes.value[state] ?? { frame: 60, card: 150 };
   const open = `${Math.round(size.frame + size.card * count)}px`;
   // Never taller than the board, less its sideways scroll bar
   const bar = board.value ? board.value.offsetHeight - board.value.clientHeight : 0;
-  return { minHeight: boardHeight.value ? `min(${open}, ${boardHeight.value} - ${bar}px)` : open };
+  return { minHeight: boardHeight.value ? `max(160px, min(${open}, ${boardHeight.value} - ${bar}px))` : `max(160px, ${open})` };
 }
 function toggleFold(state: ActivityState) {
   if (!folded.value.includes(state)) rememberSize(state);
@@ -400,6 +427,37 @@ const canLift = (activity: ScorecardActivityRecord) =>
   (possibleActivityStates(activity).length > 0 || (activity.state === 'active' && Boolean(lockedText(activity))));
 const canDropOn = (state: ActivityState) => dragged.value !== null && possibleActivityStates(dragged.value).includes(state);
 
+/** A card can also be put higher or lower in its own column. */
+const canPlace = (state: ActivityState) =>
+  canDropOn(state) || (dragged.value?.activity_state === state && !lockedText(dragged.value));
+
+/** The place the held card would take in the column under it; -1 on a folded one, which has no places. */
+const dropAt = ref(-1);
+const CARD_GAP = 12;
+function holdAt(column: HTMLElement | null, y: number) {
+  const list = column?.querySelector<HTMLElement>('.board-list');
+  if (!list) return (dropAt.value = -1);
+  const heights = [...list.querySelectorAll<HTMLElement>('.board-card')].map((card) => card.offsetHeight);
+  const start = parseFloat(getComputedStyle(list).paddingTop) || 0;
+  return (dropAt.value = placeAt(heights, y - list.getBoundingClientRect().top + list.scrollTop - start, CARD_GAP));
+}
+/** Beside its own place nothing would change, so no space opens there. */
+const roomStyle = (column: { value: ActivityState; rows: ActivityRow[] }, at: number) => {
+  const own = column.rows.findIndex((r) => r.activity.id === dragged.value?.id);
+  const opens = dropTarget.value === column.value && dropAt.value === at && (own < 0 || (at !== own && at !== own + 1));
+  return opens ? { height: `${liftedHeight.value}px`, marginTop: '0', opacity: 1 } : undefined;
+};
+/** The other cards keep the order they are seen in; ones hidden by a filter follow. */
+function putCard(id: number, state: ActivityState, at: number) {
+  const seen = boardColumns.value.find((column) => column.value === state)?.rows.map((r) => r.activity.id) ?? [];
+  if (at < 0) return;
+  const placed = [...seen.slice(0, at).filter((x) => x !== id), id, ...seen.slice(at).filter((x) => x !== id)];
+  const rest = (boardOrderStore.value[state] ?? []).filter((x) => !placed.includes(x));
+  boardOrderStore.value = { ...boardOrderStore.value, [state]: [...placed, ...rest] };
+}
+// Choosing a sort puts every card back in that order
+watch([sortKey, sortOrder], () => (boardOrderStore.value = {}));
+
 // A finger holds a card to lift it, then the same columns take it
 const columnAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('.board-column') ?? null;
 const touch = useTouchDrag({
@@ -409,7 +467,8 @@ const touch = useTouchDrag({
   move: (x, y) => {
     carryTo(x, y);
     const state = columnAt(x, y)?.dataset.state as ActivityState | undefined;
-    dropTarget.value = state && canDropOn(state) ? state : '';
+    dropTarget.value = state && canPlace(state) ? state : '';
+    if (state) holdAt(columnAt(x, y), y);
     blockedOver.value = state && isBlockedOn(state) ? state : '';
   },
   drop: (card, dropped) => {
@@ -419,12 +478,18 @@ const touch = useTouchDrag({
   }
 });
 
+/** The space that opens in a column is as tall as the card held over it. */
+const liftedHeight = ref(0);
+const measureLifted = (event: Event) => (liftedHeight.value = (event.currentTarget as HTMLElement).offsetHeight);
+
 function startTouch(event: TouchEvent, activity: ScorecardActivityRecord) {
+  measureLifted(event);
   if (canLift(activity)) touch.start(event, () => (dragged.value = activity));
 }
 
 function startDrag(event: DragEvent, activity: ScorecardActivityRecord) {
   if (touch.isTouching()) return event.preventDefault();
+  measureLifted(event);
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', activity.name);
@@ -436,9 +501,10 @@ function startDrag(event: DragEvent, activity: ScorecardActivityRecord) {
 
 function dragOver(event: DragEvent, state: ActivityState) {
   blockedOver.value = isBlockedOn(state) ? state : '';
-  if (!canDropOn(state)) return;
+  if (!canPlace(state)) return;
   event.preventDefault();
   dropTarget.value = state;
+  holdAt(event.currentTarget as HTMLElement, event.clientY);
 }
 
 function leaveColumn(event: DragEvent, state: ActivityState) {
@@ -458,14 +524,16 @@ function endDrag(card?: HTMLElement) {
 
 function moveTo(state: ActivityState, column?: HTMLElement | null) {
   const activity = dragged.value;
-  if (!activity || !canDropOn(state)) return endDrag();
+  if (!activity || !canPlace(state)) return endDrag();
+  putCard(activity.id, state, dropAt.value);
+  if (activity.activity_state === state) return endDrag();
   const head = column?.querySelector<HTMLElement>('.board-head, .board-fold');
   endDrag();
   changeStatus(activity, state, head);
 }
 
 function dropOn(event: DragEvent, state: ActivityState) {
-  if (!canDropOn(state)) return;
+  if (!canPlace(state)) return;
   event.preventDefault();
   moveTo(state, event.currentTarget as HTMLElement);
 }
@@ -474,7 +542,7 @@ function dropOn(event: DragEvent, state: ActivityState) {
 const rareStates: ActivityState[] = ['dropped', 'carried_over'];
 const toCard = (r: ActivityRow) => ({ ...r, roles: rolesOn(r.activity), reportDue: Boolean(dueTarget(r.activity)) });
 
-/** On a phone, Today and This Week are a plain list by day instead of columns to swipe through. */
+/** On a phone, a day, week or month is a plain list by day instead of columns to swipe through. */
 const asDays = computed(() => isPhone.value && dueView.value !== 'all');
 const dayLabel = (iso: string) => {
   if (iso < todayIso()) return 'Late';
@@ -494,16 +562,23 @@ const dayGroups = computed(() => {
     return { value: '' as ActivityState, label, rows: cards, due: 0 };
   });
 });
+/** The flag means the same on a card and on a folded column. */
+const dueCountText = (count: number): string => (count === 1 ? '1 report due' : `${count} reports due`);
+const dueTip = (row: { notMine: boolean; owner: string }): string =>
+  row.notMine ? `Waiting for ${row.owner} to enter the result` : 'The result is due. Click to enter it.';
+
 const boardGroups = computed(() => (asDays.value ? dayGroups.value : boardColumns.value));
 
 const boardColumns = computed(() =>
   activityStateOptions
     .map((s) => {
+      const placed = boardOrderStore.value[s.value] ?? [];
+      const place = (r: ActivityRow) => (placed.includes(r.activity.id) ? placed.indexOf(r.activity.id) : placed.length);
       const inColumn = filteredRows.value
         .filter((r) => r.activity.activity_state === s.value)
         .map(toCard)
-        // Work waiting for a report comes first; the chosen order decides the rest
-        .sort((a, b) => Number(b.reportDue) - Number(a.reportDue));
+        // Cards put somewhere by hand stay there, then work waiting for a report, then the chosen order
+        .sort((a, b) => place(a) - place(b) || Number(b.reportDue) - Number(a.reportDue));
       return { ...s, rows: inColumn, due: inColumn.filter((r) => r.reportDue).length };
     })
     .filter((column) => column.rows.length > 0 || !rareStates.includes(column.value) || canDropOn(column.value))
@@ -526,14 +601,13 @@ const handleToggleColumn = (key: string) => {
     <AppDataTable
       v-model:view="viewMode"
       :viewStorageKey="VIEW_KEY"
+      subtitle="Your own activities, the ones you support, and the ones you are accountable for."
       :cardsOnPage="true"
       title="Action Plans"
-      subtitle="Your own activities, the ones you support, and the ones you are accountable for."
       v-model:searchQuery="searchQuery"
       searchPlaceholder="Search activity..."
       :showFilter="true"
       :filterCount="activeFilterCount"
-      :filterIconOnly="isTight"
       :showSort="!showBoard"
       :sortOptions="sortOptions"
       v-model:currentSort="sortKey"
@@ -551,24 +625,7 @@ const handleToggleColumn = (key: string) => {
       @toggleColumn="handleToggleColumn"
       @resetFilter="resetFilters"
     >
-      <template #before-filter>
-        <BaseTabs v-if="!isTight" v-model="dueView" :tabs="dueTabs" size="sm" aria-label="Due" />
-        <BaseDropdownMenu v-else-if="!isPhone" :items="dueItems" align="left">
-          <template #trigger="{ toggle, isOpen }">
-            <AppButton
-              variant="secondary-gray"
-              size="sm"
-              class="board-due-btn"
-              aria-haspopup="menu"
-              :aria-expanded="isOpen"
-              :aria-label="`Due: ${dueLabels[dueView]}`"
-              @click.stop="toggle"
-            >
-              {{ dueLabels[dueView] }}
-              <template #icon-right><ChevronDown :size="14" /></template>
-            </AppButton>
-          </template>
-        </BaseDropdownMenu>
+      <template #toolbar-right>
         <!-- One click changes the mode; the icon shows the mode the cards are in -->
         <BaseTooltip v-if="showBoard" :text="isColorful ? 'Switch to Plain Cards' : 'Switch to Colorful Cards'">
           <AppButton
@@ -585,10 +642,24 @@ const handleToggleColumn = (key: string) => {
         </BaseTooltip>
       </template>
 
-      <!-- On a phone the tabs have their own row under the tools -->
-      <template v-if="isPhone" #pre-table>
-        <div class="due-tabs-row">
-          <BaseTabs v-model="dueView" :tabs="dueTabs" size="sm" full-width aria-label="Due" />
+      <!-- The dates shown; the arrows work like the ones on the calendar page -->
+      <template #below-title>
+        <div class="dates-row">
+          <div class="due-stepper" role="group" aria-label="Dates shown">
+            <BaseTooltip v-if="dueView !== 'all'" :text="`Previous ${dueUnit}`">
+              <AppButton variant="secondary-gray-circle" size="sm" :iconOnly="true" :aria-label="`Previous ${dueUnit}`" @click="stepDue(-1)">
+                <ChevronLeft :size="16" />
+              </AppButton>
+            </BaseTooltip>
+            <span class="due-range tabular-nums" aria-live="polite">{{ rangeText }}</span>
+            <BaseTooltip v-if="dueView !== 'all'" :text="`Next ${dueUnit}`">
+              <AppButton variant="secondary-gray-circle" size="sm" :iconOnly="true" :aria-label="`Next ${dueUnit}`" @click="stepDue(1)">
+                <ChevronRight :size="16" />
+              </AppButton>
+            </BaseTooltip>
+            <AppButton v-if="dueView !== 'all' && !isNow" variant="secondary-gray" size="sm" @click="dueDate = todayIso()">Today</AppButton>
+          </div>
+          <BaseTabs v-model="dueView" :tabs="dueTabs" size="sm" :full-width="isPhone" aria-label="Due" />
         </div>
       </template>
 
@@ -678,9 +749,9 @@ const handleToggleColumn = (key: string) => {
       </template>
 
       <template #cards>
-        <div ref="board" class="board" :class="{ 'is-carrying': dragged, 'is-colorful': isColorful, 'is-days': asDays }" :style="{ maxHeight: boardHeight }">
+        <div ref="board" class="board" :class="{ 'is-carrying': dragged, 'is-colorful': isColorful, 'is-days': asDays }" :style="asDays ? { maxHeight: boardHeight } : { height: boardHeight }">
           <p v-if="asDays && !boardGroups.length" class="board-empty">
-            {{ dueView === 'today' ? 'Nothing is due today' : 'Nothing is due this week' }}
+            {{ emptyText }}
           </p>
           <section
             v-for="column in boardGroups"
@@ -706,13 +777,14 @@ const handleToggleColumn = (key: string) => {
               class="board-fold"
               aria-expanded="false"
               :aria-label="`Expand ${column.label}`"
-              title="Expand"
               @click="toggleFold(column.value)"
             >
-              <ChevronsLeftRight :size="16" />
+              <BaseTooltip text="Expand"><ChevronsLeftRight :size="16" /></BaseTooltip>
               <span class="board-title board-fold-text">{{ column.label }}</span>
               <span class="cell-subtext board-fold-text tabular-nums">{{ column.rows.length }}</span>
-              <Flag v-if="column.due" :size="14" class="board-flag-icon" />
+              <BaseTooltip v-if="column.due" :text="dueCountText(column.due)">
+                <Flag :size="14" class="board-flag-icon" role="img" :aria-label="dueCountText(column.due)" />
+              </BaseTooltip>
             </button>
             <template v-else>
               <header class="board-head">
@@ -733,100 +805,107 @@ const handleToggleColumn = (key: string) => {
                 </span>
               </header>
               <div class="board-list">
-                <p v-if="column.rows.length === 0 && column.value !== 'planned'" class="board-empty">Nothing here</p>
-                <article
-                  v-for="row in column.rows"
-                  :key="row.activity.id"
-                  class="board-card"
-                  :style="asDays ? cardTint(row.activity.activity_state) : undefined"
-                  :class="{ 'is-dragged': dragged?.id === row.activity.id }"
-                  :draggable="canLift(row.activity)"
-                  @dragstart="startDrag($event, row.activity)"
-                  @dragend="endDrag($event.currentTarget as HTMLElement)"
-                  @touchstart="startTouch($event, row.activity)"
-                  @touchmove="touch.follow"
-                  @touchend="touch.end"
-                  @touchcancel="touch.end"
-                  @contextmenu="touch.isTouching() && $event.preventDefault()"
-                  tabindex="0"
-                  @click="openActivity(row.activity)"
-                  @keydown.enter.self="openActivity(row.activity)"
-                >
-                  <!-- The user's own part, above the name so it never reads as the owner's -->
-                  <BaseBadge v-if="row.notMine" class="board-my-role" :color="row.myRole === 'support' ? 'blue' : 'indigo'" size="sm">
-                    {{ roleLabel(row.myRole) }}
-                  </BaseBadge>
-
-                  <div class="lead-text-stack">
-                    <div class="board-card-top">
-                      <span
-                        class="cell-primary-title"
-                        :class="{ 'is-cut': row.reportDue }"
-                        :title="row.reportDue ? row.activity.name : undefined"
-                      >{{ row.activity.name }}</span>
-                      <BaseBadge
-                        v-if="row.reportDue"
-                        class="board-due"
-                        color="warning"
-                        size="sm"
-                        :clickable="!row.notMine"
-                        :title="row.notMine ? `Waiting for ${row.owner}` : 'Click to enter the result'"
-                        @click="(e: MouseEvent) => row.notMine || (e.stopPropagation(), report(row.activity))"
-                      >
-                        Report Due
-                      </BaseBadge>
-                      <BaseTooltip v-if="row.locked" :text="row.locked" class="board-lock">
-                        <Lock :size="14" role="img" :aria-label="row.locked" />
-                      </BaseTooltip>
-                    </div>
-                    <span class="cell-subtext">{{ row.objective }}</span>
-                  </div>
-
-                  <span v-if="row.activity.target_value !== null" class="tertiary-plain-text tabular-nums">
-                    Result: <span class="board-result">{{ resultText(row.activity) }}</span>
-                  </span>
-
-                  <div class="board-card-line">
-                    <span class="tertiary-plain-text tabular-nums" :class="{ 'is-late': isLateActivity(row.activity) }">
-                      {{ row.activity.is_continuous || !row.activity.due_date ? dueText(row.activity) : `Due ${dueText(row.activity)}` }}
-                    </span>
-                    <!-- A list by day has no status columns, so the card says its status -->
-                    <BaseBadge
-                      v-if="asDays"
-                      :color="getActivityStateColor(row.activity.activity_state)"
-                      size="sm"
-                      :clickable="possibleActivityStates(row.activity).length > 0"
-                      title="Click to change status"
-                      @click.stop="changeStatus(row.activity)"
-                    >
-                      {{ getActivityStateLabel(row.activity.activity_state) }}
-                    </BaseBadge>
-                  </div>
-
-                  <!-- Whose work it is, when it is not the user's -->
-                  <div v-if="row.owner !== me" class="board-owner">
-                    <BaseAvatar :src="row.ownerPhoto" :name="row.owner" size="xs" shape="circle" />
-                    <span class="board-result is-cut" :title="row.owner">{{ row.owner }}</span>
-                    <span class="tertiary-plain-text board-owner-label">Owner</span>
-                  </div>
-
-                  <!-- Only on cards that other people, units or committees have a role on -->
-                  <AvatarGroup
-                    v-if="row.roles.others"
-                    class="board-roles"
-                    :items="row.roles.items"
-                    :max="3"
-                    size="xs"
-                    :showRosterMenu="true"
-                    rosterTitle="Linked Roles"
-                    :aria-label="`Linked roles on ${row.activity.name}`"
+                <p v-if="column.rows.length === 0 && column.value !== 'planned' && dropTarget !== column.value" class="board-empty">Nothing here</p>
+                <template v-for="(row, at) in column.rows" :key="row.activity.id">
+                  <!-- Opens up where a card is held, to show the place it will take -->
+                  <div v-if="!asDays" class="board-drop-room" :style="roomStyle(column, at)" aria-hidden="true" />
+                  <article
+                    class="board-card"
+                    :style="asDays ? cardTint(row.activity.activity_state) : undefined"
+                    :class="{ 'is-dragged': dragged?.id === row.activity.id }"
+                    :draggable="canLift(row.activity)"
+                    @dragstart="startDrag($event, row.activity)"
+                    @dragend="endDrag($event.currentTarget as HTMLElement)"
+                    @touchstart="startTouch($event, row.activity)"
+                    @touchmove="touch.follow"
+                    @touchend="touch.end"
+                    @touchcancel="touch.end"
+                    @contextmenu="touch.isTouching() && $event.preventDefault()"
+                    tabindex="0"
+                    @click="openActivity(row.activity)"
+                    @keydown.enter.self="openActivity(row.activity)"
                   >
-                    <template #label>
-                      <span class="board-roles-label">Linked Roles</span>
-                      <ChevronDown :size="16" class="board-roles-chevron" />
-                    </template>
-                  </AvatarGroup>
-                </article>
+                    <!-- The user's own part, above the name so it never reads as the owner's -->
+                    <BaseTooltip v-if="row.notMine" class="board-my-role" :text="roleTip(row)">
+                      <BaseBadge :color="row.myRole === 'support' ? 'blue' : 'indigo'" size="sm">
+                        {{ roleLabel(row.myRole) }}
+                      </BaseBadge>
+                    </BaseTooltip>
+
+                    <div class="lead-text-stack">
+                      <div class="board-card-top">
+                        <span
+                          class="cell-primary-title"
+                          :class="{ 'is-cut': row.reportDue }"
+                          :title="row.reportDue ? row.activity.name : undefined"
+                        >{{ row.activity.name }}</span>
+                        <BaseTooltip v-if="row.reportDue" class="board-due" :text="dueTip(row)">
+                          <BaseBadge
+                            color="warning"
+                            size="sm"
+                            :clickable="!row.notMine"
+                            @click="(e: MouseEvent) => row.notMine || (e.stopPropagation(), report(row.activity))"
+                          >
+                            <template #icon-left><Flag :size="12" /></template>
+                            Report Due
+                          </BaseBadge>
+                        </BaseTooltip>
+                        <BaseTooltip v-if="row.locked" :text="row.locked" class="board-lock">
+                          <Lock :size="14" role="img" :aria-label="row.locked" />
+                        </BaseTooltip>
+                      </div>
+                      <span class="cell-subtext">{{ row.objective }}</span>
+                    </div>
+
+                    <span v-if="row.activity.target_value !== null" class="tertiary-plain-text tabular-nums">
+                      Result: <span class="board-result">{{ resultText(row.activity) }}</span>
+                      <!-- Only on finished work; a percentage on work still going reads as its status -->
+                      <span v-if="row.activity.activity_state === 'done' && activityMetText(row.activity)" class="board-met">{{ activityMetText(row.activity) }}</span>
+                    </span>
+
+                    <div class="board-card-line">
+                      <span class="tertiary-plain-text tabular-nums" :class="{ 'is-late': isLateActivity(row.activity) }">
+                        {{ row.activity.is_continuous || !row.activity.due_date ? dueText(row.activity) : `Due ${dueText(row.activity)}` }}
+                      </span>
+                      <!-- A list by day has no status columns, so the card says its status -->
+                      <BaseBadge
+                        v-if="asDays"
+                        :color="getActivityStateColor(row.activity.activity_state)"
+                        size="sm"
+                        :clickable="possibleActivityStates(row.activity).length > 0"
+                        title="Click to change status"
+                        @click.stop="changeStatus(row.activity)"
+                      >
+                        {{ getActivityStateLabel(row.activity.activity_state) }}
+                      </BaseBadge>
+                    </div>
+
+                    <!-- Whose work it is, when it is not the user's -->
+                    <div v-if="row.owner !== me" class="board-owner">
+                      <BaseAvatar :src="row.ownerPhoto" :name="row.owner" size="xs" shape="circle" />
+                      <span class="board-result is-cut" :title="row.owner">{{ row.owner }}</span>
+                      <span class="tertiary-plain-text board-owner-label">Owner</span>
+                    </div>
+
+                    <!-- Only on cards that other people, units or committees have a role on -->
+                    <AvatarGroup
+                      v-if="row.roles.others"
+                      class="board-roles"
+                      :items="row.roles.items"
+                      :max="3"
+                      size="xs"
+                      :showRosterMenu="true"
+                      rosterTitle="Linked Roles"
+                      :aria-label="`Linked roles on ${row.activity.name}`"
+                    >
+                      <template #label>
+                        <span class="board-roles-label">Linked Roles</span>
+                        <ChevronDown :size="16" class="board-roles-chevron" />
+                      </template>
+                    </AvatarGroup>
+                  </article>
+                </template>
+                <div v-if="!asDays" class="board-drop-room" :style="roomStyle(column, column.rows.length)" aria-hidden="true" />
                 <!-- New work always starts as Planned, so only this column has it; it is also its empty state -->
                 <button v-if="column.value === 'planned'" type="button" class="board-plan" @click="popups?.create()">
                   <Plus :size="18" />
@@ -1135,11 +1214,12 @@ const handleToggleColumn = (key: string) => {
   outline-offset: 2px;
 }
 
-/* Columns share the width and scroll sideways once they get too narrow */
+/* Columns share the width and scroll sideways once they get too narrow. Each is as tall as its own cards. */
 .board {
   display: flex;
+  align-items: flex-start;
   gap: 12px;
-  overflow-x: auto;
+  overflow: auto hidden;
 }
 
 .board-column {
@@ -1148,11 +1228,47 @@ const handleToggleColumn = (key: string) => {
   flex: 1 0 272px;
   flex-direction: column;
   gap: 12px;
+  box-sizing: border-box;
   min-width: 0;
+  min-height: 160px;
+  max-height: 100%;
   padding: 8px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
   border-radius: 12px;
   background: var(--alias-color-background-primary, #fafafa);
+}
+
+/* A short column still takes a card dropped in the empty space below it */
+.board.is-carrying:not(.is-days) .board-column::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 100vh;
+}
+
+/* The place the card will take: as tall as the card, and dashed like the place it came from */
+.board-drop-room {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  height: 0;
+  margin-top: -12px;
+  outline: 1px dashed var(--alias-color-border-primary, #d4d4d4);
+  outline-offset: -1px;
+  border-radius: 14px;
+  opacity: 0;
+}
+
+/* Only while carrying: after the drop the card stands there at once */
+.is-carrying .board-drop-room {
+  transition: height 0.2s ease-out, margin-top 0.2s ease-out, opacity 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-carrying .board-drop-room {
+    transition: none;
+  }
 }
 
 /* Cards scroll inside their column; the title stays */
@@ -1351,9 +1467,33 @@ const handleToggleColumn = (key: string) => {
   color: var(--qmt-badge-error-icon, #e7000b);
 }
 
-/* As tall as the filter button beside it */
-.board-due-btn.board-due-btn {
-  height: 36px;
+/* The dates shown, with an arrow on each side */
+.due-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Outlined circles, like the arrows on the calendar page */
+.due-stepper :deep(.qmt-btn--secondary-gray-circle) {
+  border: 1px solid var(--alias-color-border-primary, #d4d4d4);
+  color: var(--alias-color-text-secondary, #404040);
+}
+
+.due-range {
+  color: var(--alias-color-text-secondary, #404040);
+  font-size: var(--qmt-font-size-md, 14px);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* The empty third part keeps the tabs in the centre */
+.dates-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px 24px;
 }
 
 /* On phones Filter shrinks to 34px, and so do these */
@@ -1363,9 +1503,11 @@ const handleToggleColumn = (key: string) => {
     height: 34px;
   }
 
-  /* Lines up with the tools above it */
-  .due-tabs-row {
-    padding: 2px 14px 14px;
+  /* The tabs come first, with the dates below them */
+  .dates-row {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
   }
 }
 
@@ -1397,6 +1539,11 @@ const handleToggleColumn = (key: string) => {
 
 .board-result {
   color: var(--alias-color-text-secondary, #404040);
+}
+
+/* Its own line, so it never wraps halfway */
+.board-met {
+  display: block;
 }
 
 /* Shorter than a real card and dashed, so it never reads as an activity */
@@ -1533,12 +1680,15 @@ const handleToggleColumn = (key: string) => {
   /* Today and This Week: one list down the page, a heading for each day */
   .board.is-days {
     flex-direction: column;
+    align-items: stretch;
     overflow: hidden auto;
     scroll-snap-type: none;
   }
 
   .is-days .board-column {
     flex: 0 0 auto;
+    min-height: 0;
+    max-height: none;
   }
 
   .is-days .board-list {

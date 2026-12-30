@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue';
 import { purchaseRequisitionsStore } from '../views/procurement/purchaseRequisitionData';
 
-export type NotificationModule = 'procurement' | 'hr' | 'inventory';
+export type NotificationModule = 'procurement' | 'hr' | 'inventory' | 'pms';
 export type NotificationGroup = 'today' | 'yesterday';
 export type NotificationApprovalKind = 'leave_request' | 'purchase_requisition' | 'employee_movement';
 export type NotificationApprovalStatus = 'pending' | 'approved' | 'returned';
@@ -30,6 +30,59 @@ export interface NotificationItem {
 }
 
 const notifications = ref<NotificationItem[]>([
+  // Performance messages go only to people who have a part in the work, never to the one who made the change
+  {
+    id: 'notif-pms-role',
+    module: 'pms',
+    title: 'Role Given',
+    description: 'You are now Accountable for Reconcile Bank Accounts.',
+    timeLabel: '8m ago',
+    ageMinutes: 8,
+    group: 'today',
+    pinned: false,
+    read: false,
+    dismissed: false,
+    route: '/pms/action-plans?activity=4'
+  },
+  {
+    id: 'notif-pms-locked',
+    module: 'pms',
+    title: 'Scorecard Locked',
+    description: 'Finance Scorecard is locked. Its goals and targets can no longer change.',
+    timeLabel: '35m ago',
+    ageMinutes: 35,
+    group: 'today',
+    pinned: false,
+    read: false,
+    dismissed: false,
+    route: '/pms/scorecards/8'
+  },
+  {
+    id: 'notif-pms-done',
+    module: 'pms',
+    title: 'Activity Done',
+    description: 'Hana Worku finished Count Petty Cash. You are Informed on it.',
+    timeLabel: '2hr ago',
+    ageMinutes: 125,
+    group: 'today',
+    pinned: false,
+    read: false,
+    dismissed: false,
+    route: '/pms/action-plans?activity=15'
+  },
+  {
+    id: 'notif-pms-started',
+    module: 'pms',
+    title: 'Activity Started',
+    description: 'Abel Girma started Plan Cash Needs. You are Consulted on it.',
+    timeLabel: 'Yesterday',
+    ageMinutes: 1500,
+    group: 'yesterday',
+    pinned: false,
+    read: true,
+    dismissed: false,
+    route: '/pms/action-plans?activity=16'
+  },
   {
     id: 'notif-proc-pr-1',
     module: 'procurement',

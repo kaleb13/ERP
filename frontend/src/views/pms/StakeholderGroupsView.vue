@@ -27,15 +27,19 @@ import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vu
 import { useToast } from '../../composables/useToast';
 import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
-import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
+import { formatDisplayDate, formatDisplayDateRange, todayIso } from '../../utils/dateFormat';
 import { performanceReviewsStore } from './performanceReviewData';
+import { performanceSurveysStore } from './performanceSurveyData';
 import {
   stakeholderGroupsStore,
   stakeholderGroupMembersStore,
   pmsEntitiesCatalog,
-  pmsStakeholderSegmentsCatalog,
   stakeholderGroupTypeOptions,
+  allSegments,
+  closeGroup,
   getGroupTypeLabel,
+  isCurrent,
+  reopenGroup,
   getGroupTypeBadgeColor,
   getActiveGroupMembers,
   getGroupChair,
@@ -52,14 +56,19 @@ const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
 const { openStateModal } = useStatusTransitionModal();
 
+/** A group is active until its end date, so the state and the date always change together. */
+function setGroupState(row: StakeholderGroupRecord, state: 'active' | 'inactive') {
+  if (state === 'active') reopenGroup(row);
+  else closeGroup(row, todayIso());
+}
+
 const handleOpenGroupStateTransition = (row: StakeholderGroupRecord) => {
   openStateModal({
     entityType: 'Stakeholder Group',
     entityName: `${row.name} (${row.code})`,
     current: row.state,
     onApply: (nextState, reason) => {
-      row.state = nextState;
-      syncStakeholderReviewCatalogs();
+      setGroupState(row, nextState);
       toast.success(
         `Stakeholder group "${row.name}" is now ${nextState === 'active' ? 'Active' : 'Inactive'}${reason ? ` (${reason})` : ''}.`
       );
@@ -107,10 +116,10 @@ const entityOptions = computed(() =>
 const segmentOptions = computed(() => {
   const list =
     entityFilter.value.length > 0
-      ? pmsStakeholderSegmentsCatalog.filter((s) =>
+      ? allSegments().filter((s) =>
           entityFilter.value.includes(String(s.entity_id))
         )
-      : pmsStakeholderSegmentsCatalog;
+      : allSegments();
   return list.map((s) => ({ value: String(s.id), label: s.name }));
 });
 
@@ -177,7 +186,7 @@ function formatGroupWindow(row: StakeholderGroupRecord): string {
   if (row.end_date) {
     return formatDisplayDateRange(row.start_date, row.end_date);
   }
-  return `Standing · ${formatDisplayDate(row.start_date)}`;
+  return `Since ${formatDisplayDate(row.start_date)}`;
 }
 
 // ─── 4 Top KPIs ──────────────────────────────────────────────────────────────
@@ -189,7 +198,7 @@ const activeGroupsCount = computed(
 const externalMembersCount = computed(
   () =>
     stakeholderGroupMembersStore.value.filter(
-      (m) => m.state === 'active' && m.end_date === null
+      isCurrent
     ).length
 );
 
@@ -312,8 +321,8 @@ function toggleSelectRow(id: number, checked: boolean) {
 
 // ─── Dependencies & Lifecycle Actions ────────────────────────────────────────
 
-function hasLinkedReviews(groupId: number): boolean {
-  return performanceReviewsStore.value.some((r) => r.stakeholder_group_id === groupId);
+function isInUse(groupId: number): boolean {
+  return [...performanceReviewsStore.value, ...performanceSurveysStore.value].some((r) => r.stakeholder_group_id === groupId);
 }
 
 async function handleToggleState(row: StakeholderGroupRecord) {
@@ -328,21 +337,13 @@ async function handleToggleState(row: StakeholderGroupRecord) {
           entityName: `${row.name} (${row.code})`
         });
   if (!ok) return;
-  row.state = row.state === 'active' ? 'inactive' : 'active';
-  row.logs.unshift({
-    id: Date.now(),
-    category: 'lifecycle',
-    actor: 'HR Coordinator',
-    action: `${row.state === 'active' ? 'activated' : 'deactivated'} ${row.name}.`,
-    changed_at: new Date().toISOString().slice(0, 10)
-  });
-  syncStakeholderReviewCatalogs();
+  setGroupState(row, row.state === 'active' ? 'inactive' : 'active');
   toast.info(`${row.code} marked ${row.state === 'active' ? 'Active' : 'Inactive'}.`);
 }
 
 async function handleDelete(row: StakeholderGroupRecord) {
-  if (hasLinkedReviews(row.id)) {
-    toast.error('Cannot delete a stakeholder group linked to performance reviews.');
+  if (isInUse(row.id)) {
+    toast.error('Cannot delete a stakeholder group used in reviews or surveys.');
     return;
   }
   const ok = await confirmDelete({
@@ -361,9 +362,9 @@ async function handleDelete(row: StakeholderGroupRecord) {
 
 async function handleBulkDelete() {
   if (selectedRowIds.value.length === 0) return;
-  const blocked = selectedRowIds.value.filter((id) => hasLinkedReviews(id));
+  const blocked = selectedRowIds.value.filter((id) => isInUse(id));
   if (blocked.length > 0) {
-    toast.error('Selected stakeholder groups include records linked to performance reviews.');
+    toast.error('Selected stakeholder groups include records used in reviews or surveys.');
     return;
   }
   const count = selectedRowIds.value.length;

@@ -52,7 +52,11 @@ import {
   getSegmentById,
   getPartyById,
   getEntityById,
+  closeGroup,
+  isCurrent,
+  logGroup,
   nextStakeholderGroupMemberId,
+  reopenGroup,
   syncStakeholderReviewCatalogs,
   type StakeholderGroupMemberRecord,
   type StakeholderMemberRole
@@ -141,7 +145,12 @@ const moreMenuItems = computed<DropdownMenuItem[]>(() => {
       onClick: () => window.print()
     }
   ];
-  if (group.value.state === 'active' && !group.value.end_date) {
+  if (!isCurrent(group.value)) {
+    items.push(
+      { key: 'div-open', divider: true },
+      { key: 'reopen-group', label: 'Reopen Group', icon: Power, onClick: () => reopenGroup(group.value!) }
+    );
+  } else {
     items.push(
       { key: 'div-close', divider: true },
       {
@@ -179,24 +188,13 @@ function submitCloseGroup() {
     closeModal.error = 'End date must not precede group start date.';
     return;
   }
-  group.value.end_date = closeModal.end_date;
-  group.value.state = 'inactive';
-  stakeholderGroupMembersStore.value.forEach((m) => {
-    if (m.stakeholder_group_id === group.value?.id && m.end_date === null) {
-      m.end_date = closeModal.end_date;
-      m.state = 'inactive';
-    }
-  });
-  group.value.logs.unshift({
-    id: Date.now(),
-    category: 'lifecycle',
-    actor: 'HR Coordinator',
-    action: `closed ${group.value.name} effective ${formatDisplayDate(closeModal.end_date)}.`,
-    changed_at: todayIso()
-  });
-  syncStakeholderReviewCatalogs();
+  closeGroup(group.value, closeModal.end_date);
   closeModal.open = false;
-  toast.info(`${group.value.name} closed.`);
+  toast.info(
+    closeModal.end_date > todayIso()
+      ? `${group.value.name} closes on ${formatDisplayDate(closeModal.end_date)}.`
+      : `${group.value.name} closed.`
+  );
 }
 
 // ─── Add External Member Modal ───────────────────────────────────────────────
@@ -204,7 +202,7 @@ function submitCloseGroup() {
 const addMemberModal = reactive({
   open: false,
   party_id: '',
-  role: 'member' as StakeholderMemberRole | '',
+  role: '' as StakeholderMemberRole | '',
   represents: '',
   start_date: '',
   errorParty: '',
@@ -219,17 +217,9 @@ const eligiblePartyOptions = computed(() => {
     .map((p) => ({ value: String(p.id), label: `${p.name} (${p.party_kind})` }));
 });
 
-function onPartySelected() {
-  addMemberModal.errorParty = '';
-  const party = getPartyById(Number(addMemberModal.party_id));
-  if (party && !addMemberModal.represents.trim()) {
-    addMemberModal.represents = party.default_represents;
-  }
-}
-
 function openAddMemberModal() {
   addMemberModal.party_id = '';
-  addMemberModal.role = 'member';
+  addMemberModal.role = '';
   addMemberModal.represents = '';
   addMemberModal.start_date = todayIso();
   addMemberModal.errorParty = '';
@@ -247,6 +237,7 @@ function submitAddMember() {
   if (!addMemberModal.party_id) addMemberModal.errorParty = 'Party is required.';
   if (!addMemberModal.role) addMemberModal.errorRole = 'Role is required.';
   if (!addMemberModal.start_date) addMemberModal.errorStart = 'Start date is required.';
+  else if (addMemberModal.start_date < group.value.start_date) addMemberModal.errorStart = `The group started on ${formatDisplayDate(group.value.start_date)}.`;
 
   if (addMemberModal.errorParty || addMemberModal.errorRole || addMemberModal.errorStart) {
     return;
@@ -267,13 +258,7 @@ function submitAddMember() {
     state: 'active'
   });
 
-  group.value.logs.unshift({
-    id: Date.now(),
-    category: 'roster',
-    actor: 'HR Coordinator',
-    action: `added ${party?.name ?? 'external party'} as ${getMemberRoleLabel(addMemberModal.role as StakeholderMemberRole)}.`,
-    changed_at: todayIso()
-  });
+  logGroup(group.value, 'roster', `added ${party?.name ?? 'external party'} as ${getMemberRoleLabel(addMemberModal.role as StakeholderMemberRole)}.`);
 
   syncStakeholderReviewCatalogs();
   addMemberModal.open = false;
@@ -281,30 +266,24 @@ function submitAddMember() {
 }
 
 function makeChair(member: StakeholderGroupMemberRecord) {
-  if (!group.value || member.role === 'chair' || member.end_date) return;
+  if (!group.value || member.role === 'chair' || !isCurrent(member)) return;
   stakeholderGroupMembersStore.value.forEach((m) => {
     if (
       m.stakeholder_group_id === group.value?.id &&
       m.role === 'chair' &&
-      m.end_date === null
+      isCurrent(m)
     ) {
       m.role = 'member';
     }
   });
   member.role = 'chair';
   const party = getPartyById(member.party_id);
-  group.value.logs.unshift({
-    id: Date.now(),
-    category: 'roster',
-    actor: 'HR Coordinator',
-    action: `designated ${party?.name ?? 'representative'} as group chair.`,
-    changed_at: todayIso()
-  });
+  logGroup(group.value, 'roster', `designated ${party?.name ?? 'representative'} as group chair.`);
   toast.success(`${party?.name ?? 'Representative'} is now group chair.`);
 }
 
 async function endMemberTenure(member: StakeholderGroupMemberRecord) {
-  if (!group.value || member.end_date) return;
+  if (!group.value || !isCurrent(member)) return;
   const party = getPartyById(member.party_id);
   const ok = await confirmDeactivate({
     entityType: 'Stakeholder Membership',
@@ -314,19 +293,13 @@ async function endMemberTenure(member: StakeholderGroupMemberRecord) {
   const today = todayIso();
   member.end_date = today;
   member.state = 'inactive';
-  group.value.logs.unshift({
-    id: Date.now(),
-    category: 'roster',
-    actor: 'HR Coordinator',
-    action: `ended external representation tenure for ${party?.name ?? 'member'}.`,
-    changed_at: today
-  });
+  logGroup(group.value, 'roster', `ended external representation tenure for ${party?.name ?? 'member'}.`);
   syncStakeholderReviewCatalogs();
   toast.info(`Ended tenure for ${party?.name ?? 'member'}.`);
 }
 
 function getMemberActionItems(member: StakeholderGroupMemberRecord): DropdownMenuItem[] {
-  if (member.end_date !== null) return [];
+  if (!isCurrent(member)) return [];
   const items: DropdownMenuItem[] = [];
   if (member.role !== 'chair') {
     items.push({
@@ -412,8 +385,8 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
     <div class="detail-top-bar">
       <AppBreadcrumb :items="breadcrumbItems" :noMargin="true">
         <template #badge>
-          <BaseBadge :color="group.state === 'active' ? 'success' : 'gray'" size="sm">
-            {{ group.state === 'active' ? 'Active' : 'Inactive' }}
+          <BaseBadge :color="isCurrent(group) ? 'success' : 'gray'" size="sm">
+            {{ isCurrent(group) ? 'Active' : 'Inactive' }}
           </BaseBadge>
         </template>
       </AppBreadcrumb>
@@ -453,7 +426,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
             {{
               group.end_date
                 ? formatDisplayDateRange(group.start_date, group.end_date)
-                : `Standing from ${formatDisplayDate(group.start_date)}`
+                : `Since ${formatDisplayDate(group.start_date)}`
             }}
           </span>
         </div>
@@ -484,9 +457,9 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
           :show-menu="false"
         />
         <MetricCard
-          label="Constituencies"
+          label="Bodies Represented"
           :value="distinctConstituenciesCount"
-          subtext="Represented associations"
+          subtext="Different associations"
           :icon="Globe"
           :show-menu="false"
         />
@@ -507,7 +480,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
         <div class="table-card-header">
           <h2 class="section-title">Members</h2>
           <AppButton
-            v-if="group.state === 'active'"
+            v-if="isCurrent(group)"
             variant="primary"
             size="md"
             @click="openAddMemberModal"
@@ -570,7 +543,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
                 </td>
                 <td class="td-actions">
                   <BaseDropdownMenu
-                    v-if="m.end_date === null"
+                    v-if="isCurrent(m)"
                     :items="getMemberActionItems(m)"
                     align="right"
                     minWidth="170px"
@@ -675,7 +648,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
         </div>
         <div class="kv-item">
           <span class="kv-label">End Date</span>
-          <span class="kv-value">{{ group.end_date ? formatDisplayDate(group.end_date) : 'Standing' }}</span>
+          <span class="kv-value">{{ group.end_date ? formatDisplayDate(group.end_date) : 'Open' }}</span>
         </div>
         <div class="kv-item">
           <span class="kv-label">Active Members</span>
@@ -760,7 +733,7 @@ const activityMoreItems = computed<DropdownMenuItem[]>(() => [
           required
           :error="addMemberModal.errorParty"
           :teleport="true"
-          @update:model-value="onPartySelected"
+          @update:model-value="addMemberModal.errorParty = ''"
         />
         <div class="modal-grid-2">
           <FormSelect

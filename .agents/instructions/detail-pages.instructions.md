@@ -183,3 +183,5 @@ Used for structural, policy, or budgetary master plans where an authorized direc
 **A decision records its real result:** when an approval also stores a check (Plan Adequacy), the approver picks the result in the rail's `#resolution-extra` slot, right after Resolution; results that need a reason show a required note. Never save a result nobody chose.
 
 **Weights follow the framework:** read `scorecardWeights.ts`, never a fixed 100%. Share of Parent: children total 100% in their parent and measures total 100% in their objective. Share of Total: they add up to their parent's points. Weights off: no weight inputs, show `Equal`.
+
+**Tabs that follow work on a record:** work attached to the record is first (`Action Plan`), then its results (`Progress`), and the record's own details are last. The first tab opens by default; before approval the details open, because the record is still being checked. A tab for attached work shows only when there is some; the first item is created from the 3-dot menu, which then opens the tab. Hide the tab row when only one tab is left. Example: `ScorecardDetail.vue`.

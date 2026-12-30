@@ -13,6 +13,8 @@ import FormInput from '../../components/common/forms/FormInput.vue';
 import FormRichText from '../../components/common/forms/FormRichText.vue';
 import FormSelect from '../../components/common/forms/FormSelect.vue';
 import SaveStateBadge from '../../components/common/ui/SaveStateBadge.vue';
+import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
+import { surveyResponsesStore } from './performanceSurveyData';
 import { useEditUndo } from '../../composables/useEditUndo';
 import { useToast } from '../../composables/useToast';
 import { todayIso } from '../../utils/dateFormat';
@@ -20,12 +22,13 @@ import {
   stakeholderGroupsStore,
   stakeholderGroupMembersStore,
   pmsEntitiesCatalog,
-  pmsStakeholderSegmentsCatalog,
   stakeholderPartiesCatalog,
   stakeholderGroupTypeOptions,
   stakeholderMemberRoleOptions,
   getGroupMembers,
-  getPartyById,
+  isCurrent,
+  logGroup,
+  segmentsForEntity,
   generateStakeholderGroupCode,
   nextStakeholderGroupId,
   nextStakeholderGroupMemberId,
@@ -84,7 +87,7 @@ function createDefaultMemberRow(): MemberDraftRow {
     id: Date.now() + Math.random(),
     party_id: '',
     represents: '',
-    role: 'member',
+    role: '',
     start_date: form.start_date || todayIso(),
     end_date: ''
   };
@@ -154,19 +157,6 @@ function hydrateForEdit() {
 watch(existingGroup, hydrateForEdit, { immediate: true });
 
 watch(
-  memberRows,
-  (rows) => {
-    for (const row of rows) {
-      if (row.party_id && !row.represents.trim()) {
-        const party = getPartyById(Number(row.party_id));
-        if (party) row.represents = party.default_represents;
-      }
-    }
-  },
-  { deep: true }
-);
-
-watch(
   [form, memberRows],
   () => {
     if (isHydrating.value) return;
@@ -184,12 +174,13 @@ const entityOptions = computed(() =>
   pmsEntitiesCatalog.map((e) => ({ value: String(e.id), label: e.name }))
 );
 
-const segmentOptions = computed(() => {
-  const entId = Number(form.entity_id);
-  const list = entId
-    ? pmsStakeholderSegmentsCatalog.filter((s) => s.entity_id === entId)
-    : pmsStakeholderSegmentsCatalog;
-  return list.map((s) => ({ value: String(s.id), label: s.name }));
+const segmentOptions = computed(() =>
+  segmentsForEntity(Number(form.entity_id)).map((s) => ({ value: String(s.id), label: s.name }))
+);
+/** Why Segment cannot be changed, shown on hover. */
+const segmentLocked = computed(() => {
+  if (!form.entity_id) return 'Select the entity first.';
+  return segmentOptions.value.length ? '' : "This entity's strategic plans have no segments yet.";
 });
 
 const partyOptions = computed(() =>
@@ -208,7 +199,7 @@ function onEntityChanged() {
 const filledMembers = computed(() => memberRows.value.filter((r) => Boolean(r.party_id)));
 
 const activeDraftMembers = computed(() =>
-  filledMembers.value.filter((r) => !r.end_date)
+  filledMembers.value.filter((r) => !r.end_date || r.end_date > todayIso())
 );
 
 const activeChairsCount = computed(
@@ -218,23 +209,23 @@ const activeChairsCount = computed(
 const rosterAdvisory = computed(() => {
   if (filledMembers.value.length === 0) return '';
   if (activeDraftMembers.value.length > 0 && activeChairsCount.value === 0) {
-    return 'No active representative currently holds the Chair role.';
+    return 'No current member is the chair.';
   }
   if (activeChairsCount.value > 1) {
-    return 'Multiple active representatives are assigned the Chair role.';
+    return 'More than one current member is the chair.';
   }
   return '';
 });
 
 function getMemberStartError(row: Record<string, any>): string | undefined {
-  if (!row.party_id) return undefined;
-  if (!row.start_date) return 'Start date is required';
+  if (row.start_date && form.start_date && row.start_date < form.start_date) return 'Starts before the group';
   return undefined;
 }
 
 function getMemberEndError(row: Record<string, any>): string | undefined {
-  if (!row.party_id || !row.end_date || !row.start_date) return undefined;
-  if (row.end_date < row.start_date) return 'End date precedes start';
+  if (!row.end_date) return undefined;
+  if (row.start_date && row.end_date < row.start_date) return 'End date precedes start';
+  if (form.end_date && row.end_date > form.end_date) return 'Ends after the group';
   return undefined;
 }
 
@@ -346,14 +337,20 @@ function collectProblems(): ChecklistProblem[] {
     activeTab.value = 'details';
   });
   memberRows.value.forEach((r, idx) => {
-    if (!r.party_id) return;
     problems.push(
       ...rowProblem(
         'members',
         r.id,
         idx,
-        [[!r.start_date, 'start_date', 'Start Date']],
-        [['end_date', getMemberEndError(r) ? 'end date is before the start date' : undefined]]
+        [
+          [!r.party_id, 'party_id', 'Party'],
+          [!r.role, 'role', 'Role'],
+          [!r.start_date, 'start_date', 'Start Date']
+        ],
+        [
+          ['start_date', getMemberStartError(r) && 'starts before the group'],
+          ['end_date', getMemberEndError(r) && (form.end_date && r.end_date > form.end_date ? 'ends after the group' : 'end date is before the start date')]
+        ]
       )
     );
   });
@@ -388,6 +385,9 @@ function validate(): boolean {
   return false;
 }
 
+/** Active until the end date arrives. */
+const stateFor = (endDate: string): 'active' | 'inactive' => (!endDate || endDate > todayIso() ? 'active' : 'inactive');
+
 function handleSave() {
   if (!validate()) return;
 
@@ -408,13 +408,8 @@ function handleSave() {
     existingGroup.value.start_date = form.start_date;
     existingGroup.value.end_date = form.end_date || null;
     existingGroup.value.description = descriptionValue;
-    existingGroup.value.logs.unshift({
-      id: Date.now(),
-      category: 'roster',
-      actor: 'HR Coordinator',
-      action: `updated details and external representatives for ${existingGroup.value.name}.`,
-      changed_at: stamp
-    });
+    existingGroup.value.state = stateFor(form.end_date);
+    logGroup(existingGroup.value, 'roster', `updated ${existingGroup.value.name}.`);
     savedGroupId = existingGroup.value.id;
   } else {
     savedGroupId = nextStakeholderGroupId();
@@ -431,42 +426,44 @@ function handleSave() {
         : null,
       start_date: form.start_date,
       end_date: form.end_date || null,
-      state: 'active',
-      logs: [
-        {
-          id: Date.now(),
-          category: 'lifecycle',
-          actor: 'HR Coordinator',
-          action: `established ${form.name.trim()} (${code}).`,
-          changed_at: stamp
-        }
-      ]
+      state: stateFor(form.end_date),
+      logs: []
     });
+    logGroup(stakeholderGroupsStore.value[0], 'lifecycle', `created ${form.name.trim()} (${code}).`);
   }
 
-  // Replace StakeholderGroupMember rows
+  // Surveys point at a member, so rows keep their id and someone who answered is ended, not removed
+  const before = getGroupMembers(savedGroupId);
+  const kept = new Set(memberRows.value.map((r) => r.id));
+  const answered = before.filter(
+    (m) => !kept.has(m.id) && surveyResponsesStore.value.some((r) => r.stakeholder_group_member_id === m.id)
+  );
   stakeholderGroupMembersStore.value = stakeholderGroupMembersStore.value.filter(
     (m) => m.stakeholder_group_id !== savedGroupId
   );
-  let nextMemId = nextStakeholderGroupMemberId();
+  let nextMemId = Math.max(nextStakeholderGroupMemberId(), ...before.map((m) => m.id + 1));
+  answered.forEach((m) => {
+    if (isCurrent(m)) Object.assign(m, { end_date: stamp, state: 'inactive' });
+    stakeholderGroupMembersStore.value.push(m);
+  });
   for (const row of filledMembers.value) {
     stakeholderGroupMembersStore.value.push({
-      id: nextMemId,
+      id: before.some((m) => m.id === row.id) ? row.id : nextMemId++,
       entity_id: entityId,
       stakeholder_group_id: savedGroupId,
       party_id: Number(row.party_id),
       represents: row.represents.trim() || null,
-      role: (row.role || 'member') as StakeholderMemberRole,
+      role: row.role as StakeholderMemberRole,
       start_date: row.start_date,
       end_date: row.end_date || null,
-      state: row.end_date ? 'inactive' : 'active'
+      state: stateFor(row.end_date)
     });
-    nextMemId += 1;
   }
 
   syncStakeholderReviewCatalogs();
   isSaved.value = true;
   toast.success(isEditMode.value ? 'Stakeholder group updated.' : 'Stakeholder group created.');
+  if (answered.length > 0) toast.info('Members who answered a survey were ended, not removed.');
   router.push('/pms/stakeholder-groups');
 }
 </script>
@@ -541,14 +538,17 @@ function handleSave() {
             @update:model-value="clearFieldError('group_type')"
           />
 
-          <FormSelect
-            v-model="form.stakeholder_segment_id"
-            label="Segment"
-            placeholder="Select Segment"
-            :options="segmentOptions"
-            :clearable="true"
-            :teleport="true"
-          />
+          <BaseTooltip block :text="segmentLocked" :disabled="!segmentLocked">
+            <FormSelect
+              v-model="form.stakeholder_segment_id"
+              label="Segment"
+              placeholder="Select Segment"
+              :options="segmentOptions"
+              :disabled="Boolean(segmentLocked)"
+              :clearable="true"
+              :teleport="true"
+            />
+          </BaseTooltip>
 
           <FormInput
             v-model="form.start_date"
@@ -583,9 +583,9 @@ function handleSave() {
     <section v-else class="subtable-card" data-problem="members">
       <div class="subtable-header-row">
         <div class="subtable-heading">
-          <h3 class="subtable-title">External Members</h3>
+          <h3 class="subtable-title">Members</h3>
           <p class="subtable-subtitle">
-            Assign outside stakeholder parties, constituency representation, and committee roles.
+            The outside people and organisations in this group, and who each one speaks for.
           </p>
         </div>
         <div class="subtable-stat-box">
@@ -598,7 +598,7 @@ function handleSave() {
         v-if="rosterAdvisory"
         type="subtle"
         status="warning"
-        title="Roster Advisory"
+        title="Check the Chair"
         :description="rosterAdvisory"
       />
 
@@ -615,6 +615,7 @@ function handleSave() {
               <FormSelect
                 v-model="row.party_id"
                 label="Party"
+                required
                 placeholder="Select Party"
                 :options="getRowOptions('party_id')"
                 :teleport="true"
@@ -622,6 +623,7 @@ function handleSave() {
               <FormSelect
                 v-model="row.role"
                 label="Role"
+                required
                 placeholder="Select Role"
                 :options="stakeholderMemberRoleOptions"
                 :teleport="true"

@@ -398,6 +398,11 @@ onUnmounted(() => {
       </BaseTabs>
     </div>
 
+    <!-- A page's own section between the title and the tools, such as the dates shown -->
+    <div v-if="$slots['below-title']" class="table-below-title">
+      <slot name="below-title" />
+    </div>
+
     <!-- Action Controls Toolbar -->
     <div class="toolbar-wrapper">
       <div class="toolbar-left">
@@ -768,6 +773,18 @@ onUnmounted(() => {
   padding: var(--alias-spacing-xl, 16px) var(--alias-spacing-3xl, 24px);
   gap: var(--alias-spacing-xl, 16px);
   flex-wrap: wrap;
+}
+
+.table-below-title {
+  padding: 12px var(--alias-spacing-3xl, 24px);
+  border-top: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+  border-bottom: 1px solid var(--alias-color-border-subtle, #e5e5e5);
+}
+
+@media (max-width: 768px) {
+  .table-below-title {
+    padding: 12px 14px;
+  }
 }
 
 .table-header-title-block + .toolbar-wrapper {

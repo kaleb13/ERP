@@ -31,6 +31,19 @@ export function resist(dx: number, dy: number): { x: number; y: number } {
   return { x: dx * give, y: dy * give };
 }
 
+/**
+ * The place in a column a card is held over: 0 is the top, `heights.length` the end. `y` counts from the first card.
+ * It is measured on the cards as they stand closed up, so the space that opens never changes the answer.
+ */
+export function placeAt(heights: number[], y: number, gap: number): number {
+  let top = 0;
+  for (let i = 0; i < heights.length; i++) {
+    if (y < top + heights[i] / 2) return i;
+    top += heights[i] + gap;
+  }
+  return heights.length;
+}
+
 // The browser's own drag picture is faded and cannot turn, so an empty one replaces it
 const emptyImage = typeof Image === 'undefined' ? null : new Image();
 if (emptyImage) emptyImage.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';

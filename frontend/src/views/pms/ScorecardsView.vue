@@ -38,7 +38,7 @@ import FormSelect from '../../components/common/forms/FormSelect.vue';
 import MetricCard from '../../components/common/ui/MetricCard.vue';
 import TableFloatingBar from '../../components/common/tables/TableFloatingBar.vue';
 import { performancePeriodsStore } from './performancePeriodData';
-import { plannableScorecards } from './actionPlanData';
+import { hasActionPlan, plannableScorecards } from './actionPlanData';
 import { readingScorecardStates } from './measureActualData';
 import {
   scorecardsStore,
@@ -456,17 +456,19 @@ const getRowActionItems = (s: ScorecardRecord): DropdownMenuItem[] => {
       key: 'create-result',
       label: 'Create Result',
       icon: ListChecks,
-      onClick: () => router.push(`/pms/scorecards/${s.id}`)
+      onClick: () => router.push(`/pms/scorecards/${s.id}?tab=progress`)
     });
   }
 
   if (plannableScorecards().includes(s)) {
-    items.push({
-      key: 'action-plan',
-      label: 'View Action Plan',
-      icon: ListTodo,
-      onClick: () => router.push(`/pms/scorecards/${s.id}?tab=plan`)
-    });
+    if (hasActionPlan(s.id)) {
+      items.push({
+        key: 'action-plan',
+        label: 'View Action Plan',
+        icon: ListTodo,
+        onClick: () => router.push(`/pms/scorecards/${s.id}?tab=plan`)
+      });
+    }
     items.push({
       key: 'create-activity',
       label: 'Create Activity',

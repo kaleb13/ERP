@@ -3,13 +3,14 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   MoreVertical,
+  Ban,
+  Edit2,
   Send,
   CopyPlus,
   Printer,
   Filter,
   Copy,
   Check,
-  FileText,
   ExternalLink
 } from 'lucide-vue-next';
 import AppBreadcrumb, { type BreadcrumbItem } from '../../components/common/navigation/AppBreadcrumb.vue';
@@ -24,9 +25,13 @@ import BaseAvatar from '../../components/common/ui/BaseAvatar.vue';
 import BaseBadge from '../../components/common/ui/BaseBadge.vue';
 import BaseCollapsible from '../../components/common/ui/BaseCollapsible.vue';
 import BaseDropdownMenu, { type DropdownMenuItem } from '../../components/common/overlays/BaseDropdownMenu.vue';
+import BaseTooltip from '../../components/common/ui/BaseTooltip.vue';
+import FormFileUpload from '../../components/common/forms/FormFileUpload.vue';
 import QuickCreateModal from '../../components/common/overlays/QuickCreateModal.vue';
 import { useToast } from '../../composables/useToast';
+import { useStatusTransitionModal } from '../../composables/useStatusTransitionModal';
 import { formatDisplayDate } from '../../utils/dateFormat';
+import { safeRichHtml } from '../../utils/richText';
 import { getEntityById } from './performancePeriodData';
 import {
   getEmployeeRefById,
@@ -34,6 +39,7 @@ import {
   getScorecardObjectives,
   getScorecardMeasures,
   getScorecardStateLabel,
+  SIGNED_IN_EMPLOYEE_ID,
   formatMeasureTargetSummary,
   type ScorecardMeasureRecord
 } from './scorecardData';
@@ -44,7 +50,18 @@ import {
   getScorecardRefById,
   getCommitteeRefById,
   getFormTemplateRefById,
-  resolveAgreementDisplayTitle
+  resolveAgreementDisplayTitle,
+  canVoid,
+  declineAgreement,
+  isAgreementLate,
+  isMyTurn,
+  nextSignerId,
+  replaceBlocker,
+  replacementOf,
+  sendDraft,
+  signAgreement,
+  voidAgreement,
+  type PerformanceAgreementRecord
 } from './performanceAgreementData';
 
 const route = useRoute();
@@ -136,10 +153,39 @@ const snapshotRows = computed<SnapshotRow[]>(() => {
   return rows;
 });
 
-function stripHtml(raw: string | null): string {
-  if (!raw) return '—';
-  return raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || '—';
-}
+/** What each side promises, with the formatting people typed. */
+const commitments = computed(() => [
+  { key: 'approach', label: 'Implementation Approach', html: safeRichHtml(agreement.value?.implementation_approach) },
+  { key: 'support', label: 'Support Commitments', html: safeRichHtml(agreement.value?.support_commitments) }
+]);
+
+/** The two people, in signing order, with when each one signed. */
+const parties = computed(() => {
+  const a = agreement.value;
+  if (!a) return [];
+  return [
+    { key: 'subject', role: 'Employee', person: subjectEmployee.value, signedAt: a.subject_signed_at, declinedAt: a.declined_at },
+    {
+      key: 'supervisor',
+      role: committee.value ? `For the ${committee.value.name}` : 'Supervisor',
+      person: supervisorEmployee.value,
+      signedAt: a.supervisor_signed_at,
+      declinedAt: null
+    }
+  ];
+});
+
+const signerName = computed(() =>
+  agreement.value ? getEmployeeRefById(nextSignerId(agreement.value))?.name ?? '' : ''
+);
+const isLate = computed(() => Boolean(agreement.value && isAgreementLate(agreement.value)));
+const replacement = computed(() => (agreement.value ? replacementOf(agreement.value) : null));
+const newOfferBlocker = computed(() => (agreement.value ? replaceBlocker(agreement.value) : ''));
+
+const canAttach = computed(() => {
+  const a = agreement.value;
+  return Boolean(a && [a.subject_employee_id, a.supervisor_employee_id].includes(SIGNED_IN_EMPLOYEE_ID));
+});
 
 // ─── Top Bar Lifecycle & Secondary Menu (Zero Floating CRUD Buttons) ─────────
 
@@ -150,15 +196,16 @@ const isActiveRecord = computed(
 const moreMenuItems = computed<DropdownMenuItem[]>(() => {
   if (!agreement.value) return [];
   const items: DropdownMenuItem[] = [];
-  if (
-    isActiveRecord.value &&
-    ['signed', 'declined'].includes(agreement.value.agreement_state)
-  ) {
+  const a = agreement.value;
+  if (isActiveRecord.value && a.agreement_state === 'draft') {
+    items.push({ key: 'edit', label: 'Edit', icon: Edit2, onClick: () => router.push(`/pms/agreements/${a.id}/edit`) });
+  }
+  if (!newOfferBlocker.value) {
     items.push({
       key: 'amend',
-      label: agreement.value.agreement_state === 'declined' ? 'Create Offer' : 'Amend',
+      label: a.agreement_state === 'declined' ? 'Create Offer' : 'Amend',
       icon: CopyPlus,
-      onClick: () => router.push(`/pms/agreements/create?amendId=${agreement.value?.id}`)
+      onClick: createNewVersion
     });
   }
   items.push({
@@ -167,25 +214,43 @@ const moreMenuItems = computed<DropdownMenuItem[]>(() => {
     icon: Printer,
     onClick: () => window.print()
   });
+  if (canVoid(a)) {
+    items.push({ key: 'div-void', divider: true }, { key: 'void', label: 'Void', icon: Ban, tone: 'danger', onClick: askToVoid });
+  }
   return items;
 });
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+function createNewVersion() {
+  router.push(`/pms/agreements/create?amendId=${agreement.value?.id}`);
+}
+
+const { openStatusModal } = useStatusTransitionModal();
+
+function askToVoid() {
+  const a = agreement.value;
+  if (!a) return;
+  openStatusModal({
+    entityType: 'Performance Agreement',
+    entityName: a.code,
+    current: a.agreement_state,
+    options: [{ value: 'void', label: 'Void', color: 'error', requiresReason: true, reasonLabel: 'Reason' }],
+    chosen: 'void',
+    onApply: (_next, reason) => {
+      if (voidAgreement(a, reason)) toast.success(`${a.code} voided.`);
+    }
+  });
 }
 
 function issueForSignature() {
-  if (!agreement.value) return;
-  const stamp = todayIso();
-  agreement.value.agreement_state = 'awaiting_subject';
-  agreement.value.logs.unshift({
-    id: Date.now(),
-    category: 'lifecycle',
-    actor: supervisorEmployee.value?.name || 'Plan Coordinator',
-    action: `issued ${agreement.value.code} for committing subject signature.`,
-    changed_at: stamp
-  });
-  toast.success(`${agreement.value.code} issued for subject signature.`);
+  const a = agreement.value;
+  if (!a) return;
+  const problem = sendDraft(a);
+  if (problem) {
+    toast.warning(problem);
+    router.push(`/pms/agreements/${a.id}/edit`);
+    return;
+  }
+  toast.success(`${a.code} sent to ${subjectEmployee.value?.name ?? 'the employee'} to sign.`);
 }
 
 // ─── Right-Hand Bilateral Signature Rail (<ApprovalWorkflowRail />) ──────────
@@ -206,42 +271,21 @@ watch(agreementId, () => {
   decisionErrors.remark = '';
 });
 
-const canDecide = computed(() => {
-  if (!agreement.value || !isActiveRecord.value) return false;
-  return (
-    agreement.value.agreement_state === 'awaiting_subject' ||
-    agreement.value.agreement_state === 'awaiting_supervisor'
-  );
-});
+/** Only the person whose turn it is can sign; everyone else sees who the agreement waits for. */
+const canDecide = computed(() => Boolean(agreement.value && isMyTurn(agreement.value)));
+const isEmployeeTurn = computed(() => agreement.value?.agreement_state === 'awaiting_subject');
 
-const decisionTitle = computed(() =>
-  agreement.value?.agreement_state === 'awaiting_subject'
-    ? 'Subject Signature'
-    : 'Counter-Signature'
-);
-
+const decisionTitle = 'Your Signature';
 const decisionDescription = computed(() =>
-  agreement.value?.agreement_state === 'awaiting_subject'
-    ? 'Review the agreed scorecard targets, execution approach, and support commitments before signing or declining.'
-    : 'Counter-sign the committed performance contract to finalize bilateral execution.'
+  isEmployeeTurn.value
+    ? 'Read the targets and commitments, then sign or decline. If you decline, say what you cannot accept.'
+    : `${subjectEmployee.value?.name ?? 'The employee'} has signed. Your signature completes the agreement.`
 );
 
-const resolutionOptions = computed<ApprovalResolutionOption[]>(() => {
-  if (!agreement.value) return [];
-  if (agreement.value.agreement_state === 'awaiting_subject') {
-    return [
-      { value: 'sign_subject', label: 'Sign' },
-      { value: 'decline', label: 'Decline' }
-    ];
-  }
-  if (agreement.value.agreement_state === 'awaiting_supervisor') {
-    return [
-      { value: 'sign_supervisor', label: 'Counter-Sign' },
-      { value: 'void', label: 'Void' }
-    ];
-  }
-  return [];
-});
+const resolutionOptions = computed<ApprovalResolutionOption[]>(() => [
+  { value: 'sign', label: 'Sign' },
+  isEmployeeTurn.value ? { value: 'decline', label: 'Decline' } : { value: 'void', label: 'Void' }
+]);
 
 const signatureSteps = computed<ApprovalWorkflowStep[]>(() => {
   if (!agreement.value) return [];
@@ -268,180 +312,122 @@ const signatureSteps = computed<ApprovalWorkflowStep[]>(() => {
     supervisorState = 'active';
   }
 
-  const counterpartyRole = committee.value
-    ? `${committee.value.name} Chair`
-    : supervisorEmployee.value?.title || 'Supervisor';
+  const person = (e: typeof subjectEmployee.value) => (e ? `${e.name} · ${e.title}` : 'Not chosen yet');
 
   return [
     {
       id: 'step-issue',
-      title: 'Offer Issued',
-      subtitle: `${supervisorEmployee.value?.name || 'Plan Coordinator'} · Due ${formatDisplayDate(a.due_date)}`,
+      title: 'Sent to Sign',
+      subtitle: a.due_date ? `Due ${formatDisplayDate(a.due_date)}` : 'No due date yet',
       state: issuedDone ? 'done' : 'queued'
     },
     {
       id: 'step-subject',
-      title: 'Subject Signature',
-      subtitle: subjectEmployee.value
-        ? `${subjectEmployee.value.name} · ${subjectEmployee.value.title}`
-        : 'Subject',
-      timestamp: a.subject_signed_at
-        ? formatDisplayDate(a.subject_signed_at)
-        : a.declined_at
-        ? formatDisplayDate(a.declined_at)
-        : undefined,
+      title: 'Employee Signs',
+      subtitle: person(subjectEmployee.value),
+      timestamp: a.subject_signed_at || a.declined_at ? formatDisplayDate(a.subject_signed_at || a.declined_at) : undefined,
       remarks: a.decline_reason || undefined,
       state: subjectState
     },
     {
       id: 'step-supervisor',
-      title: 'Counter-Signature',
-      subtitle: `${supervisorEmployee.value?.name || 'Supervisor'} · ${counterpartyRole}`,
-      timestamp: a.supervisor_signed_at
-        ? formatDisplayDate(a.supervisor_signed_at)
-        : undefined,
+      title: 'Supervisor Signs',
+      subtitle: person(supervisorEmployee.value),
+      timestamp: a.supervisor_signed_at ? formatDisplayDate(a.supervisor_signed_at) : undefined,
       state: supervisorState
     }
   ];
 });
 
 const railStatusSummary = computed<ApprovalStatusSummary | null>(() => {
-  if (!agreement.value || canDecide.value) return null;
   const a = agreement.value;
-  const s = a.agreement_state;
-
-  if (s === 'signed' || s === 'amended') {
-    return {
-      variant: 'approved',
-      sectionTitle: s === 'amended' ? 'Superseded by Amendment' : 'Contract Executed',
-      sectionDescription:
-        s === 'amended'
-          ? 'This signed agreement was superseded by a newer mid-period version.'
-          : 'Both committing subject and counter-signing authority have executed this contract.',
-      sealHeading: s === 'amended' ? 'Amended Contract' : 'Bilaterally Signed',
-      sealMeta: a.supervisor_signed_at
-        ? `Counter-signed ${formatDisplayDate(a.supervisor_signed_at)}`
-        : undefined,
-      signatoryName: supervisorEmployee.value?.name,
-      signatoryRole: committee.value
-        ? `${committee.value.name} (${supervisorEmployee.value?.title || 'Chair'})`
-        : supervisorEmployee.value?.title
-    };
+  if (!a || canDecide.value) return null;
+  switch (a.agreement_state) {
+    case 'signed':
+      return {
+        variant: 'approved',
+        sectionTitle: 'Signed',
+        sectionDescription: 'Both people have signed. This agreement is in force.',
+        sealHeading: 'Agreement in Force',
+        sealMeta: `Since ${formatDisplayDate(a.supervisor_signed_at)}`
+      };
+    case 'amended':
+      return {
+        variant: 'returned',
+        sectionTitle: 'Replaced',
+        sectionDescription: 'A newer signed version has taken its place.',
+        sealHeading: replacement.value ? `Replaced by ${replacement.value.code}` : 'Replaced'
+      };
+    case 'declined':
+      return {
+        variant: 'rejected',
+        sectionTitle: 'Declined',
+        sectionDescription: replacement.value ? `${replacement.value.code} is the new offer.` : 'It needs a new offer that answers the reason.',
+        sealHeading: 'Declined',
+        sealMeta: formatDisplayDate(a.declined_at),
+        signatoryName: subjectEmployee.value?.name,
+        signatoryRole: subjectEmployee.value?.title,
+        quote: a.decline_reason || undefined
+      };
+    case 'void':
+      return { variant: 'rejected', sectionTitle: 'Void', sectionDescription: 'This agreement was withdrawn and does not count.', sealHeading: 'Void' };
+    case 'draft':
+      return { variant: 'waiting', sectionTitle: 'Draft', sectionDescription: 'Submit it to send it to the employee to sign.' };
+    default:
+      return {
+        variant: 'waiting',
+        sectionTitle: 'Waiting for a Signature',
+        sectionDescription: isEmployeeTurn.value ? 'Only this person can sign or decline.' : 'Only this person can sign now.',
+        sealHeading: `Waiting for ${signerName.value}`,
+        sealMeta: `Due ${formatDisplayDate(a.due_date)}`
+      };
   }
-
-  if (s === 'declined') {
-    return {
-      variant: 'rejected',
-      sectionTitle: 'Offer Declined by Subject',
-      sectionDescription:
-        'A new agreement version must be issued after addressing the decline reason.',
-      sealHeading: 'Declined',
-      sealMeta: a.declined_at ? `Declined ${formatDisplayDate(a.declined_at)}` : undefined,
-      signatoryName: subjectEmployee.value?.name,
-      signatoryRole: subjectEmployee.value?.title,
-      quote: a.decline_reason || undefined
-    };
-  }
-
-  if (s === 'void') {
-    return {
-      variant: 'rejected',
-      sectionTitle: 'Agreement Voided',
-      sectionDescription: 'This agreement record has been voided and cannot be executed.',
-      sealHeading: 'Void'
-    };
-  }
-
-  return {
-    variant: 'waiting',
-    sectionTitle: 'Draft Agreement',
-    sectionDescription:
-      'Click Issue for Signature in the top bar to route this contract to the committing subject.'
-  };
 });
 
 function submitSignatureDecision() {
-  if (!agreement.value) return;
-  decisionErrors.resolution = '';
-  decisionErrors.remark = '';
-
-  if (!resolution.value) {
-    decisionErrors.resolution = 'Select a signature decision.';
-    return;
-  }
-  if (['decline', 'void'].includes(resolution.value) && !remark.value.trim()) {
-    decisionErrors.remark =
-      resolution.value === 'decline'
-        ? 'Provide a decline reason stating what is not accepted and why.'
-        : 'Provide a reason for voiding this agreement.';
-    return;
-  }
-
-  const stamp = todayIso();
   const a = agreement.value;
+  if (!a) return;
+  decisionErrors.resolution = resolution.value ? '' : 'Select a decision.';
+  const needsReason = ['decline', 'void'].includes(resolution.value) && !remark.value.trim();
+  decisionErrors.remark = needsReason
+    ? resolution.value === 'decline'
+      ? 'Say what you cannot accept and why.'
+      : 'Say why you withdraw it.'
+    : '';
+  if (decisionErrors.resolution || decisionErrors.remark) return;
 
-  if (resolution.value === 'sign_subject') {
-    a.subject_signed_at = stamp;
-    a.declined_at = null;
-    a.decline_reason = null;
-    a.agreement_state = 'awaiting_supervisor';
-    a.logs.unshift({
-      id: Date.now(),
-      category: 'signature',
-      actor: subjectEmployee.value?.name || 'Committing Subject',
-      action: `signed subject commitment on ${a.code}${
-        remark.value.trim() ? ` (${remark.value.trim()})` : ''
-      }.`,
-      changed_at: stamp
-    });
-    toast.success(`${a.code} signed by subject; now awaiting supervisor counter-signature.`);
-  } else if (resolution.value === 'decline') {
-    a.declined_at = stamp;
-    a.decline_reason = remark.value.trim();
-    a.agreement_state = 'declined';
-    a.logs.unshift({
-      id: Date.now(),
-      category: 'signature',
-      actor: subjectEmployee.value?.name || 'Committing Subject',
-      action: `declined ${a.code} (${remark.value.trim()}).`,
-      changed_at: stamp
-    });
-    toast.warning(`${a.code} declined by subject.`);
-  } else if (resolution.value === 'sign_supervisor') {
-    a.supervisor_signed_at = stamp;
-    a.agreement_state = 'signed';
-    if (!a.signed_attachment_name) {
-      a.signed_attachment_name = `${a.code}_Signed_Agreement.pdf`;
-    }
-    if (scorecard.value && scorecard.value.scorecard_state === 'approved') {
-      scorecard.value.scorecard_state = 'agreed';
-    }
-    a.logs.unshift({
-      id: Date.now(),
-      category: 'signature',
-      actor: supervisorEmployee.value?.name || 'Supervisor',
-      action: `counter-signed ${a.code} and finalized bilateral performance contract.`,
-      changed_at: stamp
-    });
-    toast.success(`${a.code} counter-signed and finalized.`);
-  } else if (resolution.value === 'void') {
-    a.agreement_state = 'void';
-    a.logs.unshift({
-      id: Date.now(),
-      category: 'lifecycle',
-      actor: supervisorEmployee.value?.name || 'Supervisor',
-      action: `voided ${a.code} (${remark.value.trim()}).`,
-      changed_at: stamp
-    });
-    toast.warning(`${a.code} voided.`);
+  if (resolution.value === 'sign' && signAgreement(a)) {
+    toast.success(a.agreement_state === 'signed' ? `${a.code} is signed by both people.` : `You signed ${a.code}. It now waits for ${signerName.value}.`);
+  } else if (resolution.value === 'decline' && declineAgreement(a, remark.value)) {
+    toast.success(`${a.code} declined. ${supervisorEmployee.value?.name ?? 'The supervisor'} will see your reason.`);
+  } else if (resolution.value === 'void' && voidAgreement(a, remark.value)) {
+    toast.success(`${a.code} voided.`);
   }
-
   resolution.value = '';
   remark.value = '';
 }
 
 // ─── Version Comparison Modal ────────────────────────────────────────────────
 const showVersionCompareModal = ref(false);
+
+/** Each term before and now. Only what changed is listed; the rest is named in one line. */
+const comparedTerms = computed(() => {
+  const now = agreement.value;
+  const before = amendedFrom.value;
+  if (!now || !before) return [];
+  const term = (label: string, read: (a: PerformanceAgreementRecord) => string, rich = false) => ({ label, rich, before: read(before) || '—', now: read(now) || '—' });
+  return [
+    term('Scorecard', (a) => getScorecardRefById(a.scorecard_id)?.name ?? ''),
+    term('Supervisor', (a) => getEmployeeRefById(a.supervisor_employee_id)?.name ?? ''),
+    term('Committee', (a) => getCommitteeRefById(a.committee_id)?.name ?? ''),
+    term('Due Date', (a) => formatDisplayDate(a.due_date)),
+    term('Template', (a) => getFormTemplateRefById(a.performance_form_template_id)?.name ?? ''),
+    term('Implementation Approach', (a) => safeRichHtml(a.implementation_approach), true),
+    term('Support Commitments', (a) => safeRichHtml(a.support_commitments), true)
+  ].map((t) => ({ ...t, changed: t.before !== t.now }));
+});
+const changedTerms = computed(() => comparedTerms.value.filter((t) => t.changed));
+const sameTerms = computed(() => comparedTerms.value.filter((t) => !t.changed).map((t) => t.label).join(', '));
 
 // ─── Canonical Transparent-Canvas Activity Log (Figma 10679:31692) ───────────
 const activityFilter = ref<'all' | 'signature' | 'amendment' | 'lifecycle'>('all');
@@ -560,12 +546,6 @@ const filteredActivityLogs = computed(() => {
             <div class="hero-block">
               <div class="hero-title-row">
                 <h1 class="hero-title">{{ resolveAgreementDisplayTitle(agreement) }}</h1>
-                <BaseBadge
-                  :color="committee ? 'purple' : 'primary'"
-                  size="sm"
-                >
-                  {{ committee ? 'Committee' : 'Supervisor' }}
-                </BaseBadge>
               </div>
               <div class="hero-meta-row">
                 <span class="tabular-nums">{{ agreement.code }}</span>
@@ -586,101 +566,72 @@ const filteredActivityLogs = computed(() => {
             </div>
           </div>
 
-          <!-- Nested Alert 1: Declined Offer -->
           <BaseAlert
-            v-if="agreement.agreement_state === 'declined' && agreement.decline_reason"
+            v-if="isLate"
             type="subtle"
-            status="error"
-            title="Offer Declined"
-            :description="agreement.decline_reason"
+            status="warning"
+            title="Signature Late"
+            :description="`It was due on ${formatDisplayDate(agreement.due_date)}${signerName ? ` and still waits for ${signerName}` : ' and is still a draft'}.`"
+          />
+
+          <BaseAlert
+            v-if="agreement.agreement_state === 'declined'"
+            type="subtle"
+            :status="replacement ? 'info' : 'error'"
+            :title="replacement ? 'New Offer Made' : 'Offer Declined'"
+            :description="agreement.decline_reason || ''"
           >
-            <template #title-badge>
-              <BaseBadge color="error" size="sm">Declined</BaseBadge>
-            </template>
             <template #button>
               <AppButton
+                v-if="replacement"
                 variant="secondary-gray"
                 size="md"
-                @click="router.push(`/pms/agreements/create?amendId=${agreement.id}`)"
+                @click="router.push(`/pms/agreements/${replacement.id}`)"
               >
-                Create Offer
+                Open New Offer
+                <template #icon-right><ExternalLink :size="14" /></template>
               </AppButton>
+              <BaseTooltip v-else :text="newOfferBlocker" :disabled="!newOfferBlocker">
+                <AppButton variant="secondary-gray" size="md" :disabled="Boolean(newOfferBlocker)" @click="createNewVersion">
+                  <template #icon-left><CopyPlus :size="14" /></template>
+                  Create Offer
+                </AppButton>
+              </BaseTooltip>
             </template>
           </BaseAlert>
 
-          <!-- Nested Alert 2: Amendment / Replacement Lineage -->
           <BaseAlert
-            v-if="agreement.amended_from_id && amendedFrom"
+            v-if="amendedFrom"
             type="subtle"
             status="info"
-            :title="`Replacement Agreement (v${agreement.version})`"
-            :description="`Supersedes earlier agreement ${amendedFrom.code} (v${amendedFrom.version}).`"
+            :title="`Version ${agreement.version}, After ${amendedFrom.code}`"
+            :description="amendedFrom.decline_reason ? `The last offer was declined: ${amendedFrom.decline_reason}` : 'It replaces the signed agreement once both people sign.'"
           >
-            <template #title-badge>
-              <BaseBadge color="blue" size="sm">Amended</BaseBadge>
-            </template>
             <template #button>
-              <AppButton
-                variant="secondary-gray"
-                size="md"
-                @click="showVersionCompareModal = true"
-              >
+              <AppButton variant="secondary-gray" size="md" @click="showVersionCompareModal = true">
                 Compare Versions
                 <template #icon-right><ExternalLink :size="14" /></template>
               </AppButton>
             </template>
           </BaseAlert>
 
-          <div class="kv-grid-3">
-            <div class="kv-item">
-              <span class="kv-label">Subject</span>
-              <span class="kv-value kv-strong">
-                {{
-                  subjectEmployee
-                    ? `${subjectEmployee.name} (${subjectEmployee.title})`
-                    : '—'
-                }}
-              </span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Supervisor</span>
-              <span class="kv-value">
-                {{
-                  supervisorEmployee
-                    ? `${supervisorEmployee.name} (${supervisorEmployee.title})`
-                    : '—'
-                }}
-              </span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Committee</span>
-              <span class="kv-value">
-                {{ committee ? `${committee.name} (${committee.code})` : 'None' }}
-              </span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Due Date</span>
-              <span class="kv-value kv-strong">{{ formatDisplayDate(agreement.due_date) }}</span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Subject Signed</span>
-              <span class="kv-value">
-                {{
-                  agreement.subject_signed_at
-                    ? formatDisplayDate(agreement.subject_signed_at)
-                    : 'Pending'
-                }}
-              </span>
-            </div>
-            <div class="kv-item">
-              <span class="kv-label">Supervisor Signed</span>
-              <span class="kv-value">
-                {{
-                  agreement.supervisor_signed_at
-                    ? formatDisplayDate(agreement.supervisor_signed_at)
-                    : 'Pending'
-                }}
-              </span>
+          <div class="party-grid">
+            <div v-for="party in parties" :key="party.key" class="party-box">
+              <BaseAvatar :src="party.person?.avatar" :name="party.person?.name || '?'" size="md" />
+              <div class="cell-stack">
+                <span class="kv-label">{{ party.role }}</span>
+                <span class="cell-primary">{{ party.person?.name || 'Not chosen yet' }}</span>
+                <span class="kv-label">{{ party.person?.title }}</span>
+                <span class="party-sign" :class="{ 'is-signed': party.signedAt, 'is-declined': !party.signedAt && party.declinedAt }">
+                  {{
+                    party.signedAt
+                      ? `Signed ${formatDisplayDate(party.signedAt)}`
+                      : party.declinedAt
+                        ? `Declined ${formatDisplayDate(party.declinedAt)}`
+                        : 'Not signed yet'
+                  }}
+                </span>
+              </div>
             </div>
           </div>
         </section>
@@ -740,38 +691,30 @@ const filteredActivityLogs = computed(() => {
           </div>
         </section>
 
-        <!-- CARD 3: Bilateral Commitments -->
         <section class="detail-card">
           <h2 class="section-title">Commitments</h2>
-
           <div class="commitments-stack">
-            <div class="commitment-box">
-              <span class="kv-label">Implementation</span>
-              <p class="commitment-text">
-                {{ stripHtml(agreement.implementation_approach) }}
-              </p>
-            </div>
-
-            <div class="commitment-box">
-              <span class="kv-label">Support</span>
-              <p class="commitment-text">
-                {{ stripHtml(agreement.support_commitments) }}
-              </p>
-            </div>
-
-            <div v-if="agreement.signed_attachment_name" class="attachment-strip">
-              <div class="attachment-left">
-                <FileText :size="18" class="attachment-icon" />
-                <div class="cell-stack">
-                  <span class="cell-primary">{{ agreement.signed_attachment_name }}</span>
-                  <span class="cell-sub">
-                    DocumentAttachment · HR:PerformanceAgreement
-                  </span>
-                </div>
-              </div>
-              <BaseBadge color="success" size="sm">Verified Copy</BaseBadge>
+            <div v-for="item in commitments" :key="item.key" class="commitment-box">
+              <span class="kv-label">{{ item.label }}</span>
+              <!-- eslint-disable-next-line vue/no-v-html -- cleaned by safeRichHtml -->
+              <div v-if="item.html" class="commitment-text" v-html="item.html" />
+              <p v-else class="commitment-text is-empty">Nothing written</p>
             </div>
           </div>
+          <!-- A paper copy is optional: the signatures above are what counts -->
+          <BaseTooltip
+            v-if="['signed', 'amended'].includes(agreement.agreement_state)"
+            block
+            text="Only the employee or the supervisor can attach a copy."
+            :disabled="canAttach"
+          >
+            <FormFileUpload
+              v-model="agreement.documents"
+              label="Signed Copy"
+              :disabled="!canAttach"
+              :uploaded-by="getEmployeeRefById(SIGNED_IN_EMPLOYEE_ID)?.name"
+            />
+          </BaseTooltip>
         </section>
 
         <!-- CARD 4: Collapsed Details -->
@@ -807,6 +750,14 @@ const filteredActivityLogs = computed(() => {
                 </router-link>
                 <template v-else>Original</template>
               </span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Due Date</span>
+              <span class="kv-value">{{ formatDisplayDate(agreement.due_date) }}</span>
+            </div>
+            <div v-if="committee" class="kv-item">
+              <span class="kv-label">Committee</span>
+              <span class="kv-value">{{ committee.name }}</span>
             </div>
             <div class="kv-item">
               <span class="kv-label">Scorecard Status</span>
@@ -897,7 +848,7 @@ const filteredActivityLogs = computed(() => {
         :remarkError="decisionErrors.remark"
         :statusSummary="railStatusSummary"
         stepsTitle="Signature Steps"
-        stepsSubtitle="Sequential subject commitment and supervisor counter-signature."
+        stepsSubtitle="The employee signs first, then the supervisor."
         :steps="signatureSteps"
         @submit="submitSignatureDecision"
       />
@@ -915,70 +866,34 @@ const filteredActivityLogs = computed(() => {
       @cancel="showVersionCompareModal = false"
     >
       <div class="comparison-stack">
-        <BaseAlert
-          type="subtle"
-          status="info"
-          title="Amendment Lineage"
-          :description="
-            amendedFrom.decline_reason
-              ? `Prior offer declined: ${amendedFrom.decline_reason}`
-              : 'Amended agreement issued after mid-period scorecard update.'
-          "
-        >
-          <template #title-badge>
-            <BaseBadge color="blue" size="sm">
-              v{{ amendedFrom.version }} → v{{ agreement.version }}
-            </BaseBadge>
-          </template>
-        </BaseAlert>
-
-        <div class="comparison-grid">
-          <div class="compare-card compare-card--current">
-            <div class="compare-card-head">
-              <span class="compare-heading">Prior Offer</span>
-              <BaseBadge :color="getAgreementStateColor(amendedFrom.agreement_state)" size="sm">
-                {{ getAgreementStateLabel(amendedFrom.agreement_state) }}
-              </BaseBadge>
-            </div>
-            <div class="compare-rows">
-              <div class="compare-row">
-                <span class="compare-label">Agreement Code</span>
-                <span class="compare-val tabular-nums">{{ amendedFrom.code }}</span>
-              </div>
-              <div class="compare-row">
-                <span class="compare-label">Version</span>
-                <span class="compare-val tabular-nums">v{{ amendedFrom.version }}</span>
-              </div>
-              <div class="compare-row">
-                <span class="compare-label">Due Date</span>
-                <span class="compare-val">{{ formatDisplayDate(amendedFrom.due_date) }}</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="compare-card compare-card--proposed">
-            <div class="compare-card-head">
-              <span class="compare-heading compare-heading--brand">Current Offer</span>
-              <BaseBadge :color="getAgreementStateColor(agreement.agreement_state)" size="sm">
-                {{ getAgreementStateLabel(agreement.agreement_state) }}
-              </BaseBadge>
-            </div>
-            <div class="compare-rows">
-              <div class="compare-row">
-                <span class="compare-label">Agreement Code</span>
-                <span class="compare-val compare-val--brand tabular-nums">{{ agreement.code }}</span>
-              </div>
-              <div class="compare-row">
-                <span class="compare-label">Version</span>
-                <span class="compare-val compare-val--brand tabular-nums">v{{ agreement.version }}</span>
-              </div>
-              <div class="compare-row">
-                <span class="compare-label">Due Date</span>
-                <span class="compare-val compare-val--brand">{{ formatDisplayDate(agreement.due_date) }}</span>
-              </div>
-            </div>
-          </div>
+        <p v-if="changedTerms.length === 0" class="compare-same">Nothing changed between the two versions.</p>
+        <div v-else class="table-scroll-x">
+          <table class="erp-table compare-table">
+            <thead>
+              <tr>
+                <th>What Changed</th>
+                <th>{{ amendedFrom.code }} (v{{ amendedFrom.version }})</th>
+                <th>{{ agreement.code }} (v{{ agreement.version }})</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="term in changedTerms" :key="term.label">
+                <td class="cell-primary">{{ term.label }}</td>
+                <template v-if="term.rich">
+                  <!-- eslint-disable-next-line vue/no-v-html -- cleaned by safeRichHtml -->
+                  <td><div class="commitment-text" v-html="term.before" /></td>
+                  <!-- eslint-disable-next-line vue/no-v-html -- cleaned by safeRichHtml -->
+                  <td><div class="commitment-text" v-html="term.now" /></td>
+                </template>
+                <template v-else>
+                  <td>{{ term.before }}</td>
+                  <td>{{ term.now }}</td>
+                </template>
+              </tr>
+            </tbody>
+          </table>
         </div>
+        <p v-if="changedTerms.length > 0 && sameTerms" class="compare-same">Not changed: {{ sameTerms }}.</p>
       </div>
     </QuickCreateModal>
   </div>
@@ -1149,9 +1064,6 @@ const filteredActivityLogs = computed(() => {
   color: var(--alias-color-text-secondary, #404040);
 }
 
-.kv-strong {
-  font-weight: 600;
-}
 
 .commitments-stack {
   display: flex;
@@ -1176,26 +1088,48 @@ const filteredActivityLogs = computed(() => {
   color: var(--alias-color-text-secondary, #404040);
 }
 
-.attachment-strip {
+/* The lists and paragraphs people typed keep their shape */
+.commitment-text :deep(p) {
+  margin: 0 0 6px;
+}
+
+.commitment-text :deep(:is(ul, ol)) {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+
+.commitment-text.is-empty {
+  color: var(--alias-color-text-tertiary, #737373);
+}
+
+.party-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.party-box {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: flex-start;
   gap: 12px;
-  padding: 14px 16px;
-  border-radius: 12px;
+  padding: 16px;
   border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-  background: var(--alias-color-background-surface-elevated, #ffffff);
+  border-radius: 12px;
 }
 
-.attachment-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.party-sign {
+  margin-top: 6px;
+  font-size: var(--qmt-font-size-sm, 13px);
+  line-height: 20px;
+  color: var(--alias-color-text-tertiary, #737373);
 }
 
-.attachment-icon {
-  color: var(--alias-color-icon-secondary, #404040);
-  flex-shrink: 0;
+.party-sign.is-signed {
+  color: var(--alias-color-text-success, #007a55);
+}
+
+.party-sign.is-declined {
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .erp-table {
@@ -1290,73 +1224,15 @@ const filteredActivityLogs = computed(() => {
   gap: 16px;
 }
 
-.comparison-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+.compare-table td {
+  vertical-align: top;
 }
 
-.compare-card {
-  border-radius: 12px;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.compare-card--current {
-  background: var(--alias-color-background-surface-elevated, #ffffff);
-  border: 1px solid var(--alias-color-border-subtle, #e5e5e5);
-}
-
-.compare-card--proposed {
-  background: var(--alias-color-background-brand-blue-surface, #f1f7fe);
-  border: 1px solid var(--alias-color-border-brand-subtle, #bddbfa);
-}
-
-.compare-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.compare-heading {
+.compare-same {
+  margin: 0;
   font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-}
-
-.compare-heading--brand {
-  color: var(--alias-color-text-brand-primary, #0b529c);
-}
-
-.compare-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.compare-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.compare-label {
-  font-size: var(--qmt-font-size-xs, 11px);
+  line-height: 20px;
   color: var(--alias-color-text-tertiary, #737373);
-}
-
-.compare-val {
-  font-size: var(--qmt-font-size-sm, 13px);
-  font-weight: 600;
-  color: var(--alias-color-text-secondary, #404040);
-}
-
-.compare-val--brand {
-  color: var(--alias-color-text-brand-primary, #0b529c);
 }
 
 /* Canonical Transparent-Canvas Activity Log (Figma 10679:31692) */
@@ -1456,7 +1332,7 @@ const filteredActivityLogs = computed(() => {
 
 @media (max-width: 900px) {
   .kv-grid-3,
-  .comparison-grid {
+  .party-grid {
     grid-template-columns: 1fr;
   }
 }

@@ -54,9 +54,14 @@ import { useConfirmDelete } from '../../composables/useConfirmDelete';
 import { formatDisplayDate, formatDisplayDateRange } from '../../utils/dateFormat';
 import { getEntityById, getPeriodFramework } from './performancePeriodData';
 import {
-  performanceAgreementsStore,
-  generateAgreementCode,
-  getLatestAgreementForScorecard
+  agreementBlocker,
+  agreementCounterparty,
+  agreementSubjectId,
+  agreementSupervisorId,
+  getLatestAgreementForScorecard,
+  partiesProblem,
+  saveAgreement,
+  signedAgreementForScorecard
 } from './performanceAgreementData';
 import {
   employeeOption,
@@ -112,7 +117,7 @@ import {
   isScorecardEditable,
   closeReplacedVersion
 } from './scorecardData';
-import { countActivities, plannableScorecards } from './actionPlanData';
+import { countActivities, hasActionPlan, plannableScorecards } from './actionPlanData';
 import { levelProblems, shareMandatoryObjectives } from './scorecardLevelRules';
 import {
   describeWeightGap,
@@ -125,7 +130,14 @@ import ScorecardActionPlan from './ScorecardActionPlan.vue';
 import ScorecardProgress from './ScorecardProgress.vue';
 import ScorecardRealignModal from './ScorecardRealignModal.vue';
 import MeasureShareModal from './MeasureShareModal.vue';
-import { approveShare, canShareMeasures, rejectShare, sharePath } from './measureShares';
+import {
+  approveShare,
+  canShareMeasures,
+  goalsNotPassedDown,
+  measuresNotFullyShared,
+  rejectShare,
+  sharePath
+} from './measureShares';
 import { buildObjectiveRows, orderMeasures } from './scorecardObjectiveTree';
 import { strategicObjectivesStore } from './d1/strategyData';
 import { ratingScalesStore } from './ratingScaleData';
@@ -291,6 +303,24 @@ const standardSections = computed(() =>
 
 const weightIssue = computed(() =>
   scorecardWeightGaps(scorecardId.value).map(describeWeightGap).join(' ')
+);
+
+/** Named in full up to three, so the alert stays short. */
+const listNames = (names: string[]) =>
+  names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ');
+
+/** Checked once the plan is approved. It only warns: the scorecards below are often written later. */
+const openGoals = computed(() => (scorecard.value && canTrack.value ? goalsNotPassedDown(scorecard.value) : []));
+const looseShares = computed(() => (scorecard.value && canTrack.value ? measuresNotFullyShared(scorecard.value) : []));
+const passDownNote = computed(() =>
+  [
+    openGoals.value.length ? `No scorecard below supports: ${listNames(openGoals.value.map((o) => o.name))}.` : '',
+    looseShares.value.length
+      ? `Units do not take the whole target of: ${listNames(looseShares.value.map((m) => `${m.name} (${m.total}% of 100%)`))}.`
+      : ''
+  ]
+    .filter(Boolean)
+    .join(' ')
 );
 
 // ─── Goals in other scorecards, and measures shared with others ──────────────
@@ -476,20 +506,28 @@ const canTrack = computed(() => trackedStates.includes(scorecard.value?.scorecar
 type PageTab = 'progress' | 'details' | 'plan';
 const pageTab = ref<PageTab>('details');
 const activityCount = computed(() => (scorecard.value ? countActivities(scorecard.value.id) : 0));
+/** Without a plan there is no tab; the first activity comes from the 3-dot menu and opens it. */
+const hasPlan = computed(() => Boolean(scorecard.value && hasActionPlan(scorecard.value.id)));
 const pageTabs = computed<TabItem<PageTab>[]>(() => [
+  ...(hasPlan.value ? [{ id: 'plan' as const, label: 'Action Plan', icon: ListTodo, count: activityCount.value }] : []),
   ...(canTrack.value ? [{ id: 'progress' as const, label: 'Progress', icon: BarChart3 }] : []),
-  { id: 'details', label: 'Scorecard Details', icon: FileText },
-  { id: 'plan', label: 'Action Plan', icon: ListTodo, count: activityCount.value }
+  { id: 'details', label: 'Scorecard Details', icon: FileText }
 ]);
-// Links from an activity open its plan here
+/** Before approval the page is for checking the plan itself, so its details open; after that, the first tab. */
+const defaultTab = (): PageTab => (canTrack.value ? pageTabs.value[0].id : 'details');
+// A link can ask for a tab, such as an activity for its plan
 watch(
   [scorecardId, () => route.query.tab],
   () => {
-    if (route.query.tab === 'plan') pageTab.value = 'plan';
-    else pageTab.value = canTrack.value ? 'progress' : 'details';
+    pageTab.value = pageTabs.value.find((t) => t.id === route.query.tab)?.id ?? defaultTab();
   },
   { immediate: true }
 );
+watch([scorecardId, hasPlan], ([id, has], [oldId]) => {
+  if (id !== oldId) return;
+  if (has) pageTab.value = 'plan';
+  else if (pageTab.value === 'plan') pageTab.value = defaultTab();
+});
 
 // ─── Tabs inside Scorecard Details ───────────────────────────────────────────────
 
@@ -1214,7 +1252,7 @@ const linkedAgreement = computed(() =>
 );
 
 /** Signed by the subject and counter-signed by the supervisor. */
-const isAgreementSigned = computed(() => linkedAgreement.value?.agreement_state === 'signed');
+const isAgreementSigned = computed(() => Boolean(scorecard.value && signedAgreementForScorecard(scorecard.value.id)));
 
 const showAgreementDrawer = ref(false);
 const agreementDrawerForm = reactive({
@@ -1244,18 +1282,13 @@ const drawerCommitteeOptions = computed(() => {
 function openCreateAgreementDrawer() {
   if (!scorecard.value) return;
   Object.keys(agreementDrawerErrors).forEach((k) => delete agreementDrawerErrors[k]);
-  agreementDrawerForm.subject_employee_id = scorecard.value.employee_id
-    ? String(scorecard.value.employee_id)
-    : scorecard.value.supervisor_employee_id
-    ? String(scorecard.value.supervisor_employee_id)
-    : '';
-  agreementDrawerForm.supervisor_employee_id = scorecard.value.supervisor_employee_id
-    ? String(scorecard.value.supervisor_employee_id)
-    : '';
-  agreementDrawerForm.committee_id = scorecard.value.committee_id
-    ? String(scorecard.value.committee_id)
-    : '';
-  agreementDrawerForm.due_date = period.value?.agreement_due_date || todayIso();
+  const supervisorId = agreementSupervisorId(scorecard.value);
+  const due = period.value?.agreement_due_date ?? '';
+  agreementDrawerForm.subject_employee_id = String(agreementSubjectId(scorecard.value) ?? '');
+  agreementDrawerForm.supervisor_employee_id = supervisorId ? String(supervisorId) : '';
+  agreementDrawerForm.committee_id = String(agreementCounterparty(scorecard.value).committeeId ?? '');
+  // A date already gone would make the agreement late at once
+  agreementDrawerForm.due_date = due >= todayIso() ? due : '';
   agreementDrawerForm.implementation_approach = '';
   agreementDrawerForm.support_commitments = '';
   showAgreementDrawer.value = true;
@@ -1281,76 +1314,41 @@ function expandAgreementFullForm() {
 function submitAgreementFromDrawer() {
   if (!scorecard.value) return;
   Object.keys(agreementDrawerErrors).forEach((k) => delete agreementDrawerErrors[k]);
-  if (!agreementDrawerForm.subject_employee_id) {
-    agreementDrawerErrors.subject_employee_id = 'Select the committing subject.';
-  }
-  if (!agreementDrawerForm.supervisor_employee_id) {
-    agreementDrawerErrors.supervisor_employee_id = 'Select the supervisor or chair.';
-  }
-  if (!agreementDrawerForm.due_date) {
-    agreementDrawerErrors.due_date = 'Select the agreement due date.';
-  }
+  const subjectId = Number(agreementDrawerForm.subject_employee_id) || null;
+  const supervisorId = Number(agreementDrawerForm.supervisor_employee_id) || null;
+  if (!subjectId) agreementDrawerErrors.subject_employee_id = 'Select the employee.';
+  const parties = partiesProblem(subjectId, supervisorId);
+  if (parties) agreementDrawerErrors.supervisor_employee_id = parties;
+  if (!agreementDrawerForm.due_date) agreementDrawerErrors.due_date = 'Select the due date.';
+  else if (agreementDrawerForm.due_date < todayIso()) agreementDrawerErrors.due_date = 'The due date must be today or later.';
   if (Object.keys(agreementDrawerErrors).length > 0) return;
 
-  const stamp = todayIso();
-  const newCode = generateAgreementCode(scorecard.value.performance_period_id);
-  const newId =
-    performanceAgreementsStore.value.reduce((max, a) => Math.max(max, a.id), 0) + 1;
-  const supName =
-    getEmployeeRefById(Number(agreementDrawerForm.supervisor_employee_id))?.name ||
-    'Plan Coordinator';
-
-  performanceAgreementsStore.value.unshift({
-    id: newId,
-    code: newCode,
-    entity_id: scorecard.value.entity_id,
+  const blocker = agreementBlocker(scorecard.value, scorecard.value.performance_period_id);
+  if (blocker) {
+    toast.warning(blocker);
+    return;
+  }
+  const made = saveAgreement({
     scorecard_id: scorecard.value.id,
     performance_period_id: scorecard.value.performance_period_id,
-    subject_employee_id: Number(agreementDrawerForm.subject_employee_id),
-    supervisor_employee_id: Number(agreementDrawerForm.supervisor_employee_id),
-    committee_id: agreementDrawerForm.committee_id
-      ? Number(agreementDrawerForm.committee_id)
-      : null,
-    agreement_state: 'awaiting_subject',
+    subject_employee_id: subjectId!,
+    supervisor_employee_id: supervisorId!,
+    committee_id: Number(agreementDrawerForm.committee_id) || null,
     due_date: agreementDrawerForm.due_date,
-    subject_signed_at: null,
-    declined_at: null,
-    decline_reason: null,
-    supervisor_signed_at: null,
-    implementation_approach:
-      stripHtml(agreementDrawerForm.implementation_approach) !== '—'
-        ? agreementDrawerForm.implementation_approach
-        : null,
-    support_commitments:
-      stripHtml(agreementDrawerForm.support_commitments) !== '—'
-        ? agreementDrawerForm.support_commitments
-        : null,
-    version: 1,
     performance_form_template_id: scorecard.value.performance_form_template_id,
-    amended_from_id: null,
-    signed_attachment_name: null,
-    state: 'active',
-    logs: [
-      {
-        id: Date.now(),
-        category: 'lifecycle',
-        actor: supName,
-        action: `issued performance agreement ${newCode} from scorecard ${scorecard.value.code}.`,
-        changed_at: stamp
-      }
-    ]
+    implementation_approach: agreementDrawerForm.implementation_approach,
+    support_commitments: agreementDrawerForm.support_commitments
   });
-
   scorecard.value.logs.unshift({
     id: Date.now(),
     category: 'workflow',
-    actor: supName,
-    action: `created bilateral performance agreement ${newCode} for signature.`,
-    changed_at: stamp
+    actor: made.logs[0].actor,
+    action: `created agreement ${made.code} to sign.`,
+    changed_at: todayIso()
   });
 
   showAgreementDrawer.value = false;
-  toast.success(`${newCode} created and issued for signature.`);
+  toast.success(`${made.code} sent to the employee to sign.`);
 }
 
 const previousVersionObjectivesCount = computed(() =>
@@ -1516,7 +1514,7 @@ const filteredActivityLogs = computed(() => {
             <span v-if="period">{{ period.name }}</span>
           </div>
         </div>
-        <BaseTabs v-model="pageTab" :tabs="pageTabs" type="rounded" size="sm" class="hero-tabs" />
+        <BaseTabs v-if="pageTabs.length > 1" v-model="pageTab" :tabs="pageTabs" type="rounded" size="sm" class="hero-tabs" />
       </div>
 
       <!-- Nested Alert 1: Returned for Revision -->
@@ -1549,6 +1547,21 @@ const filteredActivityLogs = computed(() => {
         title="Weights Incomplete"
         :description="weightIssue"
       />
+
+      <BaseAlert
+        v-if="passDownNote"
+        type="subtle"
+        status="warning"
+        title="Not Fully Passed Down"
+        :description="passDownNote"
+      >
+        <template v-if="looseShares.length > 0 && canShare" #button>
+          <AppButton variant="secondary-gray" size="md" @click="openShares(null)">
+            Share Measures
+            <template #icon-right><ExternalLink :size="14" /></template>
+          </AppButton>
+        </template>
+      </BaseAlert>
 
       <!-- Nested Alert 2: a goal above changed -->
       <BaseAlert
@@ -1618,7 +1631,9 @@ const filteredActivityLogs = computed(() => {
           linkedAgreement
             ? isAgreementSigned
               ? `Agreement ${linkedAgreement.code} is signed by both parties.`
-              : `Agreement ${linkedAgreement.code} still needs both signatures before this plan can be agreed.`
+              : linkedAgreement.agreement_state === 'declined'
+                ? `${linkedAgreement.code} was declined. Open it to read the reason and create a new offer.`
+                : `Agreement ${linkedAgreement.code} still needs both signatures before this plan can be agreed.`
             : 'Create an agreement so both sides can sign it before the plan is locked.'
         "
       >
@@ -2669,7 +2684,8 @@ const filteredActivityLogs = computed(() => {
           />
           <FormSelect
             v-model="agreementDrawerForm.subject_employee_id"
-            label="Subject"
+            label="Employee"
+            :disabled="Boolean(scorecard.employee_id)"
             placeholder="Select Employee"
             :options="drawerEmployeeOptions"
             :error="agreementDrawerErrors.subject_employee_id"
@@ -2681,6 +2697,7 @@ const filteredActivityLogs = computed(() => {
             label="Supervisor"
             placeholder="Select Supervisor"
             :options="drawerEmployeeOptions"
+            :hint="agreementDrawerForm.committee_id ? 'Select the chair, who signs for the committee.' : agreementCounterparty(scorecard).why"
             :error="agreementDrawerErrors.supervisor_employee_id"
             required
             :teleport="true"
@@ -2702,28 +2719,11 @@ const filteredActivityLogs = computed(() => {
           />
         </div>
 
-        <BaseCollapsible
-          title="Implementation"
-          :default-open="false"
-          radius="md"
-        >
-          <FormRichText
-            v-model="agreementDrawerForm.implementation_approach"
-            placeholder=""
-            :max-length="5000"
-          />
+        <BaseCollapsible title="Implementation Approach" :default-open="false" radius="md">
+          <FormRichText v-model="agreementDrawerForm.implementation_approach" help-text="How the employee will reach the targets." placeholder="" :max-length="5000" />
         </BaseCollapsible>
-
-        <BaseCollapsible
-          title="Support"
-          :default-open="false"
-          radius="md"
-        >
-          <FormRichText
-            v-model="agreementDrawerForm.support_commitments"
-            placeholder=""
-            :max-length="5000"
-          />
+        <BaseCollapsible title="Support Commitments" :default-open="false" radius="md">
+          <FormRichText v-model="agreementDrawerForm.support_commitments" help-text="What the supervisor will provide, such as resources or training." placeholder="" :max-length="5000" />
         </BaseCollapsible>
       </div>
 

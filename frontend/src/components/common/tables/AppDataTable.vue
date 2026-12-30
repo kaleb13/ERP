@@ -136,6 +136,7 @@ const emit = defineEmits<{
   >
     <template v-if="$slots.header" #header><slot name="header" /></template>
     <template v-if="$slots['header-extra']" #header-extra><slot name="header-extra" /></template>
+    <template v-if="$slots['below-title']" #below-title><slot name="below-title" /></template>
     <template v-if="$slots['before-filter']" #before-filter><slot name="before-filter" /></template>
     <template v-if="$slots['toolbar-left']" #toolbar-left><slot name="toolbar-left" /></template>
     <template v-if="$slots['toolbar-right']" #toolbar-right><slot name="toolbar-right" /></template>

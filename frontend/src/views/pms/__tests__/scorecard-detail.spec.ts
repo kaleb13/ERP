@@ -6,6 +6,7 @@ import { getScorecardMeasures, getScorecardObjectives, scorecardsStore } from '.
 import { buildObjectiveRows, orderMeasures } from '../scorecardObjectiveTree';
 import { scorecardMeasureActualsStore } from '../measureActualData';
 import ReadingModal from '../ReadingModal.vue';
+import { scorecardActivitiesStore } from '../actionPlanData';
 import ScorecardDetail from '../ScorecardDetail.vue';
 import ScorecardProgress from '../ScorecardProgress.vue';
 
@@ -27,20 +28,40 @@ async function openCard(id: number) {
 }
 
 describe('scorecard detail page', () => {
-  it('opens on Progress once approved, and shows only the plan before that', async () => {
+  it('opens on the Action Plan, or Progress without one, once approved, and shows only the plan before that', async () => {
     for (const card of scorecardsStore.value) {
       const { wrapper, page, firstTab } = await openCard(card.id);
       const approved = ['approved', 'agreed', 'locked', 'in_progress', 'evaluated', 'closed'].includes(card.scorecard_state);
-      expect(firstTab).toBe(approved ? 'progress' : 'details');
       page.pageTab = 'progress';
       await nextTick();
       expect(wrapper.find('.progress-stack').exists()).toBe(approved);
-      page.pageTab = 'plan';
-      await nextTick();
-      expect(wrapper.find('.plan-stack').exists()).toBe(true);
+      // Details comes last, and the plan has a tab only when there is one
+      const planned = scorecardActivitiesStore.value.some((a) => a.scorecard_id === card.id);
+      expect(firstTab).toBe(approved ? (planned ? 'plan' : 'progress') : 'details');
+      expect(page.pageTabs.map((t: any) => t.id)).toEqual([
+        ...(planned ? ['plan'] : []),
+        ...(approved ? ['progress'] : []),
+        'details'
+      ]);
+      if (planned) {
+        page.pageTab = 'plan';
+        await nextTick();
+        expect(wrapper.find('.plan-stack').exists()).toBe(true);
+      }
       wrapper.unmount();
     }
   }, 30000);
+
+  it('opens the Action Plan tab when the first activity is created', async () => {
+    const id = scorecardsStore.value.find((s) => !scorecardActivitiesStore.value.some((a) => a.scorecard_id === s.id))!.id;
+    const { page } = await openCard(id);
+    scorecardActivitiesStore.value.push({ ...scorecardActivitiesStore.value[0], id: 9999, scorecard_id: id });
+    await nextTick();
+    expect(page.pageTab).toBe('plan');
+    scorecardActivitiesStore.value.pop();
+    await nextTick();
+    expect(page.pageTab).not.toBe('plan');
+  });
 
   it('enters a reading from Progress and sends it for sign-off', async () => {
     const wrapper = mount(ScorecardProgress, {

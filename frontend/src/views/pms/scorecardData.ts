@@ -254,6 +254,9 @@ export const pmsEmployeesCatalog: PmsEmployeeRef[] = [
   { id: 207, entity_id: 20, organization_unit_id: 52, job_position_id: 82, code: 'EMP-0207', name: 'Yonas Tadesse', title: 'Inspection Director', avatar: 'https://i.pravatar.cc/100?img=33' },
   { id: 22, entity_id: 3, organization_unit_id: 6, job_position_id: 84, code: 'EMP-0022', name: 'Rahel Desta', title: 'Payroll Lead', avatar: 'https://i.pravatar.cc/100?img=32' },
   { id: 44, entity_id: 3, organization_unit_id: 6, job_position_id: 81, code: 'EMP-0044', name: 'Marta Tadesse', title: 'Finance Director', avatar: 'https://i.pravatar.cc/100?img=47' },
+  { id: 45, entity_id: 3, organization_unit_id: 6, job_position_id: 81, code: 'EMP-0045', name: 'Getachew Worku', title: 'Chief Executive', avatar: 'https://i.pravatar.cc/100?img=53' },
+  { id: 46, entity_id: 3, organization_unit_id: 6, job_position_id: 84, code: 'EMP-0046', name: 'Hana Worku', title: 'Accountant', avatar: 'https://i.pravatar.cc/100?img=26' },
+  { id: 47, entity_id: 3, organization_unit_id: 6, job_position_id: 84, code: 'EMP-0047', name: 'Abel Girma', title: 'Treasury Officer', avatar: 'https://i.pravatar.cc/100?img=59' },
   { id: 301, entity_id: 30, organization_unit_id: 61, job_position_id: 85, code: 'EMP-0301', name: 'Samuel Getachew', title: 'Country Director', avatar: 'https://i.pravatar.cc/100?img=51' }
 ];
 
@@ -1447,7 +1450,8 @@ export const scorecardMeasureAssignmentsStore = ref<ScorecardMeasureAssignmentRe
   { id: 2, scorecard_measure_id: 3, organization_unit_id: 52, job_position_id: null, employee_id: null, contribution_percent: 30, target_value: 5, assignment_state: 'approved', approved_at: '2026-07-16', note: 'Pre-licence site inspection turnaround.', cascaded_scorecard_measure_id: null },
   { id: 3, scorecard_measure_id: 8, organization_unit_id: null, job_position_id: null, employee_id: 204, contribution_percent: 25, target_value: 320, assignment_state: 'approved', approved_at: '2026-07-19', note: 'H1 individual file quota.', cascaded_scorecard_measure_id: 13 },
   { id: 4, scorecard_measure_id: 8, organization_unit_id: null, job_position_id: null, employee_id: 203, contribution_percent: 25, target_value: 280, assignment_state: 'proposed', approved_at: null, note: 'Pending v2 target review.', cascaded_scorecard_measure_id: 18 },
-  { id: 5, scorecard_measure_id: 4, organization_unit_id: 51, job_position_id: null, employee_id: null, contribution_percent: 60, target_value: 72, assignment_state: 'approved', approved_at: '2026-07-16', note: 'Commercial online renewals target.', cascaded_scorecard_measure_id: 9 }
+  { id: 5, scorecard_measure_id: 4, organization_unit_id: 51, job_position_id: null, employee_id: null, contribution_percent: 60, target_value: 72, assignment_state: 'approved', approved_at: '2026-07-16', note: 'Commercial online renewals target.', cascaded_scorecard_measure_id: 9 },
+  { id: 6, scorecard_measure_id: 8, organization_unit_id: 52, job_position_id: null, employee_id: null, contribution_percent: 50, target_value: 1280, assignment_state: 'approved', approved_at: '2026-07-19', note: 'Files that need a site inspection.', cascaded_scorecard_measure_id: null }
 ]);
 
 export const scorecardApprovalsStore = ref<ScorecardApprovalRecord[]>([
@@ -1640,3 +1644,39 @@ export function findScorecardsForSubject(
       (!column || card[column] === subjectId)
   );
 }
+
+// ─── Sample plans for Performance Agreements ─────────────────────────────────
+
+/** An approved copy of Rahel's scorecard for someone else, so each step of signing has a plan behind it. */
+function addSamplePlan(id: number, code: string, name: string, own: Partial<ScorecardRecord>) {
+  const source = scorecardsStore.value.find((s) => s.id === 5)!;
+  const shift = id * 1000;
+  scorecardsStore.value.push({
+    ...source,
+    scorecard_state: 'approved',
+    ...own,
+    id,
+    code,
+    name,
+    logs: [{ id: shift + 1, category: 'workflow', actor: 'Marta Tadesse', action: `approved scorecard ${code}.`, changed_at: '2026-12-21' }]
+  });
+  const objectives = scorecardObjectivesStore.value.filter((o) => o.scorecard_id === source.id);
+  const ids = new Set(objectives.map((o) => o.id));
+  scorecardPerspectivesStore.value.push(
+    ...scorecardPerspectivesStore.value
+      .filter((x) => x.scorecard_id === source.id)
+      .map((x) => ({ ...x, id: x.id + shift, scorecard_id: id }))
+  );
+  scorecardObjectivesStore.value.push(
+    ...objectives.map((o) => ({ ...o, id: o.id + shift, scorecard_id: id, scorecard_perspective_id: o.scorecard_perspective_id === null ? null : o.scorecard_perspective_id + shift }))
+  );
+  scorecardMeasureRowsStore.value.push(
+    ...scorecardMeasureRowsStore.value
+      .filter((m) => ids.has(m.scorecard_objective_id))
+      .map((m) => ({ ...m, id: m.id + shift, scorecard_objective_id: m.scorecard_objective_id + shift }))
+  );
+}
+
+addSamplePlan(8, 'SC-FY27-0010', 'Finance Scorecard', { scorecard_state: 'locked', scorecard_level_id: 7, employee_id: null, job_position_id: null, supervisor_employee_id: 45 });
+addSamplePlan(9, 'SC-FY27-0108', 'Hana Scorecard', { employee_id: 46 });
+addSamplePlan(10, 'SC-FY27-0109', 'Abel Scorecard', { employee_id: 47 });

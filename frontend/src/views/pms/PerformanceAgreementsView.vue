@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, type Component } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Plus,
@@ -12,6 +12,7 @@ import {
   MoreVertical,
   FileText,
   Clock,
+  PenLine,
   CheckCircle2,
   AlertTriangle,
   ArrowUp,
@@ -41,38 +42,17 @@ import {
   getFormTemplateRefById,
   resolveAgreementDisplayTitle,
   resolveAgreementCounterpartyLabel,
+  isAgreementLate,
+  isMyTurn,
+  replaceBlocker,
+  replacementOf,
   type PerformanceAgreementRecord
 } from './performanceAgreementData';
 
 const router = useRouter();
 const { toast } = useToast();
 const { confirmDelete, confirmActivate, confirmDeactivate } = useConfirmDelete();
-const { openStatusModal, openStateModal } = useStatusTransitionModal();
-
-const handleOpenAgreementStatusTransition = (row: PerformanceAgreementRecord) => {
-  const reasonRequired = new Set(['declined', 'amended', 'void']);
-  openStatusModal({
-    entityType: 'Performance Agreement',
-    entityName: `${resolveAgreementDisplayTitle(row)} (${row.code})`,
-    current: row.agreement_state,
-    currentLabel: getAgreementStateLabel(row.agreement_state),
-    currentColor: getAgreementStateColor(row.agreement_state),
-    options: agreementStateOptions.map((opt) => ({
-      value: opt.value,
-      label: opt.label,
-      color: getAgreementStateColor(opt.value),
-      requiresReason: reasonRequired.has(opt.value),
-      reasonLabel: `${opt.label} Reason`,
-      reasonPlaceholder: `Enter reason for marking ${row.code} as ${opt.label}...`
-    })),
-    onApply: (nextStatus, reason) => {
-      row.agreement_state = nextStatus as PerformanceAgreementRecord['agreement_state'];
-      toast.success(
-        `Agreement ${row.code} updated to ${getAgreementStateLabel(row.agreement_state)}${reason ? ` (${reason})` : ''}.`
-      );
-    }
-  });
-};
+const { openStateModal } = useStatusTransitionModal();
 
 const handleOpenAgreementStateTransition = (row: PerformanceAgreementRecord) => {
   openStateModal({
@@ -90,33 +70,27 @@ const handleOpenAgreementStateTransition = (row: PerformanceAgreementRecord) => 
 
 const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Performance Agreements' }];
 
-// ─── 4 Mandatory Operational KPI Cards (Bare on #FAFAFA Canvas) ──────────────
-const kpiActiveAgreements = computed(
-  () => performanceAgreementsStore.value.filter((a) => a.state === 'active').length
-);
+// ─── Metric cards that also filter the table ─────────────────────────────────
+type AgreementView = 'mine' | 'late' | 'signed' | 'declined';
+const view = ref<AgreementView | ''>('');
 
-const kpiAwaitingSignatures = computed(
-  () =>
-    performanceAgreementsStore.value.filter(
-      (a) =>
-        a.state === 'active' &&
-        ['awaiting_subject', 'awaiting_supervisor'].includes(a.agreement_state)
-    ).length
-);
+const inView: Record<AgreementView, (a: PerformanceAgreementRecord) => boolean> = {
+  mine: isMyTurn,
+  late: isAgreementLate,
+  signed: (a) => a.state === 'active' && a.agreement_state === 'signed',
+  // One that already has a new offer needs nothing more
+  declined: (a) => a.state === 'active' && a.agreement_state === 'declined' && !replacementOf(a)
+};
 
-const kpiSignedContracts = computed(
-  () =>
-    performanceAgreementsStore.value.filter(
-      (a) => a.state === 'active' && a.agreement_state === 'signed'
-    ).length
-);
-
-const kpiDeclinedOffers = computed(
-  () =>
-    performanceAgreementsStore.value.filter(
-      (a) => a.state === 'active' && a.agreement_state === 'declined'
-    ).length
-);
+const viewCards = computed(() => {
+  const cards: { id: AgreementView; label: string; subtext: string; icon: Component }[] = [
+    { id: 'mine', label: 'Your Signature', subtext: 'Waiting for you to sign', icon: PenLine },
+    { id: 'signed', label: 'Signed', subtext: 'Signed by both people', icon: CheckCircle2 },
+    { id: 'late', label: 'Late', subtext: 'Past the due date, not signed', icon: Clock },
+    { id: 'declined', label: 'Declined', subtext: 'Need a new offer', icon: AlertTriangle }
+  ];
+  return cards.map((card) => ({ ...card, value: performanceAgreementsStore.value.filter(inView[card.id]).length }));
+});
 
 // ─── Directory State ─────────────────────────────────────────────────────────
 const searchQuery = ref('');
@@ -129,7 +103,7 @@ const currentPage = ref(1);
 const perPage = ref(10);
 const selectedRowIds = ref<number[]>([]);
 
-watch([searchQuery, filterPeriod, filterStatus, filterState], () => {
+watch([searchQuery, filterPeriod, filterStatus, filterState, view], () => {
   currentPage.value = 1;
 });
 
@@ -140,7 +114,7 @@ const columns = ref<ColumnDef[]>([
   { key: 'period', label: 'Period', visible: true },
   { key: 'due_date', label: 'Due Date', visible: true },
   { key: 'status', label: 'Status', visible: true },
-  { key: 'subject_signed', label: 'Subject Signed', visible: false },
+  { key: 'subject_signed', label: 'Employee Signed', visible: false },
   { key: 'supervisor_signed', label: 'Supervisor Signed', visible: false },
   { key: 'template', label: 'Template', visible: false },
   { key: 'state', label: 'State', visible: false },
@@ -150,7 +124,7 @@ const columns = ref<ColumnDef[]>([
 const sortOptions: SortOption[] = [
   { key: 'due_date', label: 'Due Date' },
   { key: 'code', label: 'Code' },
-  { key: 'subject', label: 'Subject' },
+  { key: 'subject', label: 'Employee' },
   { key: 'status', label: 'Status' }
 ];
 
@@ -183,6 +157,7 @@ const periodFilterOptions = computed(() =>
 
 const filteredAgreements = computed(() => {
   let list = [...performanceAgreementsStore.value];
+  if (view.value) list = list.filter(inView[view.value]);
 
   if (searchQuery.value.trim()) {
     const q = searchQuery.value.toLowerCase().trim();
@@ -273,9 +248,6 @@ const toggleSelectRow = (id: number) => {
 const isEditableAgreement = (a: PerformanceAgreementRecord) =>
   a.state === 'active' && a.agreement_state === 'draft';
 
-const canAmendAgreement = (a: PerformanceAgreementRecord) =>
-  a.state === 'active' && ['signed', 'declined'].includes(a.agreement_state);
-
 const handleToggleState = async (a: PerformanceAgreementRecord) => {
   const ok =
     a.state === 'active'
@@ -363,6 +335,9 @@ const handleBulkDelete = async () => {
 const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] => {
   const isActive = a.state === 'active';
   const items: DropdownMenuItem[] = [
+    ...(isMyTurn(a)
+      ? [{ key: 'sign', label: 'Sign', icon: PenLine, onClick: () => router.push(`/pms/agreements/${a.id}`) }]
+      : []),
     {
       key: 'view',
       label: 'View',
@@ -378,7 +353,7 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
     }
   ];
 
-  if (canAmendAgreement(a)) {
+  if (!replaceBlocker(a)) {
     items.push({
       key: 'amend',
       label: a.agreement_state === 'declined' ? 'Create Offer' : 'Amend',
@@ -414,41 +389,24 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
   <div class="list-page">
     <AppBreadcrumb :items="breadcrumbItems" :noMargin="true" />
 
-    <!-- 4 Mandatory Operational KPI Cards (Bare on #FAFAFA Canvas) -->
     <div class="metrics-grid">
       <MetricCard
-        label="Active Agreements"
-        :value="kpiActiveAgreements"
-        subtext="Contracts across active windows"
-        :icon="FileText"
+        v-for="card in viewCards"
+        :key="card.id"
+        :label="card.label"
+        :value="card.value"
+        :subtext="card.subtext"
+        :icon="card.icon"
         :show-menu="false"
-      />
-      <MetricCard
-        label="Awaiting Signature"
-        :value="kpiAwaitingSignatures"
-        subtext="Pending subject or supervisor sign-off"
-        :icon="Clock"
-        :show-menu="false"
-      />
-      <MetricCard
-        label="Signed Contracts"
-        :value="kpiSignedContracts"
-        subtext="Counter-signed and executed"
-        :icon="CheckCircle2"
-        :show-menu="false"
-      />
-      <MetricCard
-        label="Declined Offers"
-        :value="kpiDeclinedOffers"
-        subtext="Awaiting replacement offer"
-        :icon="AlertTriangle"
-        :show-menu="false"
+        :selected="view === card.id"
+        clickable
+        @click="view = view === card.id ? '' : card.id"
       />
     </div>
 
     <AppDataTable
       title="Performance Agreements"
-      subtitle="Signed bilateral performance commitments linking approved scorecards, execution approaches, and supervisor support."
+      subtitle="What an employee commits to on an approved scorecard, and the support the supervisor promises."
       v-model:searchQuery="searchQuery"
       searchPlaceholder="Search agreement..."
       :showSearch="true"
@@ -554,7 +512,7 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
                 <ArrowDown v-else-if="sortKey === 'status' && sortOrder === 'desc'" :size="16" class="th-sort-icon" />
               </button>
             </th>
-            <th v-if="isColVisible('subject_signed')">Subject Signed</th>
+            <th v-if="isColVisible('subject_signed')">Employee Signed</th>
             <th v-if="isColVisible('supervisor_signed')">Supervisor Signed</th>
             <th v-if="isColVisible('template')">Template</th>
             <th v-if="isColVisible('state')">State</th>
@@ -616,18 +574,17 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
               </span>
             </td>
             <td v-if="isColVisible('due_date')">
-              <span class="tertiary-plain-text">
+              <span
+                class="tertiary-plain-text"
+                :class="{ 'is-late': isAgreementLate(row) }"
+                :title="isAgreementLate(row) ? 'Late: past the due date and not signed yet' : undefined"
+              >
                 {{ formatDisplayDate(row.due_date) }}
               </span>
             </td>
             <td v-if="isColVisible('status')">
-              <BaseBadge
-                clickable
-                :color="getAgreementStateColor(row.agreement_state)"
-                size="sm"
-                title="Click to change agreement status"
-                @click="handleOpenAgreementStatusTransition(row)"
-              >
+              <!-- The status follows the signatures, so it is never set by hand -->
+              <BaseBadge :color="getAgreementStateColor(row.agreement_state)" size="sm">
                 {{ getAgreementStateLabel(row.agreement_state) }}
               </BaseBadge>
             </td>
@@ -648,11 +605,11 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
             </td>
             <td v-if="isColVisible('state')">
               <BaseBadge
-                clickable
+                :clickable="row.agreement_state === 'draft' || row.state === 'inactive'"
                 :color="row.state === 'active' ? 'success' : 'gray'"
                 size="sm"
-                title="Click to change record state"
-                @click="handleOpenAgreementStateTransition(row)"
+                :title="row.agreement_state === 'draft' || row.state === 'inactive' ? 'Click to change record state' : undefined"
+                @click="(row.agreement_state === 'draft' || row.state === 'inactive') && handleOpenAgreementStateTransition(row)"
               >
                 {{ row.state === 'active' ? 'Active' : 'Inactive' }}
               </BaseBadge>
@@ -823,6 +780,10 @@ const getRowActionItems = (a: PerformanceAgreementRecord): DropdownMenuItem[] =>
   font-size: var(--qmt-font-size-xs, 11px);
   line-height: 18px;
   color: var(--alias-color-text-tertiary, #737373);
+}
+
+.tertiary-plain-text.is-late {
+  color: var(--alias-color-text-error, #c10007);
 }
 
 .tertiary-plain-text {

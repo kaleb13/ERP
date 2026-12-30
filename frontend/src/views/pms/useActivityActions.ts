@@ -16,6 +16,7 @@ import {
   plannableScorecards,
   possibleActivityStates,
   reportableTarget,
+  activityAchievement,
   reportedActual,
   resolveActivityOwnerLabel,
   scorecardActivitiesStore,
@@ -47,6 +48,10 @@ export function targetMetText(percent: number | null, polarity: ScorecardActivit
   if (percent >= 100 && polarity && polarity !== 'higher_is_better') return 'Target met';
   return `${Number(percent.toFixed(1)).toLocaleString()}% of target met`;
 }
+
+/** The same words for a whole activity. The real figure, also above 100%. */
+export const activityMetText = (a: ScorecardActivityRecord): string =>
+  targetMetText(activityAchievement(reportedActual(a.id), a.target_value, a.polarity), a.polarity);
 
 /** The popups each action opens; `ActivityPopups` provides them. */
 interface ActivityOpeners {

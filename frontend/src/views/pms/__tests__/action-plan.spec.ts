@@ -1,3 +1,5 @@
+import { useNotifications } from '../../../composables/useNotifications';
+import { formatDisplayDate, formatDisplayDateRange } from '../../../utils/dateFormat';
 import { describe, expect, it } from 'vitest';
 import { mount, shallowMount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
@@ -6,7 +8,7 @@ import {
   todayIso, addDays, endOfWeek, nextDue, activitiesWithoutWeight, activityPeriod, addActivity, addTotalTarget, myRoleOn,
   scorecardActivityAssignmentsStore,
   activityBucketsFor, activityEvidenceStore, carryOverActivity, changeActivityState, computeActivityCumulativeActual,
-  computeActivityProgressPercent, getActivityTargets, getPassedDownActivities, laterScorecards, passActivityDown,
+  addMonths, computeActivityProgressPercent, getActivityAssignments, getActivityTargets, getPassedDownActivities, laterScorecards, passActivityDown,
   rollUpActuals, scorecardActivitiesStore, scorecardActivityTargetsStore, scorecardsBelow,
   dueTarget, isLateActivity, possibleActivityStates, planGroups, planLines, planSummary, plannableScorecards, reportableTarget
 } from '../actionPlanData';
@@ -19,7 +21,7 @@ import ActivityPopups from '../ActivityPopups.vue';
 import ScorecardActionPlan from '../ScorecardActionPlan.vue';
 import ActivityReportModal from '../ActivityReportModal.vue';
 import { useActivityStatus } from '../useActivityStatus';
-import { resist, swingStep, type Swing } from '../../../composables/useDragCard';
+import { placeAt, resist, swingStep, type Swing } from '../../../composables/useDragCard';
 import { targetMetText } from '../useActivityActions';
 import ActivityWeightsModal from '../ActivityWeightsModal.vue';
 import SplitTargetModal from '../SplitTargetModal.vue';
@@ -162,7 +164,7 @@ describe('plan of one scorecard', () => {
     }
     state.sortOrder = 'asc';
     // The board stays on the screen, and cards scroll inside their column
-    expect((list.find('.board').element as HTMLElement).style.maxHeight).toMatch(/^\d+px$/);
+    expect((list.find('.board').element as HTMLElement).style.height).toMatch(/^\d+px$/);
     expect(list.findAll('.board-list .board-card')).toHaveLength(active.length);
     // A held finger lifts a card and drops it on another column; a swipe only scrolls
     const finger = (x: number) => ({ touches: [{ clientX: x, clientY: 10 }] });
@@ -184,6 +186,11 @@ describe('plan of one scorecard', () => {
     touched.activity_state = 'planned';
     document.elementFromPoint = original;
     await nextTick();
+    // The badges explain themselves on hover, and a due report has the flag a folded column shows
+    expect(list.findAll('.board-due').length).toBeGreaterThan(0);
+    list.findAll('.board-due').forEach((b) => expect(b.find('svg').exists()).toBe(true));
+    expect(state.dueTip({ notMine: true, owner: 'Rahel' })).toBe('Waiting for Rahel to enter the result');
+    expect(state.roleTip({ myRole: 'support', owner: 'Rahel' })).toBe("Rahel's task. You help with it.");
     // A column folds to a strip and opens again
     const cardsIn = (label: string) => list.find(`.board-column[aria-label="${label}"]`).findAll('.board-card').length;
     const planned0 = cardsIn('Planned');
@@ -194,6 +201,8 @@ describe('plan of one scorecard', () => {
     expect(state.foldedHeight('planned', 3).minHeight).toContain('360px');
     expect(state.foldedHeight('planned', 1).minHeight).toContain('160px');
     expect(state.foldedHeight('done', 3)).toEqual({});
+    // An empty one keeps only the smallest height
+    expect(state.foldedHeight('planned', 0)).toEqual({});
     await list.find('[aria-label="Expand Planned"]').trigger('click');
     expect(cardsIn('Planned')).toBe(planned0);
     // Both views share one top row: switching moves nothing in it and keeps what was typed and picked
@@ -229,6 +238,28 @@ describe('plan of one scorecard', () => {
     state.dragged = planned;
     await nextTick();
     expect(column('Dropped').exists()).toBe(true);
+    // The column opens up while the card is over it, and closes when it leaves
+    state.liftedHeight = 150;
+    await column('In Progress').trigger('dragover');
+    // The space opens where the card is held: at the top, between two cards or at the end
+    const heights = () => column('In Progress').findAll('.board-drop-room').map((x) => (x.element as HTMLElement).style.height);
+    const room = () => heights().find(Boolean) ?? '';
+    for (const at of [0, 1, heights().length - 1]) {
+      state.dropAt = at;
+      await nextTick();
+      expect(heights().map(Boolean).indexOf(true)).toBe(at);
+    }
+    expect([column('In Progress').classes('is-drop-target'), room()]).toEqual([true, '150px']);
+    await column('In Progress').trigger('dragleave');
+    expect([list.findAll('.is-drop-target').length, room()]).toEqual([0, '']);
+    // An empty column shows the card's place instead of its empty text
+    const empty = list.findAll('.board-column').find((x) => x.text().includes('Nothing here') && state.canDropOn(x.attributes('data-state')));
+    if (empty) {
+      await empty.trigger('dragover');
+      expect(empty.text()).not.toContain('Nothing here');
+      await empty.trigger('dragleave');
+      expect(empty.text()).toContain('Nothing here');
+    }
     await column('In Progress').trigger('drop');
     expect([planned.activity_state, state.dragged]).toEqual(['in_progress', null]);
     // And back again, also from Done
@@ -238,6 +269,20 @@ describe('plan of one scorecard', () => {
       await column(label).trigger('drop');
       expect(planned.activity_state).toBe(value);
     }
+    // A card stays where it was put, also within its own column, until a sort is chosen
+    const inProgress = () => state.boardColumns.find((x: any) => x.value === 'in_progress').rows.map((r: any) => r.activity.id);
+    const start = inProgress();
+    expect(start.length).toBeGreaterThan(2);
+    const last = start[start.length - 1];
+    state.dragged = find(last);
+    state.dropAt = 1;
+    state.moveTo('in_progress');
+    expect(inProgress()).toEqual([start[0], last, ...start.slice(1, -1)]);
+    state.sortOrder = 'desc';
+    await nextTick();
+    state.sortOrder = 'asc';
+    await nextTick();
+    expect(inProgress()).toEqual(start);
     await nextTick();
     state.activityView = 'late';
     expect(ids()).toEqual(active.filter(isLateActivity).map((a) => a.id).sort((a, b) => a - b));
@@ -464,6 +509,8 @@ describe('action plan', () => {
     wrapper.unmount();
     // The card gives way less and less, and never far
     expect(resist(40, 0).x).toBeLessThan(40);
+    // The upper half of a card means before it, the lower half after it
+    expect([-20, 40, 60, 170, 200, 900].map((y) => placeAt([100, 100], y, 12))).toEqual([0, 0, 1, 2, 2, 2]);
     expect(Math.hypot(resist(900, 900).x, resist(900, 900).y)).toBeLessThanOrEqual(36);
   });
 
@@ -475,28 +522,26 @@ describe('action plan', () => {
     const vm = wrapper.vm as any;
     const ids = () => vm.filteredRows.map((r: any) => r.activity.id).sort((a: number, b: number) => a - b);
     expect(vm.dueView).toBe('week');
-    expect(wrapper.findAll('[role="tab"]').map((t) => t.text().replace(/\d+$/, '').trim()).filter((t) => /All|Week|Today/.test(t))).toEqual(['All', 'This Week', 'Today']);
-    // One dropdown that always shows the current choice, and a filter button without words
-    const pick = async (label: string) => {
-      await wrapper.find('.board-due-btn').trigger('click');
-      await nextTick();
-      Array.from(document.querySelectorAll<HTMLElement>('.qmt-dropdown-item')).concat(wrapper.findAll('.qmt-dropdown-item').map((x) => x.element as HTMLElement)).find((x) => x.textContent!.includes(label))!.click();
-      await nextTick();
-      expect(wrapper.find('.board-due-btn').text()).toBe(label);
-    };
-    // With room it shows tabs and the full Filter button; without it the dropdown and an icon
-    const wide = () => [wrapper.find('[role="tablist"][aria-label="Due"], [aria-label="Due"] [role="tablist"]').exists() || wrapper.findAll('[role="tab"]').some((t) => t.text().startsWith('This Week')), wrapper.find('.filter-toggle-btn').text(), wrapper.find('.board-due-btn').exists()];
-    expect(wide()).toEqual([true, 'Filter', false]);
-    vm.isNarrow = true;
-    await nextTick();
-    expect(wide()).toEqual([false, '', true]);
-    await pick('Today');
+    expect(wrapper.findAll('.dates-row [role="tab"]').map((t) => t.text())).toEqual(['All', 'Day', 'Week', 'Month']);
+    const pick = async (view: string) => { vm.dueView = view; await nextTick(); };
+    await pick('day');
     // 11 is due today, 10 still waits for an earlier result
     expect(ids()).toEqual(expect.arrayContaining([10, 11]));
     expect(ids().every((id: number) => nextDue(find(id)) <= todayIso())).toBe(true);
     expect(wrapper.findAll('.board-column').length).toBeGreaterThan(2);
-    await pick('This Week');
-    expect(ids()).toEqual([4, 10, 11]);
+    await pick('week');
+    // The samples follow the real date, so Planned, In Progress and Done always have cards when the page opens
+    expect(ids()).toEqual([4, 10, 11, 12, 13, 14]);
+    expect(['Planned', 'In Progress', 'Done'].map((x) => wrapper.findAll(`.board-column[aria-label="${x}"] .board-card`).length)).toEqual([1, 3, 2]);
+    // Finished work says how much of its target was met; work still going does not
+    const met = (x: string) => wrapper.findAll(`.board-column[aria-label="${x}"] .board-met`).map((m) => m.text());
+    expect([met('In Progress'), met('Done')]).toEqual([[], ['100% of target met', '100% of target met']]);
+    // The bell in the top bar is the only one
+    // Three parts: title with the view switch, dates with their tabs, then the usual tools with Create
+    const parts = () => [...wrapper.find('.table-section-card').element.children].map((x) => x.className).slice(0, 3);
+    expect(parts()).toEqual(['table-header-title-block', 'table-below-title', 'toolbar-wrapper']);
+    expect(wrapper.find('.table-header-title-block').findAll('[role="tab"]')).toHaveLength(2);
+    expect(wrapper.find('.toolbar-right').text()).toContain('Create Activity');
     // Finishing work keeps its card in sight, under Done
     const today = find(11);
     today.activity_state = 'done';
@@ -513,14 +558,38 @@ describe('action plan', () => {
     expect([vm.dueView, ids().includes(made.id)]).toEqual(['all', true]);
     scorecardActivitiesStore.value = scorecardActivitiesStore.value.filter((a) => a.id !== made.id);
     await nextTick();
-    await pick('This Week');
+    await pick('week');
+    // The arrows show one other week by itself, and Today comes back to now
+    const step = async (label: string) => { await wrapper.find(`[aria-label="${label}"]`).trigger('click'); await nextTick(); };
+    const nextWeek = addActivity({ name: 'Next Week Work', scorecard_id: 5, entity_id: 3, responsible_employee_id: SIGNED_IN_EMPLOYEE_ID, due_date: addDays(endOfWeek(todayIso()), 3) }, 'x');
+    await nextTick();
+    await nextTick();
+    vm.dueView = 'week';
+    await nextTick();
+    expect(ids()).not.toContain(nextWeek.id);
+    await step('Next Week');
+    expect(ids()).toContain(nextWeek.id);
+    expect(ids()).not.toContain(10);
+    expect(wrapper.find('.due-range').text()).toBe(formatDisplayDateRange(addDays(endOfWeek(todayIso()), 1), addDays(endOfWeek(todayIso()), 7)));
+    // Another view keeps the date
+    await pick('day');
+    expect(wrapper.find('.due-range').text()).toBe(formatDisplayDate(addDays(todayIso(), 7)));
+    await pick('week');
+    const today0 = () => wrapper.findAll('.due-stepper button').find((b) => b.text() === 'Today');
+    await today0()!.trigger('click');
+    expect([vm.dueDate, ids().includes(10), ids().includes(nextWeek.id), today0()]).toEqual([todayIso(), true, false, undefined]);
+    expect([addMonths('2026-12-29', 1), addMonths('2027-01-31', 1), addMonths('2027-01-31', -1)]).toEqual(['2027-01-29', '2027-02-28', '2026-12-31']);
+    scorecardActivitiesStore.value = scorecardActivitiesStore.value.filter((a) => a.id !== nextWeek.id);
+    await nextTick();
+    // The filter icon shows how many filters are on, and nothing else is added
+    vm.filterRole = 'accountable';
+    await nextTick();
+    expect([wrapper.find('.filter-count-badge').text(), wrapper.find('.active-filter-row').exists()]).toEqual(['1', false]);
+    vm.filterRole = '';
     // A phone lists them by day, with the status on each card and nothing to drag
     vm.isPhone = true;
     await nextTick();
     expect(vm.dueView).toBe('week');
-    // The three tabs have their own row under the tools, so there is no dropdown
-    expect(wrapper.findAll('.due-tabs-row [role="tab"]')).toHaveLength(3);
-    expect(wrapper.find('.board-due-btn').exists()).toBe(false);
     // On a very small phone Create Activity is a plus icon that still has its name
     expect(wrapper.find('button[aria-label="Create Activity"]').exists()).toBe(false);
     vm.isTiny = true;
@@ -528,13 +597,23 @@ describe('action plan', () => {
     expect(wrapper.find('button[aria-label="Create Activity"]').text()).toBe('');
     expect(wrapper.findAll('button').filter((b) => b.text() === 'Create Activity')).toHaveLength(0);
     expect(wrapper.findAll('.board-title').slice(0, 2).map((x) => x.text())).toEqual(['Late', 'Today']);
-    expect(wrapper.findAll('.board-card')).toHaveLength(3);
+    expect(wrapper.findAll('.board-card')).toHaveLength(6);
     expect(wrapper.findAll('.board-card')[0].text()).toContain('In Progress');
     expect(wrapper.findAll('.board-card').every((x) => x.attributes('draggable') === 'false')).toBe(true);
     expect(wrapper.findAll('.is-blocked, .is-drop-target')).toHaveLength(0);
-    await wrapper.findAll('.due-tabs-row [role="tab"]')[0].trigger('click');
+    await wrapper.findAll('.dates-row [role="tab"]')[0].trigger('click');
     expect(wrapper.find('.board-column[aria-label="Planned"]').exists()).toBe(true);
     wrapper.unmount();
+  });
+
+  it('sends performance messages only to people with a part in the work, each opening its record', async () => {
+    const mine = useNotifications().allNotifications.value.filter((n) => n.module === 'pms');
+    expect(mine.map((n) => n.title)).toEqual(['Role Given', 'Scorecard Locked', 'Activity Done', 'Activity Started']);
+    const roleOn = (id: number) => getActivityAssignments(id).filter((a) => a.employee_id === SIGNED_IN_EMPLOYEE_ID).map((a) => a.role);
+    expect([roleOn(4), roleOn(15), roleOn(16)]).toEqual([['accountable'], ['informed'], ['consulted']]);
+    expect([find(15).activity_state, find(16).activity_state]).toEqual(['done', 'in_progress']);
+    expect(scorecardsStore.value.find((s) => s.id === 8)!.scorecard_state).toBe('locked');
+    mine.filter((n) => n.route!.includes('activity=')).forEach((n) => expect(n.description).toContain(find(Number(n.route!.split('=')[1])).name));
   });
 
   it('names the person who moved the card in the log', () => {
@@ -743,9 +822,8 @@ describe('action plan', () => {
     vm.isColorful = false;
     await nextTick();
     expect(wrapper.find('.board').classes()).not.toContain('is-colorful');
-    // One icon button between search and Filter
-    const names = wrapper.findAll('.toolbar-left button').map((b) => b.attributes('aria-label'));
-    expect(names.indexOf('Switch to colorful cards')).toBeLessThan(names.indexOf('Filter table'));
+    // One icon button in the tools row, right before Create
+    expect(wrapper.findAll('.toolbar-right button').map((b) => b.attributes('aria-label') ?? b.text())).toEqual(['Switch to colorful cards', 'Create Activity']);
     await wrapper.find('.board-color-btn').trigger('click');
     expect(wrapper.find('.board-color-btn').attributes('aria-label')).toBe('Switch to plain cards');
     expect(wrapper.findAll('.palette-dots circle')).toHaveLength(4);

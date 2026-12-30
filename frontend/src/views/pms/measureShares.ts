@@ -4,9 +4,15 @@ import {
   pmsEmployeesCatalog,
   pmsJobPositionsCatalog,
   pmsOrgUnitsCatalog,
+  scorecardLevelRefs,
   scorecardMeasureAssignmentsStore,
+  scorecardMeasuresStore,
+  scorecardObjectiveLinksStore,
+  scorecardObjectivesStore,
+  scorecardsStore,
   type ScorecardMeasureAssignmentRecord,
   type ScorecardMeasureRecord,
+  type ScorecardObjectiveRecord,
   type ScorecardRecord,
   type ScorecardState
 } from './scorecardData';
@@ -212,4 +218,42 @@ function decide(id: number, state: 'approved' | 'rejected', note: string | null)
         }
       : a
   );
+}
+
+// ─── What has not reached the scorecards below ───────────────────────────────
+
+/**
+ * Goals no scorecard below supports yet. A goal counts as supported through any goal under it.
+ * Assigned and committee work is never passed down, so it is left out.
+ */
+export function goalsNotPassedDown(card: ScorecardRecord): ScorecardObjectiveRecord[] {
+  if (!scorecardLevelRefs().some((l) => l.parent_id === card.scorecard_level_id)) return [];
+  const live = new Set(
+    scorecardsStore.value.filter((s) => s.state === 'active' && s.scorecard_state !== 'cancelled').map((s) => s.id)
+  );
+  const cardOf = new Map(scorecardObjectivesStore.value.map((o) => [o.id, o.scorecard_id]));
+  const linked = new Set(
+    scorecardObjectiveLinksStore.value
+      .filter((l) => live.has(cardOf.get(l.scorecard_objective_id) ?? 0))
+      .map((l) => l.parent_scorecard_objective_id)
+  );
+  const goals = scorecardObjectivesStore.value.filter((o) => o.scorecard_id === card.id);
+  const supported = (o: ScorecardObjectiveRecord): boolean =>
+    linked.has(o.id) || goals.some((child) => child.parent_id === o.id && supported(child));
+  return goals.filter((o) => !o.parent_id && o.origin === 'planned' && !supported(o));
+}
+
+/** Divided measures whose units, together, take less than the whole target. */
+export function measuresNotFullyShared(card: ScorecardRecord): { name: string; total: number }[] {
+  const goals = new Set(scorecardObjectivesStore.value.filter((o) => o.scorecard_id === card.id).map((o) => o.id));
+  return scorecardMeasuresStore.value.flatMap((m) => {
+    if (!goals.has(m.scorecard_objective_id) || !isDividedMeasure(m)) return [];
+    const shares = scorecardMeasureAssignmentsStore.value.filter(
+      (a) => a.scorecard_measure_id === m.id && a.organization_unit_id && a.assignment_state !== 'rejected'
+    );
+    const total = shares.reduce((sum, a) => sum + (a.contribution_percent ?? 0), 0);
+    return shares.length > 0 && shares.every((a) => a.contribution_percent !== null) && total < 100
+      ? [{ name: m.name, total }]
+      : [];
+  });
 }

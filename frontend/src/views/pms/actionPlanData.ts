@@ -318,6 +318,10 @@ export function addActivity(
   return scorecardActivitiesStore.value[0];
 }
 
+/** Inactive activities count too, so they can still be opened and brought back. */
+export const hasActionPlan = (scorecardId: number): boolean =>
+  scorecardActivitiesStore.value.some((a) => a.scorecard_id === scorecardId);
+
 export const countActivities = (scorecardId: number): number =>
   scorecardActivitiesStore.value.filter((a) => a.scorecard_id === scorecardId && a.state === 'active').length;
 
@@ -528,6 +532,9 @@ export function rollUpActuals(activityId: number) {
 
 // ─── The plan of one scorecard ───────────────────────────────────────────────
 
+/** Where a person put the cards on their own board, by status. A view choice: it never touches an activity's `order`. */
+export const boardOrderStore = ref<Partial<Record<ActivityState, number[]>>>({});
+
 export const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 export const isOpenActivity = (act: ScorecardActivityRecord): boolean =>
@@ -562,6 +569,14 @@ export function addDays(iso: string, days: number): string {
   const date = new Date(`${iso}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
+}
+
+/** The same day of another month, or its last day when that month is shorter. */
+export function addMonths(iso: string, months: number): string {
+  const [year, month, day] = iso.split('-').map(Number);
+  const last = new Date(Date.UTC(year, month + months, 0));
+  last.setUTCDate(Math.min(day, last.getUTCDate()));
+  return last.toISOString().slice(0, 10);
 }
 
 /** Weeks run from Monday to Sunday. */
@@ -1395,8 +1410,8 @@ export const scorecardActivitiesStore = ref<ScorecardActivityRecord[]>([
     means_of_verification: null,
     requires_evidence: false,
     is_continuous: false,
-    start_date: '2027-01-11',
-    due_date: '2027-02-28',
+    start_date: todayIso(),
+    due_date: endOfWeek(todayIso()), // Always this week, so Planned has a card when Week is open
     activity_state: 'planned',
     order: 4,
     state: 'active',
@@ -1427,11 +1442,11 @@ export const scorecardActivitiesStore = ref<ScorecardActivityRecord[]>([
     requires_evidence: false,
     is_continuous: false,
     start_date: '2026-09-11',
-    due_date: '2026-10-30',
+    due_date: endOfWeek(todayIso()),
     activity_state: 'done',
     order: 5,
     state: 'active',
-    logs: []
+    logs: [{ id: 1301, category: 'lifecycle', actor: 'Marta Tadesse', action: 'moved this activity to Done.', changed_at: todayIso() }]
   },
   {
     id: 14,
@@ -1458,9 +1473,72 @@ export const scorecardActivitiesStore = ref<ScorecardActivityRecord[]>([
     requires_evidence: false,
     is_continuous: false,
     start_date: '2026-09-11',
-    due_date: '2026-10-09',
+    due_date: endOfWeek(todayIso()),
     activity_state: 'done',
     order: 6,
+    state: 'active',
+    logs: [{ id: 1401, category: 'lifecycle', actor: 'Rahel Desta', action: 'moved this activity to Done.', changed_at: todayIso() }]
+  },
+  // Work of others that the signed-in employee only hears about
+  {
+    id: 15,
+    name: 'Count Petty Cash',
+    entity_id: 3,
+    scorecard_id: 9,
+    scorecard_objective_id: 9019,
+    activity_group: 'objective',
+    remark: null,
+    scorecard_measure_id: null,
+    strategic_initiative_id: null,
+    parent_id: null,
+    parent_scorecard_activity_id: null,
+    unit: 'number',
+    polarity: 'higher_is_better',
+    scoring_method: 'exact_target',
+    weight_percent: null,
+    target_value: null,
+    responsible_employee_id: 46,
+    job_position_id: null,
+    carried_from_activity_id: null,
+    carry_reason: null,
+    means_of_verification: null,
+    requires_evidence: false,
+    is_continuous: false,
+    start_date: '2026-12-14',
+    due_date: '2026-12-28',
+    activity_state: 'done',
+    order: 1,
+    state: 'active',
+    logs: []
+  },
+  {
+    id: 16,
+    name: 'Plan Cash Needs',
+    entity_id: 3,
+    scorecard_id: 10,
+    scorecard_objective_id: 10019,
+    activity_group: 'objective',
+    remark: null,
+    scorecard_measure_id: null,
+    strategic_initiative_id: null,
+    parent_id: null,
+    parent_scorecard_activity_id: null,
+    unit: 'number',
+    polarity: 'higher_is_better',
+    scoring_method: 'exact_target',
+    weight_percent: null,
+    target_value: null,
+    responsible_employee_id: 47,
+    job_position_id: null,
+    carried_from_activity_id: null,
+    carry_reason: null,
+    means_of_verification: null,
+    requires_evidence: false,
+    is_continuous: false,
+    start_date: '2026-12-21',
+    due_date: '2027-01-29',
+    activity_state: 'in_progress',
+    order: 1,
     state: 'active',
     logs: []
   }
@@ -1485,7 +1563,11 @@ export const scorecardActivityAssignmentsStore = ref<ScorecardActivityAssignment
   { id: 16, entity_id: 3, scorecard_activity_id: 10, role: 'informed', employee_id: null, job_position_id: null, organization_unit_id: 6, committee_id: null, note: 'Told when the month is closed.', order: 3, state: 'active' },
   { id: 17, entity_id: 3, scorecard_activity_id: 12, role: 'support', employee_id: 22, job_position_id: null, organization_unit_id: null, committee_id: null, note: 'Books the room and sends invitations.', order: 2, state: 'active' },
   { id: 18, entity_id: 3, scorecard_activity_id: 14, role: 'responsible', employee_id: 22, job_position_id: null, organization_unit_id: null, committee_id: null, note: null, order: 1, state: 'active' },
-  { id: 19, entity_id: 3, scorecard_activity_id: 14, role: 'support', employee_id: 44, job_position_id: null, organization_unit_id: null, committee_id: null, note: 'Explains the new pension rules.', order: 2, state: 'active' }
+  { id: 19, entity_id: 3, scorecard_activity_id: 14, role: 'support', employee_id: 44, job_position_id: null, organization_unit_id: null, committee_id: null, note: 'Explains the new pension rules.', order: 2, state: 'active' },
+  { id: 20, entity_id: 3, scorecard_activity_id: 15, role: 'responsible', employee_id: 46, job_position_id: null, organization_unit_id: null, committee_id: null, note: null, order: 1, state: 'active' },
+  { id: 21, entity_id: 3, scorecard_activity_id: 15, role: 'informed', employee_id: 44, job_position_id: null, organization_unit_id: null, committee_id: null, note: 'Told when the count is done.', order: 2, state: 'active' },
+  { id: 22, entity_id: 3, scorecard_activity_id: 16, role: 'responsible', employee_id: 47, job_position_id: null, organization_unit_id: null, committee_id: null, note: null, order: 1, state: 'active' },
+  { id: 23, entity_id: 3, scorecard_activity_id: 16, role: 'consulted', employee_id: 44, job_position_id: null, organization_unit_id: null, committee_id: null, note: 'Advises on large payments.', order: 2, state: 'active' }
 ]);
 
 export const scorecardActivityTargetsStore = ref<ScorecardActivityTargetRecord[]>([

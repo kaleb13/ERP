@@ -73,6 +73,7 @@ import {
   scorecardObjectiveLinksStore,
   alignmentTypeOptions,
   type ScorecardAlignmentType,
+  type ScorecardMeasureRecord,
   pmsOrgUnitsCatalog,
   pmsEmployeesCatalog,
   pmsCommitteesCatalog,
@@ -241,6 +242,15 @@ interface ObjectiveDraftRow {
   parent_goal_id: string;
   alignment: ScorecardAlignmentType | '';
   contribution_percent: number | '';
+  /** Further goals above that it also helps. Rare, so they are added in the row's popup. */
+  other_goals: OtherGoalRow[];
+}
+
+interface OtherGoalRow {
+  id: number;
+  parent_goal_id: string;
+  alignment: ScorecardAlignmentType | '';
+  contribution_percent: number | '';
 }
 
 interface MeasureDraftRow {
@@ -376,7 +386,8 @@ const createDefaultObjectiveRow = (): ObjectiveDraftRow => {
     origin_approved_at: '',
     parent_goal_id: '',
     alignment: '',
-    contribution_percent: ''
+    contribution_percent: '',
+    other_goals: []
   };
 };
 
@@ -454,7 +465,8 @@ const createDefaultChildObjectiveRow = (
     origin_approved_at: '',
     parent_goal_id: '',
     alignment: '',
-    contribution_percent: ''
+    contribution_percent: '',
+    other_goals: []
   };
 };
 
@@ -1490,19 +1502,69 @@ const parentMeasures = computed(() =>
   form.parent_id ? getScorecardMeasures(Number(form.parent_id)).filter((m) => !m.component_of_id) : []
 );
 
-const goalOfMeasure = (row: Record<string, any>): string =>
-  objectiveTreeRows.value.find((o) => o.code.trim() === row.objective_code)?.parent_goal_id || '';
+/** Every goal above that a measure's objective helps. */
+const goalsOfMeasure = (row: Record<string, any>): string[] => {
+  const objective = objectiveTreeRows.value.find((o) => o.code.trim() === row.objective_code);
+  return objective
+    ? [objective.parent_goal_id, ...objective.other_goals.map((g: OtherGoalRow) => g.parent_goal_id)].filter(Boolean)
+    : [];
+};
 
-/** The measures of the goal this measure's objective helps, or all of them when it has none. */
+/** Results are added up or averaged into the parent, so both must count the same thing, in the same direction. */
+const countsLike = (row: Record<string, any>, parent: ScorecardMeasureRecord): boolean =>
+  (!row.unit || row.unit === parent.unit) &&
+  (!row.polarity || row.polarity === parent.polarity) &&
+  (!row.currency_id || !parent.currency_id || String(row.currency_id) === String(parent.currency_id));
+
+/** The matching measures of the goals this measure's objective helps, or of all goals when it has none. */
 function parentMeasureOptions(row: Record<string, any>) {
-  const goal = goalOfMeasure(row);
+  const goals = goalsOfMeasure(row);
   return parentMeasures.value
     .filter(
       (m) =>
-        !goal || String(m.scorecard_objective_id) === goal || String(m.id) === row.parent_measure_id
+        String(m.id) === row.parent_measure_id ||
+        ((goals.length === 0 || goals.includes(String(m.scorecard_objective_id))) && countsLike(row, m))
     )
     .map((m) => ({ value: String(m.id), label: m.name }));
 }
+
+const otherGoalColumns = (row: Record<string, any>): DynamicTableColumn[] => [
+  {
+    key: 'parent_goal_id',
+    label: 'Parent Goal',
+    minWidth: '220px',
+    type: 'select',
+    options: parentGoalOptions.value.filter((o) => o.value !== row.parent_goal_id),
+    searchable: true,
+    unique: true,
+    placeholder: 'Select Goal'
+  },
+  {
+    key: 'alignment',
+    label: 'Alignment',
+    minWidth: '160px',
+    type: 'select',
+    options: alignmentTypeOptions,
+    placeholder: 'Select Alignment'
+  },
+  {
+    key: 'contribution_percent',
+    label: 'Share (%)',
+    minWidth: '130px',
+    type: 'number',
+    min: 0,
+    max: 100,
+    disabled: (goal) => goal.alignment !== 'contributory',
+    disabledTitle: 'Only a contributory goal has a share.'
+  }
+];
+
+const createOtherGoal = (): OtherGoalRow => ({
+  id: Date.now() + Math.floor(Math.random() * 1000),
+  parent_goal_id: '',
+  alignment: '',
+  contribution_percent: ''
+});
 
 const alignmentHints: Record<string, string> = {
   identical: 'This is the same goal, passed down.',
@@ -1512,49 +1574,50 @@ const alignmentHints: Record<string, string> = {
 
 function savedParentGoal(
   objectiveId: number
-): Pick<ObjectiveDraftRow, 'parent_goal_id' | 'alignment' | 'contribution_percent'> {
-  const link = scorecardObjectiveLinksStore.value.find((l) => l.scorecard_objective_id === objectiveId);
+): Pick<ObjectiveDraftRow, 'parent_goal_id' | 'alignment' | 'contribution_percent' | 'other_goals'> {
+  const [first, ...others] = scorecardObjectiveLinksStore.value
+    .filter((l) => l.scorecard_objective_id === objectiveId)
+    .map((l) => ({
+      id: l.id,
+      parent_goal_id: String(l.parent_scorecard_objective_id),
+      alignment: l.alignment,
+      contribution_percent: l.contribution_percent ?? ('' as const)
+    }));
   return {
-    parent_goal_id: link ? String(link.parent_scorecard_objective_id) : '',
-    alignment: link?.alignment ?? '',
-    contribution_percent: link?.contribution_percent ?? ''
+    parent_goal_id: first?.parent_goal_id ?? '',
+    alignment: first?.alignment ?? '',
+    contribution_percent: first?.contribution_percent ?? '',
+    other_goals: others
   };
 }
 
 const nextIdAfter = (rows: Array<{ id: number }>) => Math.max(0, ...rows.map((r) => r.id)) + 1;
 
-/** Writes the picked goal of each saved objective. Further goals it already had are kept. */
+/** Writes the goals each saved objective helps: the main one first, then the others. */
 function saveParentGoals(objIdByCode: Map<string, number>) {
-  const goals = new Set(parentGoalOptions.value.map((o) => Number(o.value)));
+  const goals = new Set(parentGoalOptions.value.map((o) => o.value));
   objectiveTreeRows.value.forEach((row) => {
     const objectiveId = objIdByCode.get(row.code.trim());
     if (!objectiveId) return;
     const store = scorecardObjectiveLinksStore.value;
-    const [first, ...others] = store.filter((l) => l.scorecard_objective_id === objectiveId);
-    const goalId = Number(row.parent_goal_id) || null;
-    const kept = others.filter(
-      (l) => goals.has(l.parent_scorecard_objective_id) && l.parent_scorecard_objective_id !== goalId
-    );
-    const picked =
-      goalId && goals.has(goalId)
-        ? [
-            {
-              id: first?.id ?? nextIdAfter(store),
-              scorecard_objective_id: objectiveId,
-              parent_scorecard_objective_id: goalId,
-              alignment: (row.alignment || 'contributory') as ScorecardAlignmentType,
-              contribution_percent:
-                row.alignment === 'contributory' ? numberOrNull(row.contribution_percent) : null,
-              rollup_method: first?.rollup_method ?? row.rollup_method,
-              note: first?.parent_scorecard_objective_id === goalId ? first.note : null
-            }
-          ]
-        : [];
-    scorecardObjectiveLinksStore.value = [
-      ...store.filter((l) => l.scorecard_objective_id !== objectiveId),
-      ...picked,
-      ...kept
-    ];
+    const before = store.filter((l) => l.scorecard_objective_id === objectiveId);
+    let nextId = nextIdAfter(store);
+    const seen = new Set<string>();
+    const links = [row, ...row.other_goals]
+      .filter((g) => goals.has(g.parent_goal_id) && !seen.has(g.parent_goal_id) && seen.add(g.parent_goal_id))
+      .map((g) => {
+        const old = before.find((l) => String(l.parent_scorecard_objective_id) === g.parent_goal_id);
+        return {
+          id: old?.id ?? nextId++,
+          scorecard_objective_id: objectiveId,
+          parent_scorecard_objective_id: Number(g.parent_goal_id),
+          alignment: (g.alignment || 'contributory') as ScorecardAlignmentType,
+          contribution_percent: g.alignment === 'contributory' ? numberOrNull(g.contribution_percent) : null,
+          rollup_method: old?.rollup_method ?? row.rollup_method,
+          note: old?.note ?? null
+        };
+      });
+    scorecardObjectiveLinksStore.value = [...store.filter((l) => l.scorecard_objective_id !== objectiveId), ...links];
   });
 }
 
@@ -2290,12 +2353,30 @@ watch(
   () =>
     [
       form.parent_id,
-      ...objectiveTreeRows.value.map((o) => `${o.id}|${o.parent_goal_id}|${o.alignment}`)
+      ...objectiveTreeRows.value.map(
+        (o) =>
+          `${o.id}|${o.parent_goal_id}|${o.alignment}|${o.other_goals.map((g: OtherGoalRow) => `${g.parent_goal_id}:${g.alignment}`)}`
+      )
     ].join('\n'),
   () => {
     const goals = new Set(parentGoalOptions.value.map((o) => o.value));
     objectiveTreeRows.value.forEach((o) => {
       if (o.parent_goal_id && !goals.has(o.parent_goal_id)) o.parent_goal_id = '';
+      const others = o.other_goals.filter(
+        (g: OtherGoalRow) => !g.parent_goal_id || (goals.has(g.parent_goal_id) && g.parent_goal_id !== o.parent_goal_id)
+      );
+      // Without a main goal, the next one takes its place
+      const next = o.parent_goal_id ? null : others.find((g: OtherGoalRow) => g.parent_goal_id);
+      if (next) {
+        o.parent_goal_id = next.parent_goal_id;
+        o.alignment = next.alignment;
+        o.contribution_percent = next.contribution_percent;
+      }
+      const kept = o.parent_goal_id ? others.filter((g: OtherGoalRow) => g !== next) : [];
+      if (kept.length !== o.other_goals.length) o.other_goals = kept;
+      o.other_goals.forEach((g: OtherGoalRow) => {
+        if (g.alignment !== 'contributory' && g.contribution_percent !== '') g.contribution_percent = '';
+      });
       if (!o.parent_goal_id && o.alignment) o.alignment = '';
       if (o.alignment !== 'contributory' && o.contribution_percent !== '') o.contribution_percent = '';
     });
@@ -2308,15 +2389,28 @@ watch(
 
 // The same shared measure under the goal above is the obvious parent, so it is filled in
 watch(
-  () => new Map(measureRows.value.map((m) => [m.id, `${m.measure_id}|${goalOfMeasure(m)}`])),
+  () => new Map(measureRows.value.map((m) => [m.id, `${m.measure_id}|${goalsOfMeasure(m)}`])),
   (now, before) => {
     measureRows.value.forEach((m) => {
       if (!before.has(m.id) || before.get(m.id) === now.get(m.id)) return;
-      if (m.parent_measure_id || !m.measure_id || !goalOfMeasure(m)) return;
+      if (m.parent_measure_id || !m.measure_id || goalsOfMeasure(m).length === 0) return;
       const same = parentMeasures.value.filter(
-        (x) => String(x.measure_id) === m.measure_id && String(x.scorecard_objective_id) === goalOfMeasure(m)
+        (x) => String(x.measure_id) === m.measure_id && goalsOfMeasure(m).includes(String(x.scorecard_objective_id)) && countsLike(m, x)
       );
       if (same.length === 1) m.parent_measure_id = String(same[0].id);
+    });
+  }
+);
+
+// A new unit or direction no longer fits the parent measure picked before
+watch(
+  () => new Map(measureRows.value.map((m) => [m.id, `${m.unit}|${m.polarity}|${m.currency_id}`])),
+  (now, before) => {
+    if (isHydrating.value) return;
+    measureRows.value.forEach((m) => {
+      if (!m.parent_measure_id || !before.has(m.id) || before.get(m.id) === now.get(m.id)) return;
+      const parent = parentMeasures.value.find((x) => String(x.id) === m.parent_measure_id);
+      if (parent && !countsLike(m, parent)) m.parent_measure_id = '';
     });
   }
 );
@@ -2811,6 +2905,12 @@ function collectProblems(asDraft: boolean): ChecklistProblem[] {
       if (!o.parent_goal_id || o.alignment) return;
       add(`objective-${o.id}-alignment`, `${o.name.trim() || `Objective row ${index + 1}`}: choose an alignment.`, () =>
         goToField('objectives', ...rowTargets('objectives', index, 'alignment'))
+      );
+    });
+    objectiveTreeRows.value.forEach((o, index) => {
+      if (!o.other_goals.some((g: OtherGoalRow) => g.parent_goal_id && !g.alignment)) return;
+      add(`objective-${o.id}-other-alignment`, `${o.name.trim() || `Objective row ${index + 1}`}: open the row and choose an alignment for each other goal.`, () =>
+        goToField('objectives', ...rowTargets('objectives', index, 'parent_goal_id'))
       );
     });
     const linksNeeded = selectedLevel.value?.min_aligned_objectives ?? 0;
@@ -3991,6 +4091,21 @@ function persistScorecard(asDraft: boolean) {
                 />
               </div>
 
+              <div v-if="row.parent_goal_id && parentGoalOptions.length > 1" class="modal-form-stack">
+                <div class="subtable-heading">
+                  <h3 class="subtable-title">Other Parent Goals</h3>
+                  <p class="subtable-subtitle">Add these only when the objective helps more than one goal above.</p>
+                </div>
+                <DynamicSubTable
+                  v-model="row.other_goals"
+                  :columns="otherGoalColumns(row)"
+                  entityName="Goal"
+                  entityNamePlural="Goals"
+                  :newRowFactory="createOtherGoal"
+                  :canExpand="false"
+                />
+              </div>
+
               <FormCheckbox
                 v-model="row.is_mandatory"
                 label="Mandatory Objective"
@@ -4233,7 +4348,7 @@ function persistScorecard(asDraft: boolean) {
                   label="Parent Measure"
                   placeholder="Select Measure"
                   :options="parentMeasureOptions(row)"
-                  hint="The measure in the Parent Scorecard that this one came from."
+                  hint="Only measures with the same unit and direction are listed."
                   :searchable="true"
                   :clearable="true"
                   :teleport="true"

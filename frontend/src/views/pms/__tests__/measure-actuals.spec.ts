@@ -82,7 +82,7 @@ describe('measure actuals', () => {
 
   it('offers only scorecards in use', async () => {
     const vm = await openCreate();
-    expect(vm.scorecardOptions.map((o: any) => o.value).sort()).toEqual(['1', '2', '3', '5']);
+    expect(vm.scorecardOptions.map((o: any) => o.value).sort()).toEqual(['1', '10', '2', '3', '5', '8', '9']);
   });
 
   it('asks for evidence, then sends the reading for sign-off', async () => {

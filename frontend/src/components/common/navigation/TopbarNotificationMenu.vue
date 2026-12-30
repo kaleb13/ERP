@@ -19,6 +19,7 @@ import {
   CheckCheck,
   CornerUpLeft,
   Filter,
+  Gauge,
   Maximize2,
   Pin,
   RotateCcw,
@@ -138,6 +139,9 @@ const getModuleMeta = (
   }
   if (item.module === 'hr') {
     return { icon: Users, tileClass: 'notif-tile--hr', label: 'Human Resources' };
+  }
+  if (item.module === 'pms') {
+    return { icon: Gauge, tileClass: 'notif-tile--pms', label: 'Performance Management' };
   }
   return { icon: Box, tileClass: 'notif-tile--inventory', label: 'Inventory' };
 };
@@ -276,6 +280,15 @@ const buildFilterMenuItems = (
       selected: moduleRef.value === 'inventory',
       onClick: () => {
         moduleRef.value = 'inventory';
+      }
+    },
+    {
+      key: 'mod-pms',
+      label: 'Performance Management',
+      icon: Gauge,
+      selected: moduleRef.value === 'pms',
+      onClick: () => {
+        moduleRef.value = 'pms';
       }
     }
   ];
@@ -1184,6 +1197,11 @@ onUnmounted(() => {
 .notif-tile--procurement {
   background-color: var(--alias-color-background-success-surface, #ecfdf5);
   color: var(--alias-color-icon-success, #009966);
+}
+
+.notif-tile--pms {
+  background-color: var(--alias-color-background-warning-surface, #fffbeb);
+  color: var(--alias-color-icon-warning, #e17100);
 }
 
 .notif-tile--hr {

@@ -283,7 +283,7 @@ export const scorecardEvaluationsStore = ref<ScorecardEvaluation[]>([
     legacy_import_batch_id: null,
     performance_framework_id: 1,
     performance_form_template_id: 3,
-    agreement_exception_reason: 'Replacement agreement PAG-2018EC-0048 awaited batch TIN gateway provisioning; execution tracked continuously in weekly 1-to-5 logs.',
+    agreement_exception_reason: 'The replacement for PAG-2018EC-0047 awaited batch TIN gateway provisioning; execution tracked continuously in weekly 1-to-5 logs.',
     agreement_exception_approved_by_employee_id: 201,
     agreement_exception_approved_at: '2027-01-24',
     workflow_id: 701,

@@ -1,11 +1,19 @@
 import { ref } from 'vue';
 import type { BadgeColor } from '../../components/common/ui/BaseBadge.vue';
+import type { UploadedDocumentFile } from '../../components/common/forms/FormFileUpload.vue';
+import { todayIso } from '../../utils/dateFormat';
+import { isRichTextEmpty, safeRichHtml } from '../../utils/richText';
+import { mandateRoleOptions, mandatesStore } from './d1/mandatesData';
+import { scorecardLevelsStore } from './d1/pmsFrameworkData';
+import { performancePeriodsStore, type PerformancePeriodRecord } from './performancePeriodData';
 import {
   scorecardsStore,
   pmsCommitteesCatalog,
   pmsFormTemplatesCatalog,
   getEmployeeRefById,
-  getPeriodRefById
+  getPeriodRefById,
+  SIGNED_IN_EMPLOYEE_ID,
+  type ScorecardRecord
 } from './scorecardData';
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -51,7 +59,8 @@ export interface PerformanceAgreementRecord {
   version: number;
   performance_form_template_id: number | null;
   amended_from_id: number | null;
-  signed_attachment_name: string | null;
+  /** Scanned copies: DocumentAttachment rows of the agreement. */
+  documents: UploadedDocumentFile[];
   state: 'active' | 'inactive';
   logs: AgreementActivityLogEntry[];
 }
@@ -61,7 +70,7 @@ export const agreementStateOptions: Array<{
   label: string;
 }> = [
   { value: 'draft', label: 'Draft' },
-  { value: 'awaiting_subject', label: 'Awaiting Subject' },
+  { value: 'awaiting_subject', label: 'Awaiting Employee' },
   { value: 'awaiting_supervisor', label: 'Awaiting Supervisor' },
   { value: 'signed', label: 'Signed' },
   { value: 'declined', label: 'Declined' },
@@ -123,18 +132,28 @@ export function resolveAgreementCounterpartyLabel(rec: PerformanceAgreementRecor
 export function generateAgreementCode(periodId: number): string {
   const period = getPeriodRefById(periodId);
   const tag = period ? period.code.replace(/^PP-/, '') : '2026';
-  const seq = String(performanceAgreementsStore.value.length + 50).padStart(4, '0');
-  return `PAG-${tag}-${seq}`;
+  const last = Math.max(112, ...performanceAgreementsStore.value.map((a) => Number(a.code.split('-').pop()) || 0));
+  return `PAG-${tag}-${String(last + 1).padStart(4, '0')}`;
 }
 
 export function getLatestAgreementForScorecard(
   scorecardId: number
 ): PerformanceAgreementRecord | null {
   const matches = performanceAgreementsStore.value
-    .filter((a) => a.scorecard_id === scorecardId && a.state === 'active')
+    .filter((a) => a.scorecard_id === scorecardId && a.state === 'active' && a.agreement_state !== 'void')
     .sort((a, b) => b.version - a.version || b.id - a.id);
   return matches[0] || null;
 }
+
+/** Sample dates move with today, so there is always one coming up and one late. */
+const addDays = (days: number): string => {
+  const [y, m, d] = todayIso().split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+};
+
+const signedCopy = (file_name: string): UploadedDocumentFile[] => [
+  { id: 1, file_name, file_size: 184320, mime_type: 'application/pdf', uploaded_by: 'Human Resources', uploaded_at: '2026-08-03' }
+];
 
 // ─── Seeded PerformanceAgreement Records (hr_pms-v9.sql lines 2400–2407) ─────
 
@@ -161,7 +180,7 @@ export const performanceAgreementsStore = ref<PerformanceAgreementRecord[]>([
     version: 1,
     performance_form_template_id: 2,
     amended_from_id: null,
-    signed_attachment_name: 'PAG-2018EC-0002_Signed_Form03.pdf',
+    documents: signedCopy('PAG-2018EC-0002_Signed_Form03.pdf'),
     state: 'active',
     logs: [
       {
@@ -209,7 +228,7 @@ export const performanceAgreementsStore = ref<PerformanceAgreementRecord[]>([
     version: 1,
     performance_form_template_id: 3,
     amended_from_id: null,
-    signed_attachment_name: 'PAG-2018EC-0042_Signed_Form10.pdf',
+    documents: signedCopy('PAG-2018EC-0042_Signed_Form10.pdf'),
     state: 'active',
     logs: [
       {
@@ -257,7 +276,7 @@ export const performanceAgreementsStore = ref<PerformanceAgreementRecord[]>([
     version: 1,
     performance_form_template_id: 4,
     amended_from_id: null,
-    signed_attachment_name: 'PAG-FY27-0107_BSC_Agreement.pdf',
+    documents: signedCopy('PAG-FY27-0107_BSC_Agreement.pdf'),
     state: 'active',
     logs: [
       {
@@ -299,7 +318,7 @@ export const performanceAgreementsStore = ref<PerformanceAgreementRecord[]>([
     version: 1,
     performance_form_template_id: 3,
     amended_from_id: null,
-    signed_attachment_name: null,
+    documents: [],
     state: 'active',
     logs: [
       {
@@ -320,77 +339,367 @@ export const performanceAgreementsStore = ref<PerformanceAgreementRecord[]>([
   },
   {
     id: 5,
-    code: 'PAG-2018EC-0048',
-    entity_id: 20,
-    scorecard_id: 4,
-    performance_period_id: 2,
-    subject_employee_id: 203,
-    supervisor_employee_id: 202,
+    code: 'PAG-FY2027-0110',
+    entity_id: 3,
+    scorecard_id: 8,
+    performance_period_id: 4,
+    subject_employee_id: 44,
+    supervisor_employee_id: 45,
     committee_id: null,
     agreement_state: 'awaiting_subject',
-    due_date: '2026-12-18',
+    due_date: addDays(4),
     subject_signed_at: null,
     declined_at: null,
     decline_reason: null,
     supervisor_signed_at: null,
     implementation_approach:
-      'Process 280 complex corporate files using the newly provisioned batch TIN verification gateway within 4.5 working days.',
-    support_commitments:
-      'Batch TIN verification gateway credentials provisioned; legal desk SLA fixed at 24 hours.',
-    version: 2,
-    performance_form_template_id: 3,
-    amended_from_id: 4,
-    signed_attachment_name: null,
+      'Close every branch ledger by working day 5 and review open items with branch accountants each Monday.',
+    support_commitments: 'Approve one more accountant for the closing week and give finance first access to the new reporting tool.',
+    version: 1,
+    performance_form_template_id: 4,
+    amended_from_id: null,
+    documents: [],
     state: 'active',
-    logs: [
-      {
-        id: 5001,
-        category: 'amendment',
-        actor: 'Tigist Alemu',
-        action: 'issued replacement agreement offer PAG-2018EC-0048 (v2) replacing declined offer PAG-2018EC-0047.',
-        changed_at: '2026-12-09'
-      }
-    ]
+    logs: [{ id: 5101, category: 'lifecycle', actor: 'Getachew Worku', action: 'sent PAG-FY2027-0110 to Marta Tadesse to sign.', changed_at: addDays(-7) }]
   },
   {
     id: 6,
-    code: 'PAG-2018EC-0049',
-    entity_id: 20,
-    scorecard_id: 1,
-    performance_period_id: 1,
-    subject_employee_id: 201,
-    supervisor_employee_id: 201,
-    committee_id: 21,
+    code: 'PAG-FY2027-0111',
+    entity_id: 3,
+    scorecard_id: 9,
+    performance_period_id: 4,
+    subject_employee_id: 46,
+    supervisor_employee_id: 44,
+    committee_id: null,
+    agreement_state: 'declined',
+    due_date: addDays(-8),
+    subject_signed_at: null,
+    declined_at: `${addDays(-10)} 14:20`,
+    decline_reason: 'Closing in 5 working days is not possible while I also prepare the branch tax files alone.',
+    supervisor_signed_at: null,
+    implementation_approach: 'Reconcile bank accounts daily and close the ledger by working day 5.',
+    support_commitments: 'Weekly check-in with the Finance Director.',
+    version: 1,
+    performance_form_template_id: 4,
+    amended_from_id: null,
+    documents: [],
+    state: 'active',
+    logs: [
+      { id: 6102, category: 'signature', actor: 'Hana Worku', action: 'declined PAG-FY2027-0111.', changed_at: addDays(-10) },
+      { id: 6101, category: 'lifecycle', actor: 'Marta Tadesse', action: 'sent PAG-FY2027-0111 to Hana Worku to sign.', changed_at: addDays(-12) }
+    ]
+  },
+  {
+    id: 7,
+    code: 'PAG-FY2027-0112',
+    entity_id: 3,
+    scorecard_id: 9,
+    performance_period_id: 4,
+    subject_employee_id: 46,
+    supervisor_employee_id: 44,
+    committee_id: null,
     agreement_state: 'awaiting_supervisor',
-    due_date: '2026-07-22',
-    subject_signed_at: '2026-07-19',
+    due_date: addDays(-2),
+    subject_signed_at: `${addDays(-3)} 10:05`,
     declined_at: null,
     decline_reason: null,
     supervisor_signed_at: null,
-    implementation_approach:
-      'Chair monthly institutional BSC performance reviews across all core work processes and publish half-year citizen satisfaction results.',
-    support_commitments:
-      'Quarterly capital budget release coordination and oversight support from the Bureau Management Committee.',
-    version: 1,
-    performance_form_template_id: 1,
-    amended_from_id: null,
-    signed_attachment_name: null,
+    implementation_approach: 'Reconcile bank accounts daily and close the ledger by working day 5.',
+    support_commitments: 'Weekly check-in with the Finance Director. Rahel Desta takes over the branch tax files during closing week.',
+    version: 2,
+    performance_form_template_id: 4,
+    amended_from_id: 6,
+    documents: [],
     state: 'active',
     logs: [
-      {
-        id: 6002,
-        category: 'signature',
-        actor: 'Girma Bekele',
-        action: 'signed subject commitment on PAG-2018EC-0049; awaiting Bureau Management Committee counter-signature.',
-        changed_at: '2026-07-19'
-      },
-      {
-        id: 6001,
-        category: 'lifecycle',
-        actor: 'Plan & Change Directorate',
-        action: 'prepared institutional performance agreement PAG-2018EC-0049.',
-        changed_at: '2026-07-18'
-      }
+      { id: 7102, category: 'signature', actor: 'Hana Worku', action: 'signed PAG-FY2027-0112.', changed_at: addDays(-3) },
+      { id: 7101, category: 'amendment', actor: 'Marta Tadesse', action: 'sent PAG-FY2027-0112 as a new offer after PAG-FY2027-0111 was declined.', changed_at: addDays(-7) }
     ]
   }
 ]);
+
+// ─── Who takes part ──────────────────────────────────────────────────────────
+
+/** Head of each unit: who signs for a unit's plan. The backend reads this from the organisation structure. */
+const UNIT_HEADS: Record<number, number> = { 6: 44, 51: 202, 52: 207, 53: 201, 61: 301 };
+
+/** Who commits to a plan: the employee, or the head of the unit it belongs to. */
+export const agreementSubjectId = (card: ScorecardRecord): number | null =>
+  card.employee_id ?? UNIT_HEADS[card.organization_unit_id ?? 0] ?? null;
+
+/** Head of each entity, also read from the organisation structure by the backend. */
+const ENTITY_HEADS: Record<number, number> = { 3: 45, 20: 201, 30: 301 };
+
+/** Whom the plan's level says it is signed with, and why. Without a rule it is the scorecard's own supervisor. */
+export function agreementCounterparty(card: ScorecardRecord): { id: number | null; committeeId: number | null; why: string } {
+  const level = levelOf(card);
+  const entityHead = ENTITY_HEADS[card.entity_id] ?? null;
+  const signedWith = (id: number | null, who: string) => ({ id, committeeId: null, why: `Scorecards of this level are signed with ${who}.` });
+
+  const mandate = level?.agreement_counterparty_mandate_lookup_value_id;
+  if (mandate) {
+    const today = todayIso();
+    const holders = mandatesStore.value.filter(
+      (m) =>
+        m.state === 'active' &&
+        m.entity_id === card.entity_id &&
+        m.mandate_role === mandate &&
+        [null, card.organization_unit_id].includes(m.scope_organization_unit_id) &&
+        m.effective_from <= today &&
+        (!m.effective_to || m.effective_to >= today)
+    );
+    // The body named for this unit comes before the one for the whole entity
+    const holder = holders.find((m) => m.scope_organization_unit_id) ?? holders[0];
+    const role = mandateRoleOptions.find((o) => o.value === mandate)?.label ?? mandate;
+    return {
+      ...signedWith(UNIT_HEADS[holder?.organization_unit_id ?? 0] ?? null, `the body responsible for ${role}`),
+      committeeId: holder?.committee_id ?? null
+    };
+  }
+  switch (level?.agreement_counterparty_rule_lookup_value_id) {
+    case 'entity_head':
+      return signedWith(entityHead, 'the head of the entity');
+    case 'subject_unit_head':
+      return signedWith(UNIT_HEADS[card.organization_unit_id ?? 0] ?? null, 'the head of the unit');
+    case 'parent_unit_head':
+      // Every sample unit sits directly under its entity
+      return signedWith(entityHead, 'the head of the unit above');
+    case 'ancestor_level_head': {
+      const tierId = level.agreement_counterparty_scorecard_level_id;
+      let above = getScorecardRefById(card.parent_id);
+      while (above && above.scorecard_level_id !== tierId) above = getScorecardRefById(above.parent_id);
+      const tier = scorecardLevelsStore.find((l) => l.id === tierId)?.name ?? 'level above';
+      return signedWith(above && agreementSubjectId(above), `the head at the ${tier} level`);
+    }
+    default:
+      return { id: card.supervisor_employee_id, committeeId: null, why: '' };
+  }
+}
+
+/** Who it is made to. Empty when that is the same person as the employee, so someone must choose. */
+export const agreementSupervisorId = (card: ScorecardRecord): number | null => {
+  const { id } = agreementCounterparty(card);
+  return id === agreementSubjectId(card) ? null : id;
+};
+
+// ─── One agreement per plan and window ───────────────────────────────────────
+
+const OPEN: PerformanceAgreementState[] = ['draft', 'awaiting_subject', 'awaiting_supervisor'];
+const PLAN_READY = ['approved', 'agreed', 'locked', 'in_progress'];
+
+const levelOf = (card: ScorecardRecord) => scorecardLevelsStore.find((l) => l.id === card.scorecard_level_id);
+
+const agreementsOf = (scorecardId: number, periodId: number) =>
+  performanceAgreementsStore.value.filter(
+    (a) => a.state === 'active' && a.scorecard_id === scorecardId && a.performance_period_id === periodId
+  );
+
+/** A quarter lies in the year too, through its half-year. */
+function isInside(period: PerformancePeriodRecord, id: number): boolean {
+  let above = getPeriodRefById(period.parent_id);
+  while (above && above.id !== id) above = getPeriodRefById(above.parent_id);
+  return above !== null;
+}
+
+/** Windows a plan is signed for: its own period, or the shorter ones inside it when its level re-signs more often. */
+export function agreementPeriods(card: ScorecardRecord): PerformancePeriodRecord[] {
+  const own = getPeriodRefById(card.performance_period_id);
+  if (!own) return [];
+  const rhythm = levelOf(card)?.agreement_period_type_lookup_value_id;
+  const shorter =
+    rhythm && rhythm !== own.period_type
+      ? performancePeriodsStore.value.filter((p) => p.state === 'active' && p.period_type === rhythm && isInside(p, own.id))
+      : [];
+  return shorter.length ? shorter : [own];
+}
+
+/** Why no agreement can be made for this plan and window, or empty when it can. */
+export function agreementBlocker(card: ScorecardRecord, periodId: number, ignoreId?: number | null, replacesId?: number | null): string {
+  if (card.state !== 'active' || !PLAN_READY.includes(card.scorecard_state)) return 'Approve the scorecard first.';
+  if (!levelOf(card)?.requires_agreement) return 'Scorecards of this level need no agreement.';
+  const others = agreementsOf(card.id, periodId).filter((a) => a.id !== ignoreId);
+  const open = others.find((a) => OPEN.includes(a.agreement_state));
+  if (open) return `${open.code} is still open for this scorecard.`;
+  const signed = others.find((a) => a.agreement_state === 'signed' && a.id !== replacesId);
+  return signed ? `${signed.code} is already signed. Amend it instead.` : '';
+}
+
+export const freeAgreementPeriods = (card: ScorecardRecord, ignoreId?: number | null): PerformancePeriodRecord[] =>
+  agreementPeriods(card).filter((p) => !agreementBlocker(card, p.id, ignoreId));
+
+/** The plan a replacement is made on: its approved revision when there is one, else the same plan. */
+export function replacementScorecard(rec: PerformanceAgreementRecord): ScorecardRecord | null {
+  const same = getScorecardRefById(rec.scorecard_id);
+  const revised = scorecardsStore.value.find(
+    (s) =>
+      s.revised_from_id === rec.scorecard_id &&
+      s.employee_id === same?.employee_id &&
+      s.organization_unit_id === same?.organization_unit_id &&
+      PLAN_READY.includes(s.scorecard_state)
+  );
+  return revised ?? same;
+}
+
+/** The newer version made from this one, unless it was voided. */
+export const replacementOf = (rec: PerformanceAgreementRecord): PerformanceAgreementRecord | null =>
+  performanceAgreementsStore.value.find((a) => a.amended_from_id === rec.id && a.state === 'active' && a.agreement_state !== 'void') ?? null;
+
+/** Why this agreement cannot get a new version, or empty when it can. */
+export function replaceBlocker(rec: PerformanceAgreementRecord): string {
+  if (rec.state !== 'active' || !['signed', 'declined'].includes(rec.agreement_state)) return 'Only a signed or declined agreement can be replaced.';
+  const next = replacementOf(rec);
+  if (next) return `${next.code} already replaces it.`;
+  const card = replacementScorecard(rec);
+  return card ? agreementBlocker(card, rec.performance_period_id, null, rec.id) : 'Its scorecard no longer exists.';
+}
+
+export const signedAgreementForScorecard = (scorecardId: number): PerformanceAgreementRecord | null =>
+  performanceAgreementsStore.value.find((a) => a.scorecard_id === scorecardId && a.state === 'active' && a.agreement_state === 'signed') ?? null;
+
+/** Past its due date with a signature still missing. */
+export const isAgreementLate = (rec: PerformanceAgreementRecord): boolean =>
+  rec.state === 'active' && OPEN.includes(rec.agreement_state) && rec.due_date !== '' && rec.due_date < todayIso();
+
+// ─── Offering and signing ────────────────────────────────────────────────────
+
+/** Whose signature is next. Nobody else can sign or decline. */
+export function nextSignerId(rec: PerformanceAgreementRecord): number | null {
+  if (rec.state !== 'active') return null;
+  if (rec.agreement_state === 'awaiting_subject') return rec.subject_employee_id;
+  return rec.agreement_state === 'awaiting_supervisor' ? rec.supervisor_employee_id : null;
+}
+
+export const isMyTurn = (rec: PerformanceAgreementRecord): boolean => nextSignerId(rec) === SIGNED_IN_EMPLOYEE_ID;
+
+const nowStamp = (): string => `${todayIso()} ${new Date().toTimeString().slice(0, 5)}`;
+
+const addLog = (rec: PerformanceAgreementRecord, category: AgreementActivityLogEntry['category'], action: string) =>
+  rec.logs.unshift({
+    id: Date.now() + rec.logs.length,
+    category,
+    actor: getEmployeeRefById(SIGNED_IN_EMPLOYEE_ID)?.name ?? 'User',
+    action,
+    changed_at: todayIso()
+  });
+
+export interface AgreementTerms {
+  scorecard_id: number;
+  performance_period_id: number;
+  subject_employee_id: number;
+  supervisor_employee_id: number;
+  committee_id: number | null;
+  due_date: string;
+  performance_form_template_id: number | null;
+  implementation_approach: string;
+  support_commitments: string;
+}
+
+const cleanText = (html: string): string | null => (isRichTextEmpty(html) ? null : safeRichHtml(html));
+
+/** What still stops this from being sent to sign, or empty when nothing does. */
+export function partiesProblem(subjectId: number | null, supervisorId: number | null): string {
+  if (!supervisorId) return 'Select the supervisor.';
+  return subjectId === supervisorId ? 'The employee and the supervisor must be two different people.' : '';
+}
+
+/** Saves the terms on a new agreement, or on the draft being edited, and sends it to the employee unless it stays a draft. */
+export function saveAgreement(
+  terms: AgreementTerms,
+  options: { asDraft?: boolean; edit?: PerformanceAgreementRecord | null; replaces?: PerformanceAgreementRecord | null } = {}
+): PerformanceAgreementRecord {
+  const card = getScorecardRefById(terms.scorecard_id)!;
+  const fields = {
+    ...terms,
+    entity_id: card.entity_id,
+    implementation_approach: cleanText(terms.implementation_approach),
+    support_commitments: cleanText(terms.support_commitments),
+    agreement_state: (options.asDraft ? 'draft' : 'awaiting_subject') as PerformanceAgreementState
+  };
+  const to = getEmployeeRefById(terms.subject_employee_id)?.name ?? 'the employee';
+  if (options.edit) {
+    Object.assign(options.edit, fields);
+    addLog(options.edit, 'lifecycle', options.asDraft ? `updated the draft ${options.edit.code}.` : `sent ${options.edit.code} to ${to} to sign.`);
+    return options.edit;
+  }
+  // A plan whose last offer was declined continues that line of versions
+  const from =
+    options.replaces ??
+    agreementsOf(terms.scorecard_id, terms.performance_period_id)
+      .filter((a) => a.agreement_state === 'declined' && !replacementOf(a))
+      .sort((a, b) => b.version - a.version)[0] ??
+    null;
+  const code = generateAgreementCode(terms.performance_period_id);
+  performanceAgreementsStore.value.unshift({
+    ...fields,
+    id: Math.max(0, ...performanceAgreementsStore.value.map((a) => a.id)) + 1,
+    code,
+    subject_signed_at: null,
+    declined_at: null,
+    decline_reason: null,
+    supervisor_signed_at: null,
+    version: from ? from.version + 1 : 1,
+    amended_from_id: from?.id ?? null,
+    documents: [],
+    state: 'active',
+    logs: []
+  });
+  const made = performanceAgreementsStore.value[0];
+  const reason = from ? ` as version ${made.version}, replacing ${from.code}` : '';
+  addLog(made, from ? 'amendment' : 'lifecycle', options.asDraft ? `saved the draft ${code}${reason}.` : `sent ${code} to ${to} to sign${reason}.`);
+  return made;
+}
+
+/** Sends a saved draft to the employee. Returns what is missing, or empty when it was sent. */
+export function sendDraft(rec: PerformanceAgreementRecord): string {
+  const card = getScorecardRefById(rec.scorecard_id);
+  const problem =
+    partiesProblem(rec.subject_employee_id, rec.supervisor_employee_id) ||
+    (rec.due_date ? '' : 'Select the due date.') ||
+    (card ? agreementBlocker(card, rec.performance_period_id, rec.id, rec.amended_from_id) : 'Its scorecard no longer exists.');
+  if (problem) return problem;
+  rec.agreement_state = 'awaiting_subject';
+  addLog(rec, 'lifecycle', `sent ${rec.code} to ${getEmployeeRefById(rec.subject_employee_id)?.name} to sign.`);
+  return '';
+}
+
+/** Signs for the signed-in person when it is their turn: the employee first, then the supervisor. */
+export function signAgreement(rec: PerformanceAgreementRecord): boolean {
+  if (!isMyTurn(rec)) return false;
+  addLog(rec, 'signature', `signed ${rec.code}.`);
+  if (rec.agreement_state === 'awaiting_subject') {
+    rec.subject_signed_at = nowStamp();
+    rec.agreement_state = 'awaiting_supervisor';
+    return true;
+  }
+  rec.supervisor_signed_at = nowStamp();
+  rec.agreement_state = 'signed';
+  // The earlier agreement counts until this moment
+  const earlier = performanceAgreementsStore.value.find((a) => a.id === rec.amended_from_id);
+  if (earlier?.agreement_state === 'signed') {
+    earlier.agreement_state = 'amended';
+    addLog(earlier, 'amendment', `replaced ${earlier.code} with ${rec.code}.`);
+  }
+  const card = getScorecardRefById(rec.scorecard_id);
+  if (card?.scorecard_state === 'approved') card.scorecard_state = 'agreed';
+  return true;
+}
+
+export function declineAgreement(rec: PerformanceAgreementRecord, reason: string): boolean {
+  if (rec.agreement_state !== 'awaiting_subject' || !isMyTurn(rec) || !reason.trim()) return false;
+  rec.declined_at = nowStamp();
+  rec.decline_reason = reason.trim();
+  rec.agreement_state = 'declined';
+  addLog(rec, 'signature', `declined ${rec.code}.`);
+  return true;
+}
+
+/** The supervisor may withdraw an offer until both have signed. */
+export const canVoid = (rec: PerformanceAgreementRecord): boolean =>
+  rec.state === 'active' && rec.supervisor_employee_id === SIGNED_IN_EMPLOYEE_ID && ['awaiting_subject', 'awaiting_supervisor'].includes(rec.agreement_state);
+
+export function voidAgreement(rec: PerformanceAgreementRecord, reason: string): boolean {
+  if (!canVoid(rec) || !reason.trim()) return false;
+  rec.agreement_state = 'void';
+  addLog(rec, 'lifecycle', `voided ${rec.code}: ${reason.trim()}`);
+  return true;
+}
